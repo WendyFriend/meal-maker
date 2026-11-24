@@ -345,13 +345,13 @@ it('asks guests to sign in when they star an ingredient', async () => {
         screen.getByRole('button', { name: 'Edit nutrition for Pumpkin' }),
     );
     await user.click(
-        screen.getByRole('button', { name: 'Save to My Ingredients' }),
+        screen.getByRole('button', { name: 'Save to My Foods' }),
     );
     expect(
         screen.getByRole('dialog', { name: 'Create your Meal Maker account' }),
     ).toHaveTextContent('Save your own ingredients');
     // Nothing was saved, so the star stays empty.
     expect(
-        screen.getByRole('button', { name: 'Save to My Ingredients' }),
+        screen.getByRole('button', { name: 'Save to My Foods' }),
     ).toHaveAttribute('aria-pressed', 'false');
 });

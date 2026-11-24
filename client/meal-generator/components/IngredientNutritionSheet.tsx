@@ -4,6 +4,8 @@ import NutritionDialog from './NutritionDialog';
 type IngredientNutritionSheetProps = {
     ingredient: IngredientInfo & {
         weight?: number;
+        /** Grams in one serving: a recipe food shows per-serving values. */
+        servingWeight?: number;
         nutritionUnavailable?: true;
     };
     onClose: () => void;
@@ -16,7 +18,7 @@ type IngredientNutritionSheetProps = {
         ingredient: IngredientInfo,
         saveToUserIngredients: boolean,
     ) => Promise<void>;
-    /** Renames from the title (My Diary); needs onSave too. */
+    /** Renames from the title; needs onSave too. */
     onRename?: (
         ingredient: IngredientInfo,
         saveToUserIngredients: boolean,
@@ -52,6 +54,7 @@ export default function IngredientNutritionSheet({
             editable={Boolean(onSave)}
             onRename={onSave ? onRename : undefined}
             onStarAuthRequired={onStarAuthRequired}
+            servingWeight={ingredient.servingWeight}
         />
     );
 }

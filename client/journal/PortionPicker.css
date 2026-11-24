@@ -1,0 +1,83 @@
+/* How many servings of a batch recipe: the count big in the middle, what
+   it adds below, one clear Add. */
+.portion-picker {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 4px 0 8px;
+    text-align: center;
+}
+
+.portion-picker p {
+    margin: 0;
+}
+
+.portion-picker-recipe {
+    color: var(--sheet-ink, var(--text-h));
+    font-size: 17px;
+    font-weight: var(--font-weight-semibold);
+    overflow-wrap: anywhere;
+}
+
+.portion-picker-question {
+    color: var(--text-muted);
+    font-size: 15px;
+}
+
+.portion-picker .servings-stepper {
+    gap: 20px;
+    margin-block: 8px;
+}
+
+.portion-picker .servings-stepper button {
+    width: 48px;
+    height: 48px;
+    font-size: 26px;
+}
+
+.portion-picker .servings-stepper output {
+    min-width: 64px;
+    font-size: 40px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.portion-picker-detail {
+    color: var(--text-muted);
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+}
+
+.portion-picker-error {
+    color: var(--sheet-error-ink, var(--accent-strong));
+    font-size: 15px;
+}
+
+.portion-picker-add {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 50px;
+    margin-top: 12px;
+    padding: 0 20px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #fff;
+    font: inherit;
+    font-size: 17px;
+    font-weight: var(--font-weight-semibold);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.portion-picker-add:active {
+    opacity: 0.85;
+}
+
+.portion-picker-add:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}

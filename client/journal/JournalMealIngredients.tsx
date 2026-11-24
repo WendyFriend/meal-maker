@@ -18,7 +18,13 @@ import IngredientSection, {
 } from '../components/IngredientSection';
 import { useIngredientSectionSave } from '../hooks/useIngredientSectionSave';
 import { useSaveOnLeave } from '../hooks/useSaveOnLeave';
-import { revealAboveKeyboard } from '../utils/revealAboveKeyboard';
+import { useSheetRenameKeys } from '../hooks/useSheetRenameKeys';
+import { useSavedRecipes } from '../hooks/useSavedRecipes';
+import { amountOf, amountStep, weightFromAmount } from '../utils/servings';
+import {
+    dismissKeyboard,
+    revealAboveKeyboard,
+} from '../utils/revealAboveKeyboard';
 import { useUndoToast } from '../hooks/useUndoToast';
 import { IngredientCollectionContext } from '../ingredients/IngredientCollectionContext';
 import { RecipeIngredientNameInput } from '../CreateRecipe';
@@ -174,6 +180,9 @@ export default function JournalMealIngredients({
     const [adding, setAdding] = useState(startAdding);
     const [ingredientName, setIngredientName] = useState('');
     const [openSwipeIndex, setOpenSwipeIndex] = useState<number | null>(null);
+    const renameKeys = useSheetRenameKeys();
+    // My Recipes, offered as foods while adding: one bread roll from a batch.
+    const recipes = useSavedRecipes(editing);
     // An added ingredient's name being corrected in place.
     const [renaming, setRenaming] = useState<{
         index: number;
@@ -335,6 +344,8 @@ export default function JournalMealIngredients({
         // While editing, a fix joins the draft: ✓ (or leaving) saves it and
         // ✕ discards it with the rest.
         if (editing || saving) {
+            const name = draftRef.current[index]?.name;
+            if (rename && name) renameKeys.renamed(index, name, corrected.name);
             updateDraft(withFix);
             return;
         }
@@ -359,6 +370,16 @@ export default function JournalMealIngredients({
         }
     }
 
+    /** The row's nutrition sheet: fixes and renames, in view and edit mode. */
+    function sheetHandlers(index: number) {
+        return {
+            onSaveNutrition: (corrected: IngredientInfo, save: boolean) =>
+                saveSheetNutrition(index, corrected, save),
+            onRenameNutrition: (renamed: IngredientInfo, save: boolean) =>
+                saveSheetNutrition(index, renamed, save, true),
+        };
+    }
+
     function startEditing() {
         lookupGeneration.current += 1;
         pendingNutrition.current.clear();
@@ -369,6 +390,7 @@ export default function JournalMealIngredients({
         setAdding(false);
         setIngredientName('');
         setOpenSwipeIndex(null);
+        renameKeys.reset();
         updateRenaming(null);
         setError('');
         // A field removed while focused (e.g. saved on leaving the app)
@@ -385,6 +407,7 @@ export default function JournalMealIngredients({
         pendingNutrition.current.clear();
         setNutritionLookingUpNames(new Set());
         addingRef.current = false;
+        dismissKeyboard();
         setEditing(false);
         setAdding(false);
         setIngredientName('');
@@ -645,6 +668,7 @@ export default function JournalMealIngredients({
             return;
         }
         editingRef.current = false;
+        dismissKeyboard();
         if (!nameChanged && isUnchanged(next)) {
             finishEditing();
             return;
@@ -732,6 +756,10 @@ export default function JournalMealIngredients({
         }
     }
 
+    /**
+     * The amount typed or stepped: grams, or servings for a recipe food
+     * (stored as grams, so nutrition follows).
+     */
     function changeWeight(index: number, value: string) {
         setWeightDrafts((current) => ({ ...current, [index]: value }));
         if (
@@ -744,9 +772,27 @@ export default function JournalMealIngredients({
                 itemIndex === index
                     ? {
                           ...ingredient,
-                          weight: value === '' ? 0 : Number(value),
+                          weight:
+                              value === ''
+                                  ? 0
+                                  : weightFromAmount(ingredient, Number(value)),
                       }
                     : ingredient,
+            ),
+        );
+    }
+
+    /** One stepper tap: 5 g, or half a serving. */
+    function stepAmount(index: number, direction: 1 | -1) {
+        const ingredient = draftRef.current[index];
+        if (!ingredient) return;
+        changeWeight(
+            index,
+            String(
+                Math.max(
+                    0,
+                    amountOf(ingredient) + direction * amountStep(ingredient),
+                ),
             ),
         );
     }
@@ -879,7 +925,7 @@ export default function JournalMealIngredients({
                             // sheet) mounted.
                             key={
                                 editing
-                                    ? `${ingredient.name}-${index}`
+                                    ? `${renameKeys.keyName(index, ingredient.name)}-${index}`
                                     : `view-${index}`
                             }
                             className={
@@ -903,6 +949,7 @@ export default function JournalMealIngredients({
                                             ),
                                         );
                                         setWeightDrafts({});
+                                        renameKeys.reset();
                                         setOpenSwipeIndex(null);
                                     }}
                                     menuDelete
@@ -915,16 +962,7 @@ export default function JournalMealIngredients({
                                         // opens the nutrition sheet.
                                         showChevron="space"
                                         onNameClick={() => startRename(index)}
-                                        onSaveNutrition={(
-                                            corrected,
-                                            saveToUserIngredients,
-                                        ) =>
-                                            saveSheetNutrition(
-                                                index,
-                                                corrected,
-                                                saveToUserIngredients,
-                                            )
-                                        }
+                                        {...sheetHandlers(index)}
                                         nameEditor={
                                             renaming?.index === index && (
                                                 <div
@@ -984,7 +1022,7 @@ export default function JournalMealIngredients({
                                         weightControls={{
                                             value:
                                                 weightDrafts[index] ??
-                                                String(ingredient.weight),
+                                                String(amountOf(ingredient)),
                                             onChange: (value) =>
                                                 changeWeight(index, value),
                                             // On to the next ingredient's name.
@@ -1002,23 +1040,9 @@ export default function JournalMealIngredients({
                                                 });
                                             },
                                             onDecrease: () =>
-                                                changeWeight(
-                                                    index,
-                                                    String(
-                                                        Math.max(
-                                                            0,
-                                                            ingredient.weight -
-                                                                5,
-                                                        ),
-                                                    ),
-                                                ),
+                                                stepAmount(index, -1),
                                             onIncrease: () =>
-                                                changeWeight(
-                                                    index,
-                                                    String(
-                                                        ingredient.weight + 5,
-                                                    ),
-                                                ),
+                                                stepAmount(index, 1),
                                         }}
                                     />
                                 </SwipeableIngredientRow>
@@ -1041,27 +1065,7 @@ export default function JournalMealIngredients({
                                     onNutritionResolved={(nutrition) =>
                                         resolveSheetNutrition(index, nutrition)
                                     }
-                                    onSaveNutrition={(
-                                        corrected,
-                                        saveToUserIngredients,
-                                    ) =>
-                                        saveSheetNutrition(
-                                            index,
-                                            corrected,
-                                            saveToUserIngredients,
-                                        )
-                                    }
-                                    onRenameNutrition={(
-                                        renamed,
-                                        saveToUserIngredients,
-                                    ) =>
-                                        saveSheetNutrition(
-                                            index,
-                                            renamed,
-                                            saveToUserIngredients,
-                                            true,
-                                        )
-                                    }
+                                    {...sheetHandlers(index)}
                                 />
                             )}
                         </li>
@@ -1082,6 +1086,7 @@ export default function JournalMealIngredients({
                                             node.focus({ preventScroll: true });
                                     }}
                                     savedIngredients={savedIngredients}
+                                    recipes={recipes}
                                     onChange={setIngredientName}
                                     onCommit={commitIngredient}
                                     enterKeyHint={

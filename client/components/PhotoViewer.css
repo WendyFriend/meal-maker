@@ -1,0 +1,466 @@
+/* A photo full screen (PhotoViewer). Always dark, as in Photos. */
+.photo-viewer {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: #000;
+    /* Black past its edges too: iOS Safari shows what is under the
+       keyboard's space (or a slid page) for a moment as the keyboard opens,
+       which would flash the light page behind. */
+    box-shadow: 0 0 0 100vmax #000;
+    outline: none;
+    animation: photo-viewer-in 200ms ease-out;
+}
+
+/* And the page's own background, for anything beyond the page itself. */
+html:has(.photo-viewer[open]),
+html:has(.photo-viewer[open]) body {
+    background: #000;
+}
+
+.photo-viewer::backdrop {
+    background: #000;
+}
+
+/* One photo per screen width, snapping, as Photos swipes. */
+.photo-viewer-track {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+}
+
+.photo-viewer-track::-webkit-scrollbar {
+    display: none;
+}
+
+.photo-viewer-slide {
+    display: grid;
+    flex: 0 0 100%;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    scroll-snap-align: center;
+    scroll-snap-stop: always;
+}
+
+.photo-viewer-image {
+    display: block;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+}
+
+.photo-viewer-count {
+    position: absolute;
+    top: max(12px, env(safe-area-inset-top));
+    left: 50%;
+    margin: 0;
+    padding: 0 12px;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 40px;
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+
+.photo-viewer-close,
+.photo-viewer-step,
+.photo-viewer-remove {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 18%);
+    color: #fff;
+    cursor: pointer;
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+}
+
+/* Writing a caption: ✕ "Edit Caption" ✓ where the count and close sit. */
+.photo-viewer-edit-header {
+    position: absolute;
+    top: max(10px, env(safe-area-inset-top));
+    right: max(10px, env(safe-area-inset-right));
+    left: max(10px, env(safe-area-inset-left));
+    z-index: 1;
+    display: grid;
+    grid-template-columns: 44px 1fr 44px;
+    align-items: center;
+    animation: photo-viewer-edit-header-in 150ms ease-out;
+}
+
+.photo-viewer-edit-header p {
+    margin: 0;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+    text-align: center;
+}
+
+.photo-viewer-edit-header .action-icon-button-cancel {
+    color: #fff;
+}
+
+@keyframes photo-viewer-edit-header-in {
+    from {
+        opacity: 0;
+    }
+}
+
+.photo-viewer-close {
+    position: absolute;
+    top: max(12px, env(safe-area-inset-top));
+    right: max(12px, env(safe-area-inset-right));
+}
+
+.photo-viewer-close svg,
+.photo-viewer-step svg,
+.photo-viewer-remove svg,
+.photo-viewer-cover svg {
+    fill: none;
+    stroke-linejoin: round;
+}
+
+.photo-viewer-close svg {
+    width: 18px;
+    height: 18px;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+}
+
+/* With a mouse: previous / next at the sides (touch swipes). */
+.photo-viewer-step {
+    position: absolute;
+    top: 50%;
+    display: none;
+    transform: translateY(-50%);
+}
+
+.photo-viewer-previous {
+    left: 16px;
+}
+
+.photo-viewer-next {
+    right: 16px;
+}
+
+.photo-viewer-step:disabled {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.photo-viewer-step svg,
+.photo-viewer-remove svg {
+    width: 20px;
+    height: 20px;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .photo-viewer-step {
+        display: grid;
+    }
+}
+
+/* The bottom bar: every photo as a thumbnail strip, then the actions. */
+.photo-viewer-bottom {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: grid;
+    gap: 12px;
+    padding: 24px 0 max(16px, env(safe-area-inset-bottom));
+    background: linear-gradient(transparent, rgb(0 0 0 / 60%) 40%);
+    pointer-events: none;
+}
+
+.photo-viewer-bottom > * {
+    pointer-events: auto;
+}
+
+.photo-viewer-strip {
+    display: flex;
+    gap: 6px;
+    justify-content: safe center;
+    overflow-x: auto;
+    padding: 2px max(16px, env(safe-area-inset-left));
+    scrollbar-width: none;
+}
+
+.photo-viewer-strip::-webkit-scrollbar {
+    display: none;
+}
+
+.photo-viewer-thumb {
+    flex: 0 0 auto;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: 8px;
+    background: rgb(255 255 255 / 12%);
+    opacity: 0.55;
+    cursor: pointer;
+    transition:
+        opacity 150ms ease,
+        box-shadow 150ms ease;
+}
+
+.photo-viewer-thumb {
+    -webkit-touch-callout: none;
+    user-select: none;
+}
+
+/* While a thumbnail is dragged the others slide aside to make room. */
+.photo-viewer-strip[data-dragging] .photo-viewer-thumb {
+    transition:
+        transform 180ms ease,
+        opacity 150ms ease,
+        box-shadow 150ms ease;
+}
+
+.photo-viewer-strip[data-dragging] {
+    touch-action: none;
+}
+
+.photo-viewer-strip .photo-viewer-thumb[data-lifted] {
+    position: relative;
+    z-index: 1;
+    opacity: 1;
+    box-shadow: 0 6px 16px rgb(0 0 0 / 50%);
+    scale: 1.15;
+    transition:
+        scale 150ms ease,
+        box-shadow 150ms ease;
+    cursor: grabbing;
+}
+
+.photo-viewer-thumb img {
+    -webkit-user-drag: none;
+    pointer-events: none;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.photo-viewer-thumb[aria-current] {
+    opacity: 1;
+    box-shadow: 0 0 0 2px #fff;
+}
+
+.photo-viewer-thumb:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+}
+
+.photo-viewer-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 max(16px, env(safe-area-inset-right)) 0
+        max(16px, env(safe-area-inset-left));
+}
+
+.photo-viewer-remove {
+    margin-left: auto;
+}
+
+.photo-viewer-cover {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 20px;
+    background: rgb(255 255 255 / 18%);
+    color: #fff;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+}
+
+.photo-viewer-cover svg {
+    width: 17px;
+    height: 17px;
+    stroke: currentColor;
+    stroke-width: 2;
+}
+
+/* The cover: a filled star, nothing to tap. */
+.photo-viewer-cover:disabled {
+    cursor: default;
+}
+
+.photo-viewer-cover:disabled svg {
+    fill: var(--star);
+    stroke: var(--star);
+}
+
+.photo-viewer-close:focus-visible,
+.photo-viewer-step:focus-visible,
+.photo-viewer-remove:focus-visible,
+.photo-viewer-cover:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+}
+
+@keyframes photo-viewer-in {
+    from {
+        opacity: 0;
+    }
+}
+
+/* A photo's caption, over its bottom like a post's. Optional: without one
+   it is a quiet "Add a caption…". */
+.photo-viewer-caption {
+    padding: 0 max(16px, env(safe-area-inset-right)) 0
+        max(16px, env(safe-area-inset-left));
+}
+
+.photo-viewer-caption-text {
+    box-sizing: border-box;
+    display: block;
+    width: 100%;
+    max-height: 30svh;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    border: 0;
+    background: none;
+    color: #fff;
+    font: inherit;
+    font-size: 16px;
+    line-height: 22px;
+    text-align: left;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    text-shadow: 0 1px 2px rgb(0 0 0 / 40%);
+}
+
+button.photo-viewer-caption-text {
+    cursor: text;
+}
+
+.photo-viewer-caption-text[data-empty] {
+    color: rgb(255 255 255 / 60%);
+}
+
+.photo-viewer-caption-text:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 4px;
+}
+
+/* Writing a caption in place: the same spot and type as the caption, on
+   a hairline underline; what is below hides but keeps its space, so the
+   field never moves (it rises only to clear the on-screen keyboard). */
+.photo-viewer-caption-field {
+    white-space: pre-wrap;
+    resize: none;
+    border-radius: 0;
+    box-shadow: 0 1px 0 rgb(255 255 255 / 55%);
+    outline: none;
+    cursor: text;
+}
+
+.photo-viewer-caption-field:focus-visible {
+    outline: none;
+}
+
+.photo-viewer-caption-field::placeholder {
+    color: rgb(255 255 255 / 60%);
+}
+
+.photo-viewer-bottom {
+    transition: transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Writing a caption: the strip and toolbar fade out (keeping their space,
+   so nothing reflows) and the caption fades in where it is typed. */
+.photo-viewer-bottom > :not(.photo-viewer-caption) {
+    transition: opacity 180ms ease;
+}
+
+.photo-viewer-bottom[data-editing] > :not(.photo-viewer-caption) {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.photo-viewer-caption-field {
+    animation: photo-viewer-caption-in 180ms ease-out;
+}
+
+@keyframes photo-viewer-caption-in {
+    from {
+        opacity: 0;
+    }
+}
+
+/* The shade behind the caption runs on down to the keyboard when the bar
+   is lifted above it. */
+.photo-viewer-bottom::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    height: 100vh;
+    background: rgb(0 0 0 / 60%);
+    opacity: 0;
+    transition: opacity 180ms ease;
+    pointer-events: none;
+}
+
+.photo-viewer-bottom[data-editing]::after {
+    opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .photo-viewer {
+        animation: none;
+    }
+
+    .photo-viewer-thumb {
+        transition: none;
+    }
+
+    .photo-viewer-bottom {
+        transition: none;
+    }
+
+    .photo-viewer-edit-header,
+    .photo-viewer-caption-field {
+        animation: none;
+    }
+}

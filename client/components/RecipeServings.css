@@ -1,0 +1,4 @@
+/* "Servings − 6 +": a section header like "Ingredients" below it. */
+.meal-section-header.recipe-servings {
+    margin-bottom: var(--space-4);
+}

@@ -24,9 +24,10 @@ function setup(fieldTop: number) {
     });
     vi.stubGlobal('cancelAnimationFrame', vi.fn());
     const scroller = document.createElement('div');
+    scroller.className = 'page-transition';
     scroller.style.overflowY = 'auto';
     Object.defineProperties(scroller, {
-        scrollHeight: { value: 2000 },
+        scrollHeight: { value: 2000, configurable: true },
         clientHeight: { value: 700 },
     });
     scroller.getBoundingClientRect = () => ({ top: 60 }) as DOMRect;
@@ -76,40 +77,61 @@ it('eases a covered field and its suggestions above the keyboard', () => {
     vi.useRealTimers();
 });
 
-it('gives the room back gradually as the keyboard goes down', () => {
-    const { field } = setup(600);
-    const stop = revealAboveKeyboard(field, 160);
-    // Frames advance the clock too, as they would in a browser.
-    vi.useFakeTimers({
-        toFake: [
-            'setTimeout',
-            'clearTimeout',
-            'requestAnimationFrame',
-            'cancelAnimationFrame',
-            'performance',
-        ],
-    });
-    stop();
-    // The keyboard closes.
+function closeKeyboard() {
     vi.stubGlobal('visualViewport', {
         offsetTop: 0,
         height: 800,
         addEventListener: vi.fn(),
         removeEventListener: vi.fn(),
     });
-    vi.advanceTimersByTime(100);
+}
+
+const inset = () =>
+    parseFloat(
+        document.documentElement.style.getPropertyValue('--keyboard-inset'),
+    );
+
+it('gives the room back when the page is not scrolled into it', () => {
+    const { field } = setup(600);
+    vi.useFakeTimers();
+    const stop = revealAboveKeyboard(field, 160);
     vi.advanceTimersToNextFrame();
-    const inset = () =>
-        parseFloat(
-            document.documentElement.style.getPropertyValue('--keyboard-inset'),
-        );
-    // A step down, not straight to nothing…
-    expect(inset()).toBeGreaterThan(0);
-    expect(inset()).toBeLessThan(300);
-    // …until it is gone.
-    vi.advanceTimersByTime(1000);
+    stop();
+    closeKeyboard();
+    vi.advanceTimersByTime(100);
     vi.useRealTimers();
     expect(inset()).toBe(0);
+});
+
+it('keeps the page still when the keyboard closes, until it scrolls back up', () => {
+    const { field } = setup(600);
+    const scroller = field.parentElement!;
+    // 1300px of content plus the room; scrolled 200px into the room.
+    Object.defineProperty(scroller, 'scrollHeight', {
+        get: () => 1300 + inset(),
+    });
+    scroller.scrollTop = 800;
+    vi.useFakeTimers();
+    const stop = revealAboveKeyboard(field, 160);
+    vi.advanceTimersToNextFrame();
+    stop();
+    closeKeyboard();
+    vi.advanceTimersByTime(100);
+    // 800 + 700 visible - 1300 content: the room in view stays.
+    expect(inset()).toBe(200);
+    scroller.scrollTop = 650;
+    scroller.dispatchEvent(new Event('scroll'));
+    expect(inset()).toBe(50);
+    scroller.scrollTop = 500;
+    scroller.dispatchEvent(new Event('scroll'));
+    vi.useRealTimers();
+    expect(inset()).toBe(0);
+});
+
+it('leaves a field already about two rows under the header where it is', () => {
+    const { field, scrollBy } = setup(200);
+    revealAboveKeyboard(field, 0, 'top');
+    expect(scrollBy).not.toHaveBeenCalled();
 });
 
 it('keeps the keyboard room when focus moves straight to another field', () => {
@@ -159,12 +181,13 @@ it('jumps instead of gliding when motion is reduced', () => {
 });
 
 it('eases a visible field up under the header when aligning to the top', () => {
-    const { field, scrollBy } = setup(150);
+    const { field, scrollBy } = setup(300);
     revealAboveKeyboard(field, 0, 'top');
-    // A first step of the 150 - (60 + 12) = 78px, not the whole way at once.
+    // A first step of the 300 - (60 + 12 + 144 for two rows above) = 84px,
+    // not the whole way at once.
     const [{ top }] = scrollBy.mock.calls[0];
     expect(top).toBeGreaterThan(0);
-    expect(top).toBeLessThan(78);
+    expect(top).toBeLessThan(84);
 });
 
 it('reserves scroll room for the glide before the keyboard is up', () => {
@@ -177,8 +200,39 @@ it('reserves scroll room for the glide before the keyboard is up', () => {
         removeEventListener: vi.fn(),
     });
     revealAboveKeyboard(field, 0, 'top');
-    // 400 - 72 to glide, plus the margin, so it never stops short.
+    // 400 - 216 to glide, plus the margin, so it never stops short.
     expect(
         document.documentElement.style.getPropertyValue('--keyboard-inset'),
-    ).toBe('340px');
+    ).toBe('196px');
+});
+
+it('reserves the room a short page lacks to glide its field to the top', () => {
+    const { field } = setup(400);
+    // Content ends just under the field (380px), well short of the 700px
+    // view: the page reports only its visible height plus any room added.
+    const scroller = field.parentElement!;
+    Object.defineProperty(scroller, 'scrollHeight', {
+        get: () =>
+            Math.max(
+                700,
+                380 +
+                    parseFloat(
+                        document.documentElement.style.getPropertyValue(
+                            '--keyboard-inset',
+                        ),
+                    ),
+            ),
+    });
+    vi.stubGlobal('visualViewport', {
+        offsetTop: 0,
+        height: 800,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+    });
+    revealAboveKeyboard(field, 0, 'top');
+    // 184 to glide (to 216), and the content (380px) is 320px short of the
+    // view: 504 + the margin.
+    expect(
+        document.documentElement.style.getPropertyValue('--keyboard-inset'),
+    ).toBe('516px');
 });

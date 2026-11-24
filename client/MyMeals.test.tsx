@@ -436,7 +436,7 @@ describe('My Meals collection', () => {
         expect(
             screen.getAllByRole('button', { name: 'Add to My Diary' }),
         ).toHaveLength(2);
-        // Same rows as My Ingredients: picture, name, then Add to My Diary.
+        // Same rows as My Foods: picture, name, then Add to My Diary.
         expect(
             document.querySelectorAll(
                 '.saved-collection-row .meal-ingredient-thumbnail',

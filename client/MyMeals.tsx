@@ -1,3 +1,4 @@
+import DuplicateIconPaths from './components/DuplicateIcon';
 import { createPortal } from 'react-dom';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Recipe } from '../shared/types/recipe';
@@ -31,6 +32,7 @@ import {
     totalFiber,
     totalNutrition,
 } from './utils/nutrition';
+import { recipeServings, servingPortion } from './utils/servings';
 
 const SHOW_NUTRITION_KEY = 'meal-maker:show-recipe-nutrition';
 const EMPTY_UPDATED_RECIPES: Record<string, Recipe> = {};
@@ -49,11 +51,15 @@ function recipeNutritionSummary(recipe: Recipe): string {
         hasUnavailableNutrition(recipe.ingredients)
     )
         return 'Nutrition unavailable';
-    const { calories, protein } = totalNutrition(recipe.ingredients);
+    // A batch recipe shows one serving, as on its page.
+    const servings = recipeServings(recipe.servings);
+    const serving = servingPortion(recipe.ingredients, 1, servings);
+    const { calories, protein } = totalNutrition(serving);
     if (!Number.isFinite(calories) || !Number.isFinite(protein))
         return 'Nutrition unavailable';
-    const fiber = totalFiber(recipe.ingredients);
-    return `${Math.round(calories)} kcal · ${Math.round(protein)} g protein · ${fiber.available ? Math.round(fiber.grams) : '—'} g fibre`;
+    const fiber = totalFiber(serving);
+    const amounts = `${Math.round(calories)} kcal · ${Math.round(protein)} g protein · ${fiber.available ? Math.round(fiber.grams) : '—'} g fibre`;
+    return servings > 1 ? `Per serving: ${amounts}` : amounts;
 }
 
 export default function MyMeals({
@@ -290,6 +296,10 @@ export default function MyMeals({
                 recipeName,
                 ingredients: recipe.ingredients,
                 instructions: recipe.instructions,
+                servings: recipe.servings,
+                photoUrl: recipe.photoUrl,
+                photoUrls: recipe.photoUrls,
+                photoCaptions: recipe.photoCaptions,
             };
         });
         const copies: Recipe[] = [];
@@ -331,7 +341,7 @@ export default function MyMeals({
         setReloadCount((count) => count + 1);
     }
 
-    // Like My Ingredients and My Diary, switching back keeps the list as is;
+    // Like My Foods and My Diary, switching back keeps the list as is;
     // pull to refresh reloads it. Bring a new recipe into view.
     const listRef = useRef<HTMLDivElement>(null);
     useEffect(() => {
@@ -575,7 +585,10 @@ export default function MyMeals({
                                     media={
                                         <img
                                             className="meal-ingredient-thumbnail meal-ingredient-thumbnail-photo"
-                                            src={defaultMealPhoto}
+                                            src={
+                                                recipe.photoUrl ??
+                                                defaultMealPhoto
+                                            }
                                             alt=""
                                             width="40"
                                             height="40"
@@ -591,6 +604,9 @@ export default function MyMeals({
                                                 instructions:
                                                     recipe.instructions,
                                             }}
+                                            servings={recipeServings(
+                                                recipe.servings,
+                                            )}
                                             destinationLabel="My Diary"
                                             feedbackDurationMs={1000}
                                         />
@@ -697,15 +713,6 @@ function duplicateName(name: string, taken: ReadonlySet<string>) {
         const candidate = `${base} copy${n === 1 ? '' : ` ${n}`}`;
         if (!taken.has(candidate)) return candidate;
     }
-}
-
-function DuplicateIconPaths() {
-    return (
-        <>
-            <rect x="8" y="8" width="12" height="12" rx="2.5" />
-            <path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8" />
-        </>
-    );
 }
 
 function MealIcon() {

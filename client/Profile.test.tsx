@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { mealPreferencesEnabled } from './features';
 import Profile from './Profile';
+import { AuthContext, type AuthContextValue } from './auth/context';
 import { deleteAccount } from './services/accountService';
 
 const auth = vi.hoisted(() => ({
@@ -12,6 +13,10 @@ const auth = vi.hoisted(() => ({
     } as Record<string, unknown>,
 }));
 vi.mock('./auth/useAuth', () => ({ useAuth: () => auth }));
+const supabase = vi.hoisted(() => ({
+    auth: { updateUser: vi.fn(async () => ({ error: null })) },
+}));
+vi.mock('./lib/supabase', () => ({ supabase }));
 vi.mock('./services/accountService', () => ({
     deleteAccount: vi.fn().mockResolvedValue(undefined),
 }));
@@ -25,7 +30,12 @@ function renderProfile() {
     const onSignOut = vi.fn();
     const onAccountDeleted = vi.fn();
     render(
-        <Profile onSignOut={onSignOut} onAccountDeleted={onAccountDeleted} />,
+        <AuthContext.Provider value={auth as unknown as AuthContextValue}>
+            <Profile
+                onSignOut={onSignOut}
+                onAccountDeleted={onAccountDeleted}
+            />
+        </AuthContext.Provider>,
     );
     return { onSignOut, onAccountDeleted };
 }
@@ -70,4 +80,34 @@ it('toggles meal preferences from the development-only setting', async () => {
     await user.click(toggle);
     expect(toggle).not.toBeChecked();
     expect(mealPreferencesEnabled()).toBe(false);
+});
+
+it('saves the calorie bars setting with the account', async () => {
+    renderProfile();
+    const toggle = screen.getByRole('switch', { name: 'Calorie bars' });
+    expect(toggle).toBeChecked();
+    expect(toggle).toHaveAccessibleDescription(/share of the\s+calories/);
+    await userEvent.click(toggle);
+    expect(toggle).not.toBeChecked();
+    expect(supabase.auth.updateUser).toHaveBeenLastCalledWith({
+        data: { recipe_calorie_bars: false },
+    });
+    await userEvent.click(toggle);
+    expect(toggle).toBeChecked();
+    expect(supabase.auth.updateUser).toHaveBeenLastCalledWith({
+        data: { recipe_calorie_bars: true },
+    });
+});
+
+it('puts the calorie bars switch back when saving fails', async () => {
+    supabase.auth.updateUser.mockResolvedValueOnce({
+        error: new Error('offline'),
+    } as never);
+    renderProfile();
+    const toggle = screen.getByRole('switch', { name: 'Calorie bars' });
+    await userEvent.click(toggle);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Could not save that setting.',
+    );
+    expect(toggle).toBeChecked();
 });

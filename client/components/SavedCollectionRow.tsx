@@ -9,7 +9,7 @@ import {
 import { SelectionIndicator } from './CollectionSelection';
 
 /**
- * One row of My Ingredients or My Recipes: a picture, the name and an
+ * One row of My Foods or My Recipes: a picture, the name and an
  * optional detail line, then a chevron (or the selection check). Long press
  * selects, and right-click or the menu key opens the row's menu. `action`
  * (e.g. Add to My Diary) replaces the chevron beside the row. While selecting,

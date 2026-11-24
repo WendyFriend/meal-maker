@@ -25,7 +25,7 @@ export function describeIngredientSaveError(
 
     if (operation === 'save' && code === '23505')
         return {
-            message: `${name} is already in My Ingredients.`,
+            message: `${name} is already in My Foods.`,
             action: 'refresh',
             diagnostic,
         };

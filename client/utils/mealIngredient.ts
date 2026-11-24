@@ -1,7 +1,14 @@
 import type { IngredientInfo, MealIngredient } from '../../shared/types/types';
+import type { FoodSource } from './recipeFood';
 
-/** A 100g meal ingredient; missing macros mark its nutrition unavailable. */
-export function newIngredient(source: IngredientInfo): MealIngredient {
+/**
+ * A new meal ingredient at 100 g, or the source's serving weight (a recipe
+ * as one food); missing macros mark its nutrition unavailable.
+ */
+export function newIngredient({
+    servingWeight,
+    ...source
+}: FoodSource): MealIngredient {
     const missingNutrition = [
         source.caloriesPer100g,
         source.proteinPer100g,
@@ -10,7 +17,8 @@ export function newIngredient(source: IngredientInfo): MealIngredient {
     ].some((value) => !Number.isFinite(value));
     return {
         ...source,
-        weight: 100,
+        weight: servingWeight ?? 100,
+        ...(servingWeight !== undefined && { servingWeight }),
         caloriesPer100g: source.caloriesPer100g ?? 0,
         proteinPer100g: source.proteinPer100g ?? 0,
         carbohydratePer100g: source.carbohydratePer100g ?? 0,

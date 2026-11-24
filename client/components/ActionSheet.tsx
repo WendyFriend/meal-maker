@@ -1,7 +1,7 @@
 import './ActionSheet.css';
 
 export type ActionSheetSymbol =
-    'search' | 'camera' | 'scan' | 'edit' | 'recipe';
+    'search' | 'camera' | 'scan' | 'edit' | 'recipe' | 'photo' | 'trash';
 
 export function ActionSheetIcon({ symbol }: { symbol: ActionSheetSymbol }) {
     const path = {
@@ -32,6 +32,19 @@ export function ActionSheetIcon({ symbol }: { symbol: ActionSheetSymbol }) {
             <>
                 <path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3Z" />
                 <path d="M5 17a3 3 0 0 1 3-3h11M9 8h6" />
+            </>
+        ),
+        photo: (
+            <>
+                <rect x="3" y="4.5" width="18" height="15" rx="2.5" />
+                <circle cx="8.5" cy="9.5" r="1.6" />
+                <path d="m3.5 17 5-5 4 4 3-3 4.5 4.5" />
+            </>
+        ),
+        trash: (
+            <>
+                <path d="M4 7h16M10 7V4.5h4V7M6 7l1 13h10l1-13" />
+                <path d="M10 11v6m4-6v6" />
             </>
         ),
     }[symbol];

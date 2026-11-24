@@ -61,3 +61,6 @@
         transition: none;
     }
 }
+.journal-log-portion {
+    display: contents;
+}

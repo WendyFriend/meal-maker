@@ -67,7 +67,7 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
-describe('My Ingredients bulk selection', () => {
+describe('My Foods bulk selection', () => {
     it('opens Edit from a desktop context menu without opening the ingredient', () => {
         const { onOpen, onEdit } = setup();
         const row = screen.getByRole('button', { name: /Broccoli/ });
@@ -94,14 +94,14 @@ describe('My Ingredients bulk selection', () => {
         expect(screen.queryByText('Broccoli')).not.toBeInTheDocument();
         expect(screen.getByText('Tofu')).toBeInTheDocument();
         expect(screen.getByRole('status')).toHaveTextContent(
-            'Ingredient removed.',
+            'Food removed.',
         );
         expect(deleteMany).not.toHaveBeenCalled();
         // The delete is sent once the Undo toast expires.
         await elapse(5000);
         expect(deleteMany).toHaveBeenCalledExactlyOnceWith(['0']);
         expect(
-            screen.queryByText('Ingredient removed.'),
+            screen.queryByText('Food removed.'),
         ).not.toBeInTheDocument();
         expect(screen.queryByText('Broccoli')).not.toBeInTheDocument();
     });
@@ -183,7 +183,7 @@ describe('My Ingredients bulk selection', () => {
         expect(swipe).toHaveAttribute('data-open', 'true');
 
         fireEvent.pointerDown(
-            screen.getByRole('searchbox', { name: 'Search ingredients' }),
+            screen.getByRole('searchbox', { name: 'Search foods' }),
             { pointerType: 'touch' },
         );
         expect(swipe).toHaveAttribute('data-open', 'false');
@@ -254,21 +254,21 @@ describe('My Ingredients bulk selection', () => {
             />,
         );
         expect(
-            screen.getByRole('heading', { name: 'My Ingredients' }),
+            screen.getByRole('heading', { name: 'My Foods' }),
         ).toBeInTheDocument();
         expect(screen.queryByText('0 saved')).not.toBeInTheDocument();
         expect(
             screen.queryByText('Your ingredients, ready for your next meal.'),
         ).not.toBeInTheDocument();
-        expect(screen.getByText('No ingredients yet')).toBeInTheDocument();
+        expect(screen.getByText('No foods yet')).toBeInTheDocument();
         expect(
             document.querySelector('.saved-collection-empty-icon > svg'),
         ).toBeInTheDocument();
-        const add = screen.getByRole('button', { name: 'Add ingredient' });
+        const add = screen.getByRole('button', { name: 'Add food' });
         expect(add).toHaveClass('saved-collection-add-button');
         fireEvent.click(add);
         expect(
-            screen.getByRole('dialog', { name: 'Add Ingredient' }),
+            screen.getByRole('dialog', { name: 'Add Food' }),
         ).toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: 'Enter manually' }));
         expect(onAdd).toHaveBeenCalledOnce();
@@ -297,7 +297,7 @@ describe('My Ingredients bulk selection', () => {
                 }),
             );
         });
-        expect(screen.getByText('2 ingredients removed.')).toBeInTheDocument();
+        expect(screen.getByText('2 foods removed.')).toBeInTheDocument();
         await elapse(180);
         // Sent only once the Undo toast expires.
         expect(deleteMany).not.toHaveBeenCalled();
@@ -310,7 +310,7 @@ describe('My Ingredients bulk selection', () => {
             screen.getByRole('button', { name: /Brown rice/ }),
         ).toBeInTheDocument();
         expect(
-            screen.getByRole('button', { name: 'Add ingredient' }),
+            screen.getByRole('button', { name: 'Add food' }),
         ).toBeInTheDocument();
     });
 
@@ -381,7 +381,7 @@ describe('My Ingredients bulk selection', () => {
                 }),
             );
         });
-        expect(screen.getByText('Ingredient removed.')).toBeInTheDocument();
+        expect(screen.getByText('Food removed.')).toBeInTheDocument();
         await elapse(5180);
         expect(deleteMany).toHaveBeenCalledExactlyOnceWith(['0']);
         expect(screen.getByRole('alert')).toHaveTextContent('Could not delete');

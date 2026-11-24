@@ -6,6 +6,8 @@ interface IngredientWeightInputProps {
     /** Enter moves on (e.g. to the next ingredient) instead of closing. */
     onEnter?: () => void;
     onFocus?: (input: HTMLInputElement) => void;
+    /** A recipe food's amount, in half servings, instead of grams. */
+    servings?: boolean;
 }
 
 export const IngredientWeightInput = ({
@@ -15,12 +17,14 @@ export const IngredientWeightInput = ({
     onBlur,
     onEnter,
     onFocus,
+    servings = false,
 }: IngredientWeightInputProps) => {
     return (
         <input
             type="number"
             min="0"
-            step="5"
+            step={servings ? '0.5' : '5'}
+            inputMode="decimal"
             value={value}
             onChange={(event) => onChange(event.target.value)}
             onBlur={onBlur}
@@ -31,7 +35,9 @@ export const IngredientWeightInput = ({
                 event.preventDefault();
                 onEnter();
             }}
-            aria-label={`${name} weight in grams`}
+            aria-label={
+                servings ? `${name} servings` : `${name} weight in grams`
+            }
         />
     );
 };

@@ -7,7 +7,7 @@ export default function IngredientCamera({
     mode,
     onClose,
     onContinue,
-    backLabel = 'Back to My Ingredients',
+    backLabel = 'Back to My Foods',
     continueLabel = 'Enter details',
     note,
 }: {

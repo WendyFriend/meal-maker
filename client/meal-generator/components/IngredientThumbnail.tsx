@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useContext, useState } from 'react';
+import { IngredientCollectionContext } from '../../ingredients/IngredientCollectionContext';
 import thumbnails from '../../assets/ingredients/ingredient-thumbnails.png';
 import { getFoodThumbnailUrl } from '../../utils/foodThumbnail';
 import { normalizeIngredientName } from '../../utils/Ingredient';
@@ -29,22 +30,51 @@ export default function IngredientThumbnail({
     name,
     fdcId,
     size = 128,
+    generic = false,
+    photoUrl,
 }: {
     name: string;
     fdcId?: number;
     size?: 64 | 128;
+    /** The default bowl whatever the name, e.g. a recipe (no photo yet). */
+    generic?: boolean;
+    /** The user's own photo (a saved food or recipe); shown before any other. */
+    photoUrl?: string;
 }) {
     const [failedFdcId, setFailedFdcId] = useState<number>();
+    const [failedPhoto, setFailedPhoto] = useState<string>();
+    // A food saved in My Foods with a photo shows it wherever its name
+    // appears, including meals logged before the photo was added.
+    const saved = useContext(IngredientCollectionContext)?.ingredients;
+    const key = normalizeIngredientName(name);
+    const photo =
+        saved?.find(
+            (food) =>
+                food.photoUrl && normalizeIngredientName(food.name) === key,
+        )?.photoUrl ?? photoUrl;
     const words = ` ${normalizeIngredientName(name).replace(/[^a-z0-9]+/g, ' ')} `;
     const isPantryProduct = /\b(oil|stock|broth|powder|flour)\b/.test(words);
-    const index = isPantryProduct
-        ? -1
-        : thumbnailAliases.findIndex((aliases) =>
-              aliases.some((alias) => words.includes(` ${alias} `)),
-          );
+    const index =
+        generic || isPantryProduct
+            ? -1
+            : thumbnailAliases.findIndex((aliases) =>
+                  aliases.some((alias) => words.includes(` ${alias} `)),
+              );
+
+    if (photo && failedPhoto !== photo)
+        return (
+            <img
+                className="meal-ingredient-thumbnail meal-ingredient-thumbnail-photo"
+                src={photo}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                onError={() => setFailedPhoto(photo)}
+            />
+        );
 
     // Many foods have no picture yet; those 404 and use the local thumbnail.
-    if (fdcId !== undefined && failedFdcId !== fdcId) {
+    if (!generic && fdcId !== undefined && failedFdcId !== fdcId) {
         return (
             <img
                 className="meal-ingredient-thumbnail meal-ingredient-thumbnail-photo"

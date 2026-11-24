@@ -3,7 +3,12 @@ import {
     type MicronutrientValues,
 } from '../../shared/micronutrients';
 import { supabase } from '../lib/supabase';
-import type { IngredientInfo, UserIngredient } from '../../shared/types/types';
+import type {
+    IngredientInfo,
+    PhotoSet,
+    UserIngredient,
+} from '../../shared/types/types';
+import { photoColumns, photosOf } from './photoService';
 
 export type UserIngredientRow = {
     id: string;
@@ -19,9 +24,21 @@ export type UserIngredientRow = {
     preparation_tips?: string[] | null;
     micronutrients?: MicronutrientValues | null;
     nutrition_source?: MicronutrientValues['nutritionSource'] | null;
+    serving_weight?: number | null;
+    photo_url?: string | null;
+    photo_urls?: string[] | null;
+    photo_captions?: Record<string, string> | null;
     created_at: string;
     updated_at: string;
 };
+
+/** Set only when known, so an edit that never saw them can't clear them. */
+function servingPayload({ servingWeight, photoUrl }: IngredientInfo) {
+    return {
+        ...(servingWeight !== undefined && { serving_weight: servingWeight }),
+        ...(photoUrl !== undefined && { photo_url: photoUrl }),
+    };
+}
 
 function micronutrientPayload(ingredient: IngredientInfo): {
     micronutrients?: Record<string, number>;
@@ -42,12 +59,17 @@ function micronutrientPayload(ingredient: IngredientInfo): {
     };
 }
 
+function isAmount(value: unknown): value is number {
+    return typeof value === 'number' && Number.isFinite(value) && value >= 0;
+}
+
 export async function saveUserIngredient(ingredient: IngredientInfo) {
     const { data, error, status } = await supabase
         .from('user_ingredients')
         .insert({
             name: ingredient.name,
             ...micronutrientPayload(ingredient),
+            ...servingPayload(ingredient),
             nutrition_source: ingredient.nutritionSource ?? null,
             calories_per_100g: ingredient.caloriesPer100g,
             protein_per_100g: ingredient.proteinPer100g,
@@ -92,6 +114,7 @@ export async function updateUserIngredient(
         .update({
             name: ingredient.name,
             ...micronutrientPayload(ingredient),
+            ...servingPayload(ingredient),
             nutrition_source: ingredient.nutritionSource ?? null,
             calories_per_100g: ingredient.caloriesPer100g,
             protein_per_100g: ingredient.proteinPer100g,
@@ -143,7 +166,24 @@ export async function deleteUserIngredients(ids: string[]): Promise<string[]> {
     return (data ?? []).map(({ id }) => id as string);
 }
 
+/** Saves a saved food's photos and which one is the cover. */
+export async function setUserIngredientPhotos(id: string, photos: PhotoSet) {
+    const { error } = await supabase
+        .from('user_ingredients')
+        .update(photoColumns(photos))
+        .eq('id', id);
+    if (error) throw error;
+}
+
 export function toUserIngredient(row: UserIngredientRow): UserIngredient {
+    const servingWeight = row.serving_weight ?? undefined;
+    // A food saved from a recipe has every value it will ever have; the
+    // rest are unknown, never looked up by its name.
+    const unavailable = servingWeight
+        ? MICRONUTRIENTS.map(({ key }) => key).filter(
+              (key) => !isAmount(row.micronutrients?.[key]),
+          )
+        : [];
     return {
         ingredientId: row.id,
         name: row.name,
@@ -156,14 +196,15 @@ export function toUserIngredient(row: UserIngredientRow): UserIngredient {
         fiberPer100g: row.fiber_per_100g ?? undefined,
         preparationTips: row.preparation_tips ?? undefined,
         nutritionSource: row.nutrition_source ?? undefined,
+        ...(servingWeight ? { servingWeight } : {}),
+        ...photosOf(row),
+        ...(unavailable.length
+            ? { unavailableMicronutrients: unavailable }
+            : {}),
         ...Object.fromEntries(
             MICRONUTRIENTS.flatMap(({ key }) => {
                 const value = row.micronutrients?.[key];
-                return typeof value === 'number' &&
-                    Number.isFinite(value) &&
-                    value >= 0
-                    ? [[key, value]]
-                    : [];
+                return isAmount(value) ? [[key, value]] : [];
             }),
         ),
     };

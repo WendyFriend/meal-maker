@@ -15,7 +15,7 @@ import { IngredientCollectionContext } from './ingredients/IngredientCollectionC
 import { localDateValue } from './journal/nutrition';
 import { MissingJournalEntryError } from './services/journalErrors';
 import { notifyJournalChanged } from './journal/changes';
-import { getRecipes } from './services/recipeService';
+import { getRecipes, saveRecipe } from './services/recipeService';
 import {
     saveJournalEntry,
     deleteJournalEntry,
@@ -34,7 +34,10 @@ import type { IngredientInfo } from '../shared/types/types';
 const sheetLookups = vi.hoisted(() => ({
     data: {} as Record<string, IngredientInfo>,
 }));
-vi.mock('./services/recipeService', () => ({ getRecipes: vi.fn() }));
+vi.mock('./services/recipeService', () => ({
+    getRecipes: vi.fn(),
+    saveRecipe: vi.fn(),
+}));
 vi.mock('./services/journalService', () => ({
     saveJournalEntry: vi.fn(),
     deleteJournalEntry: vi.fn(),
@@ -166,7 +169,7 @@ describe('My Diary', () => {
                 await screen.findByRole('group', {
                     name: 'Daily nutrition summary',
                 }),
-            ).getByText('146').parentElement,
+            ).getByRole('group', { name: 'Total calories' }),
         ).toHaveTextContent('146kcal');
         expect(
             screen.getByRole('group', { name: 'Daily nutrition summary' }),
@@ -535,6 +538,96 @@ describe('My Diary', () => {
         expect(getIngredientNutrition).not.toHaveBeenCalled();
     });
 
+    it('adds one serving of a saved recipe as a food', async () => {
+        const water = {
+            name: 'Water',
+            weight: 300,
+            caloriesPer100g: 0,
+            proteinPer100g: 0,
+            carbohydratePer100g: 0,
+            fatPer100g: 0,
+        };
+        vi.mocked(getRecipes).mockResolvedValue([
+            {
+                id: 'bread',
+                userId: 'user-1',
+                recipeName: 'Bread rolls',
+                servings: 6,
+                instructions: [],
+                ingredients: [
+                    {
+                        ...water,
+                        name: 'Flour',
+                        weight: 600,
+                        caloriesPer100g: 350,
+                        proteinPer100g: 12,
+                    },
+                    water,
+                ],
+            },
+        ]);
+        render(<MyJournal />);
+        fireEvent.click(
+            await screen.findByRole('button', {
+                name: 'Meal 1, Fruit snack',
+            }),
+        );
+        editMeal('Fruit snack');
+        fireEvent.click(screen.getByRole('button', { name: 'Add ingredient' }));
+        const input = screen.getByRole('combobox', { name: 'Ingredient 3' });
+        fireEvent.change(input, { target: { value: 'bread' } });
+        fireEvent.click(
+            await screen.findByRole('option', { name: 'Bread rolls, recipe' }),
+        );
+        // One of 6 rolls from a 900 g batch (150 g, 350 kcal), counted in
+        // servings, with the default picture rather than one from its name.
+        expect(
+            screen.getByRole('spinbutton', { name: 'Bread rolls servings' }),
+        ).toHaveValue(1);
+        expect(
+            screen.getByRole('meter', {
+                name: 'Bread rolls calorie contribution',
+            }),
+        ).toHaveAttribute('aria-valuetext', '350 kcal');
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: 'Increase Bread rolls by half a serving',
+            }),
+        );
+        fireEvent.change(
+            screen.getByRole('spinbutton', { name: 'Bread rolls servings' }),
+            { target: { value: '2' } },
+        );
+        expect(
+            screen.getByRole('meter', {
+                name: 'Bread rolls calorie contribution',
+            }),
+        ).toHaveAttribute('aria-valuetext', '700 kcal');
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Save ingredients changes' }),
+        );
+        await waitFor(() =>
+            expect(updateJournalEntryIngredients).toHaveBeenCalled(),
+        );
+        const added = vi.mocked(updateJournalEntryIngredients).mock
+            .calls[0][1][2];
+        expect(added).toMatchObject({
+            name: 'Bread rolls',
+            weight: 300,
+            servingWeight: 150,
+        });
+        expect(added.caloriesPer100g).toBeCloseTo(233.333);
+        const amount = await screen.findByRole('button', {
+            name: 'Edit Bread rolls amount, 2 servings',
+        });
+        expect(amount).toHaveTextContent('2 srv');
+        expect(
+            amount
+                .closest('.meal-ingredient')
+                ?.querySelector('.meal-ingredient-thumbnail-fallback'),
+        ).not.toBeNull();
+    });
+
     it('corrects an ingredient name in place, keeping its weight', async () => {
         render(<MyJournal />);
         fireEvent.click(
@@ -614,6 +707,51 @@ describe('My Diary', () => {
             name: 'Orange',
             weight: 200,
             caloriesPer100g: 60,
+        });
+    });
+
+    it('renames a food from its sheet title while editing', async () => {
+        render(<MyJournal />);
+        fireEvent.click(
+            await screen.findByRole('button', {
+                name: 'Meal 1, Fruit snack',
+            }),
+        );
+        editMeal('Fruit snack');
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Open Orange nutrition' }),
+        );
+        const sheet = await screen.findByRole('dialog');
+        fireEvent.click(
+            within(sheet).getByRole('button', { name: 'Rename Orange' }),
+        );
+        const name = within(sheet).getByRole('textbox', {
+            name: 'Ingredient name',
+        });
+        fireEvent.change(name, { target: { value: 'Blood orange' } });
+        fireEvent.keyDown(name, { key: 'Enter' });
+        // The sheet stays open on the new name; the rename joins the draft.
+        expect(
+            await within(sheet).findByRole('button', {
+                name: 'Rename Blood orange',
+            }),
+        ).toBeInTheDocument();
+        expect(updateJournalEntryIngredients).not.toHaveBeenCalled();
+        fireEvent.click(
+            within(sheet).getByRole('button', { name: 'Close sheet' }),
+        );
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Save ingredients changes' }),
+        );
+        await waitFor(() =>
+            expect(updateJournalEntryIngredients).toHaveBeenCalled(),
+        );
+        expect(
+            vi.mocked(updateJournalEntryIngredients).mock.calls[0][1][1],
+        ).toMatchObject({
+            name: 'Blood orange',
+            weight: 200,
+            caloriesPer100g: entry.ingredients[1].caloriesPer100g,
         });
     });
 
@@ -937,14 +1075,14 @@ describe('My Diary', () => {
             weight: 200,
             caloriesPer100g: entry.ingredients[1].caloriesPer100g,
         });
-        // Not saved to My Ingredients unless starred; the sheet stays open.
+        // Not saved to My Foods unless starred; the sheet stays open.
         expect(save).not.toHaveBeenCalled();
         expect(
             await screen.findByRole('button', { name: 'Rename Blood orange' }),
         ).toBeInTheDocument();
     });
 
-    it('saves a food to My Ingredients with the sheet’s star', async () => {
+    it('saves a food to My Foods with the sheet’s star', async () => {
         const save = vi.fn().mockResolvedValue(undefined);
         const open = vi.fn();
         render(
@@ -961,17 +1099,15 @@ describe('My Diary', () => {
         );
         fireEvent.click(screen.getByRole('button', { name: 'Orange' }));
         const star = await screen.findByRole('button', {
-            name: 'Save to My Ingredients',
+            name: 'Save to My Foods',
         });
         expect(star).toHaveAttribute('aria-pressed', 'false');
         fireEvent.click(star);
         // Filled and confirmed on tap.
         expect(
-            screen.getByRole('button', { name: 'Remove from My Ingredients' }),
+            screen.getByRole('button', { name: 'Remove from My Foods' }),
         ).toHaveAttribute('aria-pressed', 'true');
-        expect(
-            screen.getByText('Saved to My Ingredients.'),
-        ).toBeInTheDocument();
+        expect(screen.getByText('Saved to My Foods.')).toBeInTheDocument();
         await waitFor(() =>
             expect(save).toHaveBeenCalledWith(
                 expect.objectContaining({ name: 'Orange' }),
@@ -1015,7 +1151,7 @@ describe('My Diary', () => {
         ).toBeInTheDocument();
     });
 
-    it('removes a saved food from My Ingredients with the filled star', async () => {
+    it('removes a saved food from My Foods with the filled star', async () => {
         const remove = vi.fn().mockResolvedValue(undefined);
         render(
             <IngredientCollectionContext.Provider
@@ -1040,21 +1176,19 @@ describe('My Diary', () => {
         );
         fireEvent.click(screen.getByRole('button', { name: 'Orange' }));
         const star = await screen.findByRole('button', {
-            name: 'Remove from My Ingredients',
+            name: 'Remove from My Foods',
         });
         expect(star).toHaveAttribute('aria-pressed', 'true');
         fireEvent.click(star);
         // Emptied and confirmed on tap.
         expect(
-            screen.getByRole('button', { name: 'Save to My Ingredients' }),
+            screen.getByRole('button', { name: 'Save to My Foods' }),
         ).toHaveAttribute('aria-pressed', 'false');
-        expect(
-            screen.getByText('Removed from My Ingredients.'),
-        ).toBeInTheDocument();
+        expect(screen.getByText('Removed from My Foods.')).toBeInTheDocument();
         await waitFor(() => expect(remove).toHaveBeenCalledWith('orange-id'));
     });
 
-    it('withdraws the star and toast when saving to My Ingredients fails', async () => {
+    it('withdraws the star and toast when saving to My Foods fails', async () => {
         const save = vi.fn().mockRejectedValue(new Error('offline'));
         render(
             <IngredientCollectionContext.Provider
@@ -1071,19 +1205,19 @@ describe('My Diary', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Orange' }));
         fireEvent.click(
             await screen.findByRole('button', {
-                name: 'Save to My Ingredients',
+                name: 'Save to My Foods',
             }),
         );
         expect(
             await screen.findByText(
-                'Could not save to My Ingredients. Please try again.',
+                'Could not save to My Foods. Please try again.',
             ),
         ).toBeInTheDocument();
         expect(
-            screen.queryByText('Saved to My Ingredients.'),
+            screen.queryByText('Saved to My Foods.'),
         ).not.toBeInTheDocument();
         expect(
-            screen.getByRole('button', { name: 'Save to My Ingredients' }),
+            screen.getByRole('button', { name: 'Save to My Foods' }),
         ).toHaveAttribute('aria-pressed', 'false');
     });
 
@@ -1282,7 +1416,9 @@ describe('My Diary', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Add meal' }));
         const sheet = screen.getByRole('dialog', { name: 'Add Meal' });
         fireEvent.click(
-            within(sheet).getByRole('button', { name: /Add from My Recipes/ }),
+            within(sheet).getByRole('button', {
+                name: /Choose from My Recipes/,
+            }),
         );
         fireEvent.click(
             await screen.findByRole('button', { name: 'Add Tofu bowl' }),
@@ -1309,6 +1445,54 @@ describe('My Diary', () => {
         );
     });
 
+    it('asks how many servings of a batch recipe were eaten', async () => {
+        vi.mocked(getRecipes).mockResolvedValue([
+            {
+                id: 'recipe-1',
+                userId: 'user-1',
+                recipeName: 'Bread rolls',
+                ingredients: entry.ingredients,
+                instructions: [],
+                servings: 6,
+            },
+        ]);
+        vi.mocked(saveJournalEntry).mockImplementation(async (input) => ({
+            ...input,
+            id: 'new',
+        }));
+        render(<MyJournal />);
+        await screen.findByRole('button', { name: 'Meal 1, Fruit snack' });
+        fireEvent.click(screen.getByRole('button', { name: 'Add meal' }));
+        const sheet = screen.getByRole('dialog', { name: 'Add Meal' });
+        fireEvent.click(
+            within(sheet).getByRole('button', {
+                name: /Choose from My Recipes/,
+            }),
+        );
+        fireEvent.click(
+            await screen.findByRole('button', { name: 'Add Bread rolls' }),
+        );
+        fireEvent.click(
+            within(sheet).getByRole('button', {
+                name: 'More, servings eaten',
+            }),
+        );
+        fireEvent.click(
+            within(sheet).getByRole('button', { name: 'Add to My Diary' }),
+        );
+        await waitFor(() => expect(saveJournalEntry).toHaveBeenCalled());
+        // 2 of 6 servings: a third of every weight.
+        expect(
+            vi
+                .mocked(saveJournalEntry)
+                .mock.calls[0][0].ingredients.map(({ weight }) => weight),
+        ).toEqual(
+            entry.ingredients.map(
+                ({ weight }) => Math.round((weight / 3) * 10) / 10,
+            ),
+        );
+    });
+
     describe('creating a meal in place', () => {
         const weekday = new Date().toLocaleDateString('en-AU', {
             weekday: 'long',
@@ -1328,7 +1512,7 @@ describe('My Diary', () => {
             await screen.findByRole('button', { name: 'Meal 1, Fruit snack' });
             fireEvent.click(screen.getByRole('button', { name: 'Add meal' }));
             fireEvent.click(
-                screen.getByRole('button', { name: /Create a new one/ }),
+                screen.getByRole('button', { name: /Create New Meal/ }),
             );
             return screen.getByRole('combobox', { name: 'Ingredient 1' });
         }
@@ -1783,7 +1967,7 @@ describe('My Diary', () => {
                 .getAllByRole('menuitem')
                 .map((item) => item.textContent),
             // On touch, hold and drag reorders, so there is no Move Up/Down.
-        ).toEqual(['Edit', 'Delete']);
+        ).toEqual(['Edit', 'Duplicate', 'Save to My Recipes', 'Delete']);
         expect(reorderJournalEntries).not.toHaveBeenCalled();
         // The release does not also open or close the meal.
         fireEvent.click(first);
@@ -1868,7 +2052,7 @@ describe('My Diary', () => {
             within(screen.getByRole('menu', { name: 'Fruit snack actions' }))
                 .getAllByRole('menuitem')
                 .map((item) => item.textContent),
-        ).toEqual(['Edit', 'Delete']);
+        ).toEqual(['Edit', 'Duplicate', 'Save to My Recipes', 'Delete']);
     });
 
     it('opens the meal’s menu from a long press or right-click on its ingredients', async () => {
@@ -1899,7 +2083,7 @@ describe('My Diary', () => {
             within(menu)
                 .getAllByRole('menuitem')
                 .map((item) => item.textContent),
-        ).toEqual(['Edit', 'Delete']);
+        ).toEqual(['Edit', 'Duplicate', 'Save to My Recipes', 'Delete']);
         fireEvent.keyDown(document, { key: 'Escape' });
         expect(screen.queryByRole('menu')).not.toBeInTheDocument();
 
@@ -1941,7 +2125,7 @@ describe('My Diary', () => {
             finish([]);
         });
         expect(
-            await screen.findByText('No meals in your diary for this day'),
+            await screen.findByText('No meals for this day yet.'),
         ).toBeInTheDocument();
         expect(
             screen.queryByRole('status', { name: 'Refreshing My Diary' }),
@@ -1982,7 +2166,7 @@ describe('My Diary', () => {
             name: 'Daily nutrition summary',
         });
         expect(
-            within(summary).getByText('146').parentElement,
+            within(summary).getByRole('group', { name: 'Total calories' }),
         ).toHaveTextContent('146kcal');
         const meal = screen.getByRole('button', { name: /Fruit snack/ });
         expect(meal).toHaveAttribute('aria-expanded', 'false');
@@ -2045,13 +2229,13 @@ describe('My Diary', () => {
             ),
         );
         expect(
-            await screen.findByText('No meals in your diary for this day'),
+            await screen.findByText('No meals for this day yet.'),
         ).toBeInTheDocument();
         expect(
             screen
                 .getByRole('group', { name: 'Daily nutrition summary' })
                 .querySelector('.nutrition-overview-calories'),
-        ).toHaveTextContent('0kcal');
+        ).toHaveTextContent('--kcal');
     });
 });
 
@@ -2080,7 +2264,13 @@ it('opens the meal page from View Details, not from its name', async () => {
         within(menu)
             .getAllByRole('menuitem')
             .map((item) => item.textContent),
-    ).toEqual(['View Details', 'Edit', 'Delete']);
+    ).toEqual([
+        'View Details',
+        'Edit',
+        'Duplicate',
+        'Save to My Recipes',
+        'Delete',
+    ]);
     fireEvent.click(
         within(menu).getByRole('menuitem', { name: 'View Details' }),
     );
@@ -2186,7 +2376,7 @@ it('offers Move Up and Move Down from right-click', async () => {
         within(screen.getByRole('menu', { name: 'Tofu bowl actions' }))
             .getAllByRole('menuitem')
             .map((item) => item.textContent),
-    ).toEqual(['Edit', 'Move Up', 'Delete']);
+    ).toEqual(['Edit', 'Duplicate', 'Save to My Recipes', 'Move Up', 'Delete']);
 });
 
 it('shows no recipe chevron without a way to open meals', async () => {
@@ -2458,4 +2648,60 @@ describe('editing header', () => {
             screen.queryByText('Changes discarded.'),
         ).not.toBeInTheDocument();
     });
+});
+
+it('duplicates a meal right after the original', async () => {
+    const lunch = { ...entry, id: '2', mealName: 'Lunch' };
+    vi.mocked(getJournalEntries).mockResolvedValue([entry, lunch]);
+    vi.mocked(saveJournalEntry).mockResolvedValue({ ...entry, id: '3' });
+    render(<MyJournal />);
+    await screen.findByRole('button', { name: 'Meal 1, Fruit snack' });
+    fireEvent.contextMenu(
+        screen
+            .getByRole('button', { name: 'Meal 1, Fruit snack' })
+            .closest('.journal-meal-row')!,
+    );
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Duplicate' }));
+    expect(await screen.findByText('Meal duplicated.')).toBeInTheDocument();
+    expect(saveJournalEntry).toHaveBeenCalledWith(
+        expect.objectContaining({
+            mealName: 'Fruit snack',
+            ingredients: entry.ingredients,
+        }),
+        expect.anything(),
+    );
+    expect(
+        screen.getByRole('button', { name: 'Meal 2, Fruit snack' }),
+    ).toBeInTheDocument();
+    expect(reorderJournalEntries).toHaveBeenCalledWith(expect.any(String), [
+        '1',
+        '3',
+        '2',
+    ]);
+});
+
+it('saves a meal to My Recipes from its menu', async () => {
+    const onSavedRecipesChange = vi.fn();
+    vi.mocked(saveRecipe).mockResolvedValue({
+        id: 'r1',
+        userId: 'u1',
+        recipeName: 'Fruit snack',
+        ingredients: entry.ingredients,
+        instructions: [],
+    });
+    render(<MyJournal onSavedRecipesChange={onSavedRecipesChange} />);
+    const toggle = await screen.findByRole('button', {
+        name: 'Meal 1, Fruit snack',
+    });
+    fireEvent.contextMenu(toggle.closest('.journal-meal-row')!);
+    fireEvent.click(
+        screen.getByRole('menuitem', { name: 'Save to My Recipes' }),
+    );
+    expect(screen.getByText('Saved to My Recipes.')).toBeInTheDocument();
+    expect(saveRecipe).toHaveBeenCalledWith({
+        recipeName: 'Fruit snack',
+        ingredients: entry.ingredients,
+        instructions: [],
+    });
+    await waitFor(() => expect(onSavedRecipesChange).toHaveBeenCalled());
 });

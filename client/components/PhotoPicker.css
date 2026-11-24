@@ -1,0 +1,137 @@
+/* A tappable picture (PhotoPicker): the picture keeps the size its place
+   gives `.meal-ingredient-thumbnail`, with a small coral camera badge. */
+.photo-picker {
+    position: relative;
+    display: block;
+    flex: 0 0 auto;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.photo-picker:disabled {
+    cursor: default;
+}
+
+.photo-picker:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}
+
+.photo-picker:active:not(:disabled) > .meal-ingredient-thumbnail {
+    opacity: 0.8;
+}
+
+.photo-picker-badge,
+.photo-picker-busy {
+    position: absolute;
+    right: -5px;
+    bottom: -5px;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border: 2px solid var(--bg);
+    border-radius: 50%;
+    background: var(--accent);
+    color: #fff;
+}
+
+.photo-picker-badge svg {
+    width: 13px;
+    height: 13px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linejoin: round;
+}
+
+.photo-picker-busy {
+    inset: 0;
+    width: auto;
+    height: auto;
+    border: 0;
+    border-radius: inherit;
+    background: rgb(255 255 255 / 60%);
+}
+
+.photo-picker-input {
+    display: none;
+}
+
+/* `viewable`: the photo opens full screen; the badge is its own button
+   (with a larger tap area than it shows). */
+.photo-picker-view {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: inherit;
+    background: none;
+    cursor: zoom-in;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.photo-picker-view:active > .meal-ingredient-thumbnail {
+    opacity: 0.85;
+}
+
+.photo-picker-view:focus-visible,
+.photo-picker-badge-button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}
+
+.photo-picker-badge-button {
+    position: absolute;
+    right: -11px;
+    bottom: -11px;
+    padding: 6px;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.photo-picker-badge-button .photo-picker-badge {
+    position: static;
+}
+
+.photo-picker-badge-button:active .photo-picker-badge {
+    opacity: 0.8;
+}
+
+/* How many photos there are, on the cover (bottom left). */
+.photo-picker-count {
+    position: absolute;
+    bottom: 8px;
+    left: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px 3px 6px;
+    border-radius: 999px;
+    background: rgb(0 0 0 / 50%);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+}
+
+.photo-picker-count svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+}
+
+.photo-picker-view {
+    position: relative;
+}

@@ -6,6 +6,7 @@ import NutritionInfo from '../meal-generator/components/NutritionInfo';
 import IngredientThumbnail from '../meal-generator/components/IngredientThumbnail';
 import { IngredientWeightInput } from '../meal-generator/components/IngredientWeightInput';
 import LoadingSpinner from './LoadingSpinner';
+import { formatServings, servingsOf } from '../utils/servings';
 import './IngredientSectionRow.css';
 
 type WeightControls = {
@@ -58,7 +59,7 @@ export default function IngredientSectionRow({
         ingredient: IngredientInfo,
         saveToUserIngredients: boolean,
     ) => Promise<void>;
-    /** Renames from the sheet's title, optionally saving to My Ingredients. */
+    /** Renames from the sheet's title, optionally saving to My Foods. */
     onRenameNutrition?: (
         ingredient: IngredientInfo,
         saveToUserIngredients: boolean,
@@ -77,8 +78,27 @@ export default function IngredientSectionRow({
         <IngredientThumbnail
             name={ingredient.name}
             fdcId={ingredient.nutritionSource?.fdcId}
+            // A recipe has no photo yet; its name can't pick one either.
+            generic={ingredient.servingWeight !== undefined}
+            photoUrl={ingredient.photoUrl}
         />
     );
+    // A recipe food's amount is in servings ("1½ srv"), not grams.
+    const servingWeight = ingredient.servingWeight;
+    const servings =
+        servingWeight === undefined
+            ? undefined
+            : servingsOf({ weight: ingredient.weight, servingWeight });
+    const grams = Number(ingredient.weight.toFixed(1));
+    const amountText =
+        servings === undefined
+            ? `${grams} g`
+            : `${formatServings(servings)} srv`;
+    const amountLabel =
+        servings === undefined
+            ? `weight, ${grams} grams`
+            : `amount, ${formatServings(servings)} ${servings === 1 ? 'serving' : 'servings'}`;
+    const stepLabel = servings === undefined ? '5 grams' : 'half a serving';
     const calories = ingredient.nutritionUnavailable
         ? undefined
         : (ingredient.caloriesPer100g * ingredient.weight) / 100;
@@ -211,10 +231,12 @@ export default function IngredientSectionRow({
                 </div>
                 <div className="ingredient-portion-summary">
                     {weightControls ? (
-                        <div className="ingredient-weight-control">
+                        <div
+                            className={`ingredient-weight-control${servings === undefined ? '' : ' ingredient-weight-control--servings'}`}
+                        >
                             <button
                                 type="button"
-                                aria-label={`Decrease ${ingredient.name} by 5 grams`}
+                                aria-label={`Decrease ${ingredient.name} by ${stepLabel}`}
                                 onClick={weightControls.onDecrease}
                             >
                                 −
@@ -226,30 +248,33 @@ export default function IngredientSectionRow({
                                 onBlur={weightControls.onBlur}
                                 onEnter={weightControls.onEnter}
                                 onFocus={weightControls.onFocus}
+                                servings={servings !== undefined}
                             />
-                            <span>g</span>
+                            <span>{servings === undefined ? 'g' : 'srv'}</span>
                             <button
                                 type="button"
-                                aria-label={`Increase ${ingredient.name} by 5 grams`}
+                                aria-label={`Increase ${ingredient.name} by ${stepLabel}`}
                                 onClick={weightControls.onIncrease}
                             >
                                 +
                             </button>
                         </div>
                     ) : (
-                        <div className="ingredient-weight-control ingredient-weight-control--readonly">
+                        <div
+                            className={`ingredient-weight-control ingredient-weight-control--readonly${servings === undefined ? '' : ' ingredient-weight-control--servings'}`}
+                        >
                             {onWeightClick ? (
                                 <button
                                     type="button"
                                     className="ingredient-weight-readonly ingredient-weight-edit"
-                                    aria-label={`Edit ${ingredient.name} weight, ${Number(ingredient.weight.toFixed(1))} grams`}
+                                    aria-label={`Edit ${ingredient.name} ${amountLabel}`}
                                     onClick={onWeightClick}
                                 >
-                                    {Number(ingredient.weight.toFixed(1))} g
+                                    {amountText}
                                 </button>
                             ) : (
                                 <span className="ingredient-weight-readonly">
-                                    {Number(ingredient.weight.toFixed(1))} g
+                                    {amountText}
                                 </span>
                             )}
                         </div>

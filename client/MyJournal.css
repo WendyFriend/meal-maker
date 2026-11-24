@@ -1,6 +1,6 @@
 .my-journal.saved-collection {
     max-width: 640px;
-    /* Same title area as My Recipes and My Ingredients. */
+    /* Same title area as My Recipes and My Foods. */
     padding-top: 24px;
 }
 
@@ -632,6 +632,14 @@
     border-bottom: 0;
 }
 
+/* A recipe food's "1½ srv" is wider than grams. */
+.journal-meal-ingredients
+    .journal-ingredient-read-row.meal-ingredient:has(
+        .ingredient-weight-control--servings
+    ) {
+    --ingredient-weight-column: 100px;
+}
+
 /* View and edit rows share height, thumbnail and name type so entering
    edit mode only reveals controls instead of shifting the list. */
 .journal-meal-ingredients
@@ -715,15 +723,33 @@
     z-index: 3;
 }
 
-.journal-ingredient-read-row .ingredient-info,
-.journal-ingredient-read-row .ingredient-portion-summary {
+.journal-ingredient-read-row .ingredient-info {
     display: flex;
     align-items: center;
 }
 
-.journal-ingredient-read-row .ingredient-calorie-contribution,
-.journal-ingredient-read-row .ingredient-calorie-value {
+.journal-ingredient-read-row .ingredient-calorie-contribution {
     display: none;
+}
+
+/* Each food's kcal under its weight (as on Food List), in the row and
+   place it has under the weight field while editing, so nothing moves
+   between modes (translate, not margin, so the weight column keeps its
+   width). */
+.journal-meal-ingredients
+    .journal-ingredient-read-row
+    .ingredient-calorie-value {
+    margin-right: 22px;
+    translate: -20px 0;
+}
+
+@media (min-width: 441px) {
+    .journal-meal-ingredients
+        .journal-ingredient-read-row
+        .ingredient-calorie-value {
+        margin-right: 26px;
+        translate: -28px 0;
+    }
 }
 
 .journal-ingredient-read-row .ingredient-weight-readonly {
@@ -986,6 +1012,75 @@
 
 .journal-empty {
     margin-bottom: 14px;
+}
+
+/* The empty day is one button: two light lines, then My Recipes' coral ＋.
+   It opens Add Meal like the title's ＋. */
+.journal-empty .journal-empty-add {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 8px 16px;
+    border: 0;
+    border-radius: 16px;
+    background: none;
+    color: var(--text-muted);
+    font: inherit;
+    font-size: 17px;
+    font-weight: 400;
+    line-height: 1.45;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.journal-empty .journal-empty-add:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}
+
+.journal-empty .journal-empty-add:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.journal-empty-add-icon {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    margin-top: 20px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #fff;
+    box-shadow: 0 8px 20px rgb(244 121 108 / 35%);
+    transition:
+        transform 0.15s ease,
+        background-color 0.15s ease;
+}
+
+.journal-empty .journal-empty-add:hover:not(:disabled) .journal-empty-add-icon {
+    background: #ed6d60;
+}
+
+.journal-empty
+    .journal-empty-add:active:not(:disabled)
+    .journal-empty-add-icon {
+    transform: scale(0.92);
+}
+
+.journal-empty-add-icon > svg {
+    width: 26px;
+    height: 26px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .journal-empty-add-icon {
+        transition: none;
+    }
 }
 
 .journal-loading {

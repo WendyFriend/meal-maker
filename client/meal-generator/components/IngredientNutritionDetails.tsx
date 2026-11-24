@@ -1,7 +1,11 @@
 import type { ReactNode } from 'react';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import type { IngredientInfo } from '../../../shared/types/types';
-import { DAILY_VALUE_SOURCE } from '../../../shared/micronutrients';
+import {
+    DAILY_VALUE_SOURCE,
+    MICRONUTRIENTS,
+    type MicronutrientValues,
+} from '../../../shared/micronutrients';
 import MicronutrientList, {
     type MicronutrientEditor,
 } from './MicronutrientList';
@@ -15,15 +19,47 @@ export default function IngredientNutritionDetails({
     micronutrientEditor,
     lookupState,
     footer,
+    servingWeight,
 }: {
     ingredient: IngredientInfo;
     lookupState: ReturnType<typeof useMicronutrientLookup>;
     micronutrientEditor?: MicronutrientEditor;
     footer?: ReactNode;
+    /** Grams in one serving: shows one serving (amounts are typed per 100 g). */
+    servingWeight?: number;
 }) {
     const { data, loading, failed, retry } = lookupState;
     const lookup = data[micronutrientLookupKey(ingredient.name)];
     const source = lookup?.nutritionSource ?? ingredient.nutritionSource;
+    const perServing = servingWeight && !micronutrientEditor;
+    const amounts: MicronutrientValues = {
+        ...lookup,
+        ...Object.fromEntries(
+            Object.entries(ingredient).filter(
+                ([, value]) => value !== undefined && value !== null,
+            ),
+        ),
+        // Unavailable stays N/A even if a lookup has it.
+        ...Object.fromEntries(
+            (ingredient.unavailableMicronutrients ?? []).map((key) => [
+                key,
+                undefined,
+            ]),
+        ),
+    };
+    const shownAmounts = perServing
+        ? Object.fromEntries(
+              MICRONUTRIENTS.map(({ key }) => {
+                  const amount = amounts[key];
+                  return [
+                      key,
+                      typeof amount === 'number'
+                          ? (amount * servingWeight) / 100
+                          : undefined,
+                  ];
+              }),
+          )
+        : amounts;
 
     return (
         <div className="ingredient-nutrition-details">
@@ -62,7 +98,9 @@ export default function IngredientNutritionDetails({
                             )}
                         </NutritionInfo>
                     </div>
-                    <span>Per 100 g · % DV</span>
+                    <span>
+                        {perServing ? 'Per serving' : 'Per 100 g'} · % DV
+                    </span>
                 </div>
                 {micronutrientEditor && !micronutrientEditor.hideHint && (
                     <p className="ingredient-details-note">
@@ -93,23 +131,8 @@ export default function IngredientNutritionDetails({
                         )}
                         <MicronutrientList
                             editor={micronutrientEditor}
-                            amounts={{
-                                ...lookup,
-                                ...Object.fromEntries(
-                                    Object.entries(ingredient).filter(
-                                        ([, value]) =>
-                                            value !== undefined &&
-                                            value !== null,
-                                    ),
-                                ),
-                                // Unavailable stays N/A even if a lookup has it.
-                                ...Object.fromEntries(
-                                    (
-                                        ingredient.unavailableMicronutrients ??
-                                        []
-                                    ).map((key) => [key, undefined]),
-                                ),
-                            }}
+                            amounts={shownAmounts}
+                            basis={perServing ? 'per serving' : 'per 100 grams'}
                         />
                     </>
                 )}

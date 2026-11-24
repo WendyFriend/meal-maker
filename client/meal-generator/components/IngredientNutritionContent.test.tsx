@@ -143,3 +143,29 @@ it('does not retry a generated ingredient whose micronutrients are explicitly un
     expect(container.querySelector('img')).toBeNull();
     expect(fetch).not.toHaveBeenCalled();
 });
+
+it('shows a recipe food per serving beside per 100 g, without a food lookup', () => {
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    const { container } = render(
+        <IngredientNutritionContent
+            variant="sheet"
+            servingWeight={150}
+            ingredient={{
+                ...nutrition,
+                ironPer100g: 2,
+                name: 'Steamed buns',
+            }}
+        />,
+    );
+    const table = screen.getByRole('table', {
+        name: 'Nutrition per serving (150 g) and per 100 g',
+    });
+    expect(table.querySelector('tbody tr')).toHaveTextContent(
+        'Calories150 kcal100 kcal',
+    );
+    expect(screen.getByText('Per serving · % DV')).toBeInTheDocument();
+    expect(screen.getByText('3 mg')).toBeInTheDocument();
+    expect(container.querySelector('img')).toBeNull();
+    expect(fetch).not.toHaveBeenCalled();
+});

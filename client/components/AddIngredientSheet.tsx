@@ -325,11 +325,11 @@ export default function AddIngredientSheet({
             header={
                 <ActionSheetHeading
                     id="add-ingredient-sheet-title"
-                    title={searching ? 'Search ingredients' : 'Add Ingredient'}
+                    title={searching ? 'Search foods' : 'Add Food'}
                     closeLabel={
                         searching
-                            ? 'Close ingredient search'
-                            : 'Close add ingredient'
+                            ? 'Close food search'
+                            : 'Close add food'
                     }
                     onClose={onClose}
                 />
@@ -349,7 +349,7 @@ export default function AddIngredientSheet({
                                 ref={inputRef}
                                 id="add-ingredient-search"
                                 type="search"
-                                aria-label="Search ingredients"
+                                aria-label="Search foods"
                                 value={query}
                                 onChange={(event) => {
                                     setQuery(event.target.value);
@@ -378,7 +378,7 @@ export default function AddIngredientSheet({
                     </form>
                     <div
                         className="add-ingredient-database-results"
-                        aria-label="Ingredient results"
+                        aria-label="Food results"
                     >
                         {results.map((option) => {
                             const { name } = option;
@@ -413,7 +413,7 @@ export default function AddIngredientSheet({
                                             isPending
                                                 ? `${operation === 'add' ? 'Adding' : 'Removing'} ${name}`
                                                 : selected
-                                                  ? `Remove ${name} from My Ingredients`
+                                                  ? `Remove ${name} from My Foods`
                                                   : `Add ${name}`
                                         }
                                         aria-pressed={selected}
@@ -453,7 +453,7 @@ export default function AddIngredientSheet({
                             <div
                                 className="add-ingredient-search-loading"
                                 role="status"
-                                aria-label="Searching ingredients"
+                                aria-label="Searching foods"
                             >
                                 <LoadingSpinner size="medium" />
                             </div>

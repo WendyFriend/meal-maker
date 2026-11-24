@@ -4,15 +4,17 @@ export const mainPagePaths = {
     'meal-maker': '/',
     'my-journal': '/my-diary',
     'my-recipes': '/my-recipes',
-    'my-ingredients': '/my-ingredients',
+    'my-ingredients': '/my-foods',
     profile: '/profile',
 } as const;
 
 export type MainPage = keyof typeof mainPagePaths;
 
-// Old addresses that still open their page (My Plan became My Diary).
+// Old addresses that still open their page (My Plan became My Diary,
+// My Ingredients became My Foods).
 const legacyPaths: Record<string, MainPage> = {
     '/my-plan': 'my-journal',
+    '/my-ingredients': 'my-ingredients',
     '/settings': 'profile',
 };
 
@@ -31,7 +33,7 @@ export const pageConfig = {
     },
     'my-ingredients': {
         type: 'main',
-        title: 'My Ingredients',
+        title: 'My Foods',
     },
     'my-journal': { type: 'main', title: 'My Diary' },
     profile: { type: 'main', title: 'Profile' },
@@ -41,11 +43,11 @@ export const pageConfig = {
     },
     'add-ingredient': {
         type: 'sub',
-        title: 'Add Ingredient',
+        title: 'Add Food',
     },
     'ingredient-detail': {
         type: 'sub',
-        title: 'Ingredient',
+        title: 'Food',
     },
     'recipe-detail': {
         type: 'sub',
@@ -74,7 +76,7 @@ export const navigationItems: {
     },
     {
         id: 'my-ingredients',
-        label: 'My Ingredients',
+        label: 'My Foods',
     },
     {
         id: 'my-recipes',

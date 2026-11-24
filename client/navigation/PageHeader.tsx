@@ -88,14 +88,18 @@ export default function PageHeader({
         );
     }
     // Renaming a recipe or plan meal confirms from the header, like an iOS navigation bar,
-    // so the name field keeps the heading's width.
+    // so the name field keeps the heading's width. A tap elsewhere saves the
+    // name (save on leave); the header is part of the edit.
     if (
         (currentPage === 'recipe-detail' ||
             currentPage === 'plan-meal-detail') &&
         editor
     ) {
         return (
-            <header className="page-header page-header-create-recipe page-header-name-edit">
+            <header
+                className="page-header page-header-create-recipe page-header-name-edit"
+                data-part-of-edit=""
+            >
                 <div className="page-header-inner">
                     <CancelButton
                         key="cancel-name-edit"

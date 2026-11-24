@@ -1,7 +1,7 @@
 import './SavedMark.css';
 
 /**
- * A filled star: this ingredient is in My Ingredients. The same yellow ★ the
+ * A filled star: this ingredient is in My Foods. The same yellow ★ the
  * sheets use for "saved", labelled for screen readers so the meaning never
  * rests on colour or shape alone.
  *

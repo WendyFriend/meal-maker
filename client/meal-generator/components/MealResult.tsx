@@ -37,8 +37,15 @@ import IngredientSection from '../../components/IngredientSection';
 import type { IngredientSectionFeedback } from '../../hooks/useIngredientSectionSave';
 import type { RecipeNutritionEnrichment } from '../../utils/recipeNutrition';
 import useMealBookmark from '../../hooks/useMealBookmark';
+import { useSheetRenameKeys } from '../../hooks/useSheetRenameKeys';
 import { IngredientCollectionContext } from '../../ingredients/IngredientCollectionContext';
 import { fromSheet } from '../../utils/mealIngredient';
+import {
+    amountOf,
+    amountStep,
+    servingPortion,
+    weightFromAmount,
+} from '../../utils/servings';
 
 type MealResultProps = {
     meal: GenerateMealResponse;
@@ -79,12 +86,22 @@ type MealResultProps = {
     showPartialNutrition?: boolean;
     /**
      * Lets ingredient sheets fix the match or numbers ("Doesn’t look
-     * right?"), rename from the title and star to My Ingredients, as on
+     * right?"), rename from the title and star to My Foods, as on
      * My Diary; fixes change this meal only.
      */
     editableIngredientNutrition?: boolean;
     /** Guests: the sheet's ☆ asks for an account instead of saving. */
     onIngredientStarAuthRequired?: () => boolean;
+    /**
+     * A batch recipe's servings: the overview and Key Nutrients show one
+     * serving, the ingredients the whole batch, and Add to My Diary asks
+     * how many were eaten.
+     */
+    servings?: number;
+    /** The recipe's Servings card, above the ingredients. */
+    servingsControl?: ReactNode;
+    /** A picture before the name (Recipe Detail's photo). */
+    photo?: ReactNode;
 };
 
 const detailTabs = [
@@ -126,6 +143,9 @@ export default function MealResult({
     showPartialNutrition = false,
     editableIngredientNutrition = false,
     onIngredientStarAuthRequired,
+    servings = 1,
+    servingsControl,
+    photo,
 }: MealResultProps) {
     const ingredientCollection = useContext(IngredientCollectionContext);
     // Sheet saves resolve after a request; apply them to the latest meal.
@@ -142,7 +162,9 @@ export default function MealResult({
     ) {
         if (saveToUserIngredients) await ingredientCollection?.save(corrected);
         const current = latestMeal.current;
-        if (!current.ingredients[index]) return;
+        const original = current.ingredients[index];
+        if (!original) return;
+        if (rename) renameKeys.renamed(index, original.name, corrected.name);
         onChange({
             ...current,
             ingredients: current.ingredients.map((ingredient, itemIndex) =>
@@ -153,20 +175,25 @@ export default function MealResult({
         });
     }
 
+    // One serving of a batch recipe; the whole meal otherwise.
+    const servingIngredients = useMemo(
+        () => servingPortion(meal.ingredients, 1, servings),
+        [meal.ingredients, servings],
+    );
     const nutritionIngredients = useMemo(
         () =>
             showPartialNutrition
-                ? knownNutritionIngredients(meal.ingredients)
-                : meal.ingredients,
-        [meal.ingredients, showPartialNutrition],
+                ? knownNutritionIngredients(servingIngredients)
+                : servingIngredients,
+        [servingIngredients, showPartialNutrition],
     );
     const nutrition = useMemo(
         () => totalNutrition(nutritionIngredients),
         [nutritionIngredients],
     );
     const fiber = useMemo(
-        () => totalFiber(meal.ingredients),
-        [meal.ingredients],
+        () => totalFiber(servingIngredients),
+        [servingIngredients],
     );
     const incompleteNutrition = hasUnavailableNutrition(meal.ingredients);
     const partialNutrition =
@@ -241,6 +268,7 @@ export default function MealResult({
         onAuthRequired?.('save-meal'),
     );
     const [openSwipeIndex, setOpenSwipeIndex] = useState<number | null>(null);
+    const renameKeys = useSheetRenameKeys();
 
     const [weightsEdited, setWeightsEdited] = useState(false);
 
@@ -259,12 +287,19 @@ export default function MealResult({
         });
     }
 
-    function adjustWeight(index: number, amount: number) {
+    /** One stepper tap: 5 g, or half a serving of a recipe food. */
+    function adjustWeight(index: number, direction: 1 | -1) {
         const ingredient = meal.ingredients[index];
 
         if (!ingredient) return;
 
-        const newWeight = Math.max(0, ingredient.weight + amount);
+        const newWeight = weightFromAmount(
+            ingredient,
+            Math.max(
+                0,
+                amountOf(ingredient) + direction * amountStep(ingredient),
+            ),
+        );
 
         // Discard any unfinished draft when using +/-.
         setWeightDrafts((drafts) => {
@@ -290,9 +325,11 @@ export default function MealResult({
         }
 
         const value = Number(text);
+        const ingredient = meal.ingredients[index];
 
-        if (Number.isFinite(value) && value >= 0) {
-            updateWeight(index, value);
+        if (ingredient && Number.isFinite(value) && value >= 0) {
+            // Grams, or servings for a recipe food.
+            updateWeight(index, weightFromAmount(ingredient, value));
         }
     }
 
@@ -312,6 +349,7 @@ export default function MealResult({
 
     function removeIngredientAt(index: number) {
         setOpenSwipeIndex(null);
+        renameKeys.reset();
         setWeightDrafts({});
         setWeightsEdited(true);
         if (onRemoveIngredient) onRemoveIngredient(index);
@@ -350,6 +388,7 @@ export default function MealResult({
     return (
         <section className="meal-result">
             <div className="meal-result-header">
+                {photo}
                 <div className="meal-result-title-block">
                     {onNameChange ? (
                         <textarea
@@ -426,6 +465,7 @@ export default function MealResult({
                         {showJournalButton && (
                             <LogMealButton
                                 meal={meal}
+                                servings={servings}
                                 control={journalControl}
                                 destinationLabel="My Diary"
                                 onAuthRequired={() =>
@@ -464,6 +504,7 @@ export default function MealResult({
                     (creating && !meal.ingredients.length)
                 }
                 partial={partialNutrition}
+                perServing={servings > 1}
             />
 
             {!showAllSections && (
@@ -484,6 +525,7 @@ export default function MealResult({
                 active={activeTab === 'ingredients'}
                 tabbed={!showAllSections}
             >
+                {servingsControl}
                 <IngredientSection
                     className="meal-ingredients"
                     headerClassName="meal-section-header"
@@ -534,7 +576,7 @@ export default function MealResult({
                     <div className="ingredient-list">
                         {meal.ingredients.map((ingredient, index) => (
                             <SwipeableIngredientRow
-                                key={`${ingredient.name}-${index}-${showWeightControls}`}
+                                key={`${renameKeys.keyName(index, ingredient.name)}-${index}-${showWeightControls}`}
                                 name={ingredient.name}
                                 enabled={
                                     showWeightControls ||
@@ -591,7 +633,9 @@ export default function MealResult({
                                             ? {
                                                   value:
                                                       weightDrafts[index] ??
-                                                      String(ingredient.weight),
+                                                      String(
+                                                          amountOf(ingredient),
+                                                      ),
                                                   onChange: (text) =>
                                                       handleWeightInputChange(
                                                           index,
@@ -602,9 +646,9 @@ export default function MealResult({
                                                           index,
                                                       ),
                                                   onDecrease: () =>
-                                                      adjustWeight(index, -5),
+                                                      adjustWeight(index, -1),
                                                   onIncrease: () =>
-                                                      adjustWeight(index, 5),
+                                                      adjustWeight(index, 1),
                                               }
                                             : undefined
                                     }
@@ -626,7 +670,8 @@ export default function MealResult({
                 {(!creating || meal.ingredients.length > 0) && (
                     <div className="meal-nutrition-section">
                         <MealMicronutrients
-                            ingredients={meal.ingredients}
+                            ingredients={servingIngredients}
+                            perServing={servings > 1}
                             onNutritionFound={onNutritionFound}
                         />
                     </div>

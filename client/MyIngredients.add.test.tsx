@@ -50,7 +50,7 @@ function setup() {
             onDeleteMany={onDeleteMany}
         />,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Add ingredient' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add food' }));
     return { onAdd, onSaveFromDatabase, onDeleteMany };
 }
 
@@ -65,10 +65,10 @@ it('offers four add methods and lets the user close the sheet', () => {
         expect(screen.getByRole('button', { name })).toBeInTheDocument();
     }
     fireEvent.click(
-        screen.getByRole('button', { name: 'Close add ingredient' }),
+        screen.getByRole('button', { name: 'Close add food' }),
     );
     expect(
-        screen.queryByRole('dialog', { name: 'Add Ingredient' }),
+        screen.queryByRole('dialog', { name: 'Add Food' }),
     ).not.toBeInTheDocument();
 });
 
@@ -99,7 +99,7 @@ it('shows matching ingredients and confirms one was added without closing search
     fireEvent.click(
         screen.getByRole('button', { name: 'Search from database' }),
     );
-    const dialog = screen.getByRole('dialog', { name: 'Search ingredients' });
+    const dialog = screen.getByRole('dialog', { name: 'Search foods' });
     expect(within(dialog).getByText('Tomato')).toBeInTheDocument();
     expect(
         within(dialog)
@@ -111,13 +111,13 @@ it('shows matching ingredients and confirms one was added without closing search
         expect.stringMatching(/\/thumbnails\/170457\.webp\?size=64$/),
     );
     fireEvent.change(
-        within(dialog).getByRole('searchbox', { name: 'Search ingredients' }),
+        within(dialog).getByRole('searchbox', { name: 'Search foods' }),
         {
             target: { value: 'broc' },
         },
     );
     expect(
-        screen.queryByRole('status', { name: 'Searching ingredients' }),
+        screen.queryByRole('status', { name: 'Searching foods' }),
     ).not.toBeInTheDocument();
     expect(await screen.findByText('Broccolini')).toBeInTheDocument();
     expect(searchNutritionLabFoods).toHaveBeenCalledWith(
@@ -129,7 +129,7 @@ it('shows matching ingredients and confirms one was added without closing search
         expect(onSaveFromDatabase).toHaveBeenCalledExactlyOnceWith(result),
     );
     const saved = screen.getByRole('button', {
-        name: 'Remove Broccoli from My Ingredients',
+        name: 'Remove Broccoli from My Foods',
     });
     expect(saved).toBeEnabled();
     expect(saved).toHaveAttribute('aria-pressed', 'true');
@@ -143,7 +143,7 @@ it('shows matching ingredients and confirms one was added without closing search
     ).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByRole('status')).toHaveTextContent('Broccoli removed');
     expect(
-        screen.getByRole('dialog', { name: 'Search ingredients' }),
+        screen.getByRole('dialog', { name: 'Search foods' }),
     ).toBeInTheDocument();
     expect(onAdd).not.toHaveBeenCalled();
 });
@@ -158,15 +158,15 @@ it('waits before showing the spinner for a slow search', async () => {
     );
     fireEvent.change(
         within(
-            screen.getByRole('dialog', { name: 'Search ingredients' }),
+            screen.getByRole('dialog', { name: 'Search foods' }),
         ).getByRole('searchbox'),
         { target: { value: 'quinoa' } },
     );
     expect(
-        screen.queryByRole('status', { name: 'Searching ingredients' }),
+        screen.queryByRole('status', { name: 'Searching foods' }),
     ).not.toBeInTheDocument();
     expect(
-        await screen.findByRole('status', { name: 'Searching ingredients' }),
+        await screen.findByRole('status', { name: 'Searching foods' }),
     ).toBeInTheDocument();
     expect(searchNutritionLabFoods).toHaveBeenCalledOnce();
 });
@@ -186,7 +186,7 @@ it('keeps an ingredient available when saving fails', async () => {
     await waitFor(() => expect(onSaveFromDatabase).toHaveBeenCalledTimes(2));
     expect(
         screen.getByRole('button', {
-            name: 'Remove Tomato from My Ingredients',
+            name: 'Remove Tomato from My Foods',
         }),
     ).toBeEnabled();
 });
@@ -214,7 +214,7 @@ it('shows the add state immediately while a saved ingredient is being removed', 
     );
     fireEvent.click(screen.getByRole('button', { name: 'Add Tomato' }));
     const selected = await screen.findByRole('button', {
-        name: 'Remove Tomato from My Ingredients',
+        name: 'Remove Tomato from My Foods',
     });
     onDeleteMany.mockImplementationOnce(() => new Promise<string[]>(() => {}));
     fireEvent.click(selected);
@@ -232,7 +232,7 @@ it('keeps the checkmark and offers retry when removing fails', async () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Add Tomato' }));
     const selected = await screen.findByRole('button', {
-        name: 'Remove Tomato from My Ingredients',
+        name: 'Remove Tomato from My Foods',
     });
     onDeleteMany.mockRejectedValueOnce(new Error('Database unavailable'));
     fireEvent.click(selected);
@@ -241,7 +241,7 @@ it('keeps the checkmark and offers retry when removing fails', async () => {
     );
     expect(
         screen.getByRole('button', {
-            name: 'Remove Tomato from My Ingredients',
+            name: 'Remove Tomato from My Foods',
         }),
     ).toBeEnabled();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
@@ -262,7 +262,7 @@ it('opens the nutrition-label camera with an honest fallback when unavailable', 
         screen.getByRole('button', { name: 'Choose photo from library' }),
     ).toBeInTheDocument();
     fireEvent.click(
-        screen.getByRole('button', { name: 'Back to My Ingredients' }),
+        screen.getByRole('button', { name: 'Back to My Foods' }),
     );
     expect(
         screen.queryByRole('dialog', { name: 'Scan Nutrition Label' }),
@@ -314,7 +314,7 @@ it('releases the camera when the scanner closes', async () => {
     );
     await waitFor(() => expect(getUserMedia).toHaveBeenCalledOnce());
     fireEvent.click(
-        screen.getByRole('button', { name: 'Back to My Ingredients' }),
+        screen.getByRole('button', { name: 'Back to My Foods' }),
     );
     expect(stop).toHaveBeenCalledOnce();
 });

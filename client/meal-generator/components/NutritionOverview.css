@@ -186,9 +186,26 @@
     gap: 0;
 }
 
-.nutrition-overview-calories .nutrition-overview-amount > span {
+.nutrition-overview-calories {
+    gap: 2px;
+}
+
+/* The unit sits in a fixed slot just under the number: "kcal" a little
+   bigger and closer, the longer "kcal per serving" in the labels' size.
+   Same height either way, so the card never moves. */
+.nutrition-overview-calories-unit {
+    align-items: flex-start;
+    height: 22px;
+    white-space: nowrap;
+}
+
+.nutrition-overview-calories-unit:not([data-per-serving]) {
     font-size: 16px;
-    line-height: 1.4;
+    line-height: 1.1;
+}
+
+.nutrition-overview-calories-unit[data-per-serving] {
+    padding-top: 3px;
 }
 
 .nutrition-overview-calories .nutrition-overview-amount strong {
@@ -271,8 +288,11 @@
     .nutrition-overview-calories .nutrition-overview-amount strong {
         font-size: clamp(30px, 8vw, 38px);
     }
-    .nutrition-overview-calories .nutrition-overview-amount > span {
-        font-size: 13px;
+    .nutrition-overview-calories-unit {
+        height: 18px;
+    }
+    .nutrition-overview-calories-unit:not([data-per-serving]) {
+        font-size: 14px;
     }
     .nutrition-overview-bar {
         height: 12px;

@@ -68,7 +68,7 @@ type NutritionDialogProps = {
     editable?: boolean;
     /**
      * Lets the title be renamed in place (My Diary), optionally saving the
-     * ingredient to My Ingredients under its new name.
+     * ingredient to My Foods under its new name.
      */
     onRename?: (
         ingredient: IngredientInfo,
@@ -79,6 +79,8 @@ type NutritionDialogProps = {
      * them to sign up or sign in (returns true when it did).
      */
     onStarAuthRequired?: () => boolean;
+    /** Grams in one serving (a recipe food): adds per-serving values. */
+    servingWeight?: number;
 };
 
 /** Movement beyond this is a scroll or drag, not a tap. */
@@ -96,6 +98,7 @@ export default function NutritionDialog({
     editable = true,
     onRename,
     onStarAuthRequired,
+    servingWeight,
 }: NutritionDialogProps) {
     // What the sheet shows: the latest lookup or save, else the caller's.
     const [committedIngredient, setCommittedIngredient] = useState<
@@ -114,7 +117,7 @@ export default function NutritionDialog({
         (!collection && isUserIngredient(ingredientInfo)
             ? ingredientInfo
             : undefined);
-    /** The ingredient with its My Ingredients id, so a save updates it. */
+    /** The ingredient with its My Foods id, so a save updates it. */
     const withSavedId = (ingredient: IngredientInfo): IngredientInfo => ({
         ...ingredient,
         ...(savedIngredient && { ingredientId: savedIngredient.ingredientId }),
@@ -357,7 +360,7 @@ export default function NutritionDialog({
 
     /**
      * Renames the ingredient, keeping its nutrition. A saved ingredient is
-     * renamed in My Ingredients too, so its ★ stays filled.
+     * renamed in My Foods too, so its ★ stays filled.
      */
     async function commitRename(draft: string) {
         const name = draft.trim();
@@ -399,7 +402,7 @@ export default function NutritionDialog({
     }
 
     /**
-     * The ☆ saves the ingredient, as named, to My Ingredients, and the ★
+     * The ☆ saves the ingredient, as named, to My Foods, and the ★
      * removes it again. Like the recipe star, it changes and confirms on
      * tap, and both are withdrawn if the request fails.
      */
@@ -418,9 +421,7 @@ export default function NutritionDialog({
             } catch {
                 setStar(null);
                 setToast(null);
-                setError(
-                    'Could not remove from My Ingredients. Please try again.',
-                );
+                setError('Could not remove from My Foods. Please try again.');
             }
             return;
         }
@@ -429,7 +430,7 @@ export default function NutritionDialog({
         const toSave: IngredientInfo & {
             weight?: number;
             nutritionUnavailable?: true;
-        } = { ...ingredientInfo };
+        } = { ...ingredientInfo, servingWeight };
         delete toSave.weight;
         delete toSave.nutritionUnavailable;
         try {
@@ -438,7 +439,7 @@ export default function NutritionDialog({
         } catch {
             setStar(null);
             setToast(null);
-            setError('Could not save to My Ingredients. Please try again.');
+            setError('Could not save to My Foods. Please try again.');
         }
     }
 
@@ -543,9 +544,7 @@ export default function NutritionDialog({
     }
 
     const reading = labelScan.reading;
-    const starLabel = starred
-        ? 'Remove from My Ingredients'
-        : 'Save to My Ingredients';
+    const starLabel = starred ? 'Remove from My Foods' : 'Save to My Foods';
     const fixMenu = (variant: 'icon' | 'link') =>
         editable && (
             <NutritionFixMenu
@@ -580,9 +579,9 @@ export default function NutritionDialog({
                 }
                 onBack={match ? closeMatching : undefined}
                 fullHeight={Boolean(match)}
+                // The ☆ is on every sheet, read-only ones too (Recipe
+                // Detail, Food List), wherever My Foods is available.
                 headerAction={
-                    onRename &&
-                    editable &&
                     (collection || onStarAuthRequired) && (
                         <button
                             type="button"
@@ -627,6 +626,7 @@ export default function NutritionDialog({
                     ) : (
                         <IngredientNutritionContent
                             ingredient={ingredientInfo}
+                            servingWeight={servingWeight}
                             variant="sheet"
                             titleAccessory={fixMenu('icon')}
                             onTitleClick={
@@ -727,8 +727,8 @@ export default function NutritionDialog({
                             key={toast.id}
                             message={
                                 toast.saved
-                                    ? 'Saved to My Ingredients.'
-                                    : 'Removed from My Ingredients.'
+                                    ? 'Saved to My Foods.'
+                                    : 'Removed from My Foods.'
                             }
                             colors={successToastColors}
                             durationMs={toast.saved ? 4000 : 2400}

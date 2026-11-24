@@ -54,19 +54,39 @@ function searchWords(text: string): string[] {
 }
 
 /**
+ * Whether a name matches what was typed: as one piece ("ntil" in "Lentils"),
+ * or word by word in any order, each typed word starting a word of the name,
+ * so "lentils cake" finds "Lentils veggies cake" and "cake lent" does too.
+ */
+export function matchesSearch(name: string, query: string): boolean {
+    const typed = normalizeIngredientName(query);
+    if (!typed) return false;
+    if (normalizeIngredientName(name).includes(typed)) return true;
+    const words = searchWords(name);
+    const typedWords = searchWords(query);
+    return (
+        typedWords.length > 0 &&
+        typedWords.every((typedWord) =>
+            words.some((word) => word.startsWith(typedWord)),
+        )
+    );
+}
+
+/**
  * How closely a food's name matches what was typed (lower is closer): the
  * name itself, then the food with qualifiers ("Pumpkin, raw"), then names
- * that start with it ("Pumpkin seeds"), then names containing it as a word.
+ * that start with it ("Pumpkin seeds"), then names containing it as a word,
+ * then names with every typed word ("Lentils veggies cake" for "lentil cake").
  */
 export function searchCloseness(name: string, query: string): number {
     const typed = searchWords(query).join(' ');
-    if (!typed) return 4;
+    if (!typed) return 5;
     const words = searchWords(name).join(' ');
     if (words === typed) return 0;
     if (searchWords(name.split(',')[0]).join(' ') === typed) return 1;
     if (words.startsWith(`${typed} `)) return 2;
     if (` ${words} `.includes(` ${typed} `)) return 3;
-    return 4;
+    return matchesSearch(name, query) ? 4 : 5;
 }
 
 /** Closest matches first; equally close ones keep their order. */

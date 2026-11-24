@@ -20,6 +20,14 @@ type NutritionOverviewProps = {
     showChart?: boolean;
     ariaLabel?: string;
     className?: string;
+    /** For a batch recipe: the numbers are for one serving. */
+    perServing?: boolean;
+    /**
+     * Nothing logged yet (an empty diary day): every number shows -- rather
+     * than 0, as Apple Health and Fitness do, so no data never reads as a
+     * real zero. The layout stays the same.
+     */
+    empty?: boolean;
 };
 
 const macros = [
@@ -38,6 +46,8 @@ export default function NutritionOverview({
     showChart = true,
     ariaLabel = 'Nutrition overview',
     className = '',
+    perServing = false,
+    empty = false,
 }: NutritionOverviewProps) {
     const [hovered, setHovered] = useState<NutrientKey | null>(null);
     const [focused, setFocused] = useState<NutrientKey | null>(null);
@@ -52,12 +62,14 @@ export default function NutritionOverview({
           percentages[active.key] / 2
         : 50;
 
-    const showMacroValues = !incomplete || partial;
-    const showFiberValue = fiber.available || fiber.hasKnown;
+    /** Apple Health's "--" for nothing logged; "—" for unknown nutrition. */
+    const blank = empty ? '--' : '—';
+    const showMacroValues = !empty && (!incomplete || partial);
+    const showFiberValue = !empty && (fiber.available || fiber.hasKnown);
     const showInfo =
         showPartialInfo && (partial || (fiber.incomplete && fiber.hasKnown));
 
-    if (!showMacroValues && !showFiberValue)
+    if (!empty && !showMacroValues && !showFiberValue)
         return (
             <section
                 className={`nutrition-overview nutrition-overview-unavailable ${className}`.trim()}
@@ -104,15 +116,25 @@ export default function NutritionOverview({
                 <div
                     className="nutrition-overview-macro nutrition-overview-calories"
                     role="group"
-                    aria-label="Total calories"
+                    aria-label={
+                        perServing ? 'Calories per serving' : 'Total calories'
+                    }
                 >
                     <span className="nutrition-overview-amount">
                         <strong>
                             {showMacroValues
                                 ? Math.round(nutrition.calories)
-                                : '—'}
+                                : blank}
                         </strong>
-                        {showMacroValues && <span>kcal</span>}
+                    </span>
+                    {/* The unit under the number, in the macros' label
+                        type: one line either way, so switching to per
+                        serving changes words, never the layout. */}
+                    <span
+                        className="nutrition-overview-macro-label nutrition-overview-calories-unit"
+                        data-per-serving={perServing || undefined}
+                    >
+                        {perServing ? 'kcal per serving' : 'kcal'}
                     </span>
                 </div>
                 <div className="nutrition-overview-detail">
@@ -153,7 +175,7 @@ export default function NutritionOverview({
                                         <strong>
                                             {showMacroValues
                                                 ? Math.round(nutrition[key])
-                                                : '—'}
+                                                : blank}
                                         </strong>
                                         {showMacroValues && <span>g</span>}
                                     </span>
@@ -174,7 +196,7 @@ export default function NutritionOverview({
                                         <strong>
                                             {showMacroValues
                                                 ? Math.round(nutrition[key])
-                                                : '—'}
+                                                : blank}
                                         </strong>
                                         {showMacroValues && <span>g</span>}
                                     </span>
@@ -186,7 +208,7 @@ export default function NutritionOverview({
                             className="nutrition-overview-macro nutrition-overview-fiber"
                             data-active={activeKey === 'fiber'}
                             aria-pressed={focused === 'fiber'}
-                            aria-label={`Fibre: ${showFiberValue ? Number(fiber.grams.toFixed(1)) + ' grams' : 'unavailable'}`}
+                            aria-label={`Fibre: ${showFiberValue ? Number(fiber.grams.toFixed(1)) + ' grams' : empty ? 'none logged' : 'unavailable'}`}
                             onPointerEnter={(event) => {
                                 if (event.pointerType !== 'touch')
                                     setHovered('fiber');
@@ -210,7 +232,7 @@ export default function NutritionOverview({
                                 <strong>
                                     {showFiberValue
                                         ? Number(fiber.grams.toFixed(1))
-                                        : '—'}
+                                        : blank}
                                 </strong>
                                 {showFiberValue && <span>g</span>}
                             </span>
@@ -218,7 +240,7 @@ export default function NutritionOverview({
                     </div>
                 </div>
 
-                {showChart && showMacroValues && (
+                {showChart && (showMacroValues || empty) && (
                     <div className="nutrition-overview-chart">
                         {active && (
                             <div

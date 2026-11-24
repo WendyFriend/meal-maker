@@ -14,6 +14,7 @@ import PageHeader from './navigation/PageHeader';
 import type { Recipe } from '../shared/types/recipe';
 import type { IngredientInfo } from '../shared/types/types';
 import { mockPickerEnvironment } from './test/pickerEnvironment';
+import { IngredientCollectionContext } from './ingredients/IngredientCollectionContext';
 import * as micronutrientService from './services/micronutrientService';
 import * as recipeService from './services/recipeService';
 import { useMicronutrientLookup } from './hooks/useMicronutrientLookup';
@@ -307,6 +308,106 @@ it('opens ingredient nutrition from the shared ingredient row', async () => {
     expect(
         screen.getByRole('heading', { name: 'Firm tofu' }),
     ).toBeInTheDocument();
+});
+
+it('offers the ☆ on its read-only ingredient sheets', async () => {
+    const user = userEvent.setup();
+    render(
+        <IngredientCollectionContext.Provider
+            value={{ ingredients: [], save: vi.fn() }}
+        >
+            <RecipeDetailPage
+                recipe={recipe}
+                savedIngredients={[]}
+                onSave={vi.fn()}
+            />
+        </IngredientCollectionContext.Provider>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Tofu' }));
+    const sheet = await screen.findByRole('dialog', {
+        name: 'Ingredient nutrition',
+    });
+    expect(
+        within(sheet).getByRole('button', { name: 'Save to My Foods' }),
+    ).toBeInTheDocument();
+    // Saving only: the numbers and the name stay read-only.
+    expect(
+        within(sheet).queryByRole('button', { name: 'Doesn’t look right?' }),
+    ).not.toBeInTheDocument();
+    expect(
+        within(sheet).queryByRole('button', { name: /^Rename / }),
+    ).not.toBeInTheDocument();
+});
+
+it('saves the servings a recipe makes straight from the stepper', async () => {
+    const { user, save } = setup();
+    // No edit mode needed: a tap changes it, and it saves a moment later.
+    await user.click(
+        screen.getByRole('button', { name: 'More, servings the recipe makes' }),
+    );
+    expect(
+        screen.getByRole('group', { name: 'Calories per serving' }),
+    ).toHaveTextContent('kcal per serving');
+    await waitFor(
+        () =>
+            expect(save).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    servings: 2,
+                    ingredients: recipe.ingredients,
+                }),
+            ),
+        { timeout: 2000 },
+    );
+    expect(save).toHaveBeenCalledOnce();
+});
+
+it('offers the ☆ on its read-only ingredient sheets', async () => {
+    const user = userEvent.setup();
+    render(
+        <IngredientCollectionContext.Provider
+            value={{ ingredients: [], save: vi.fn() }}
+        >
+            <RecipeDetailPage
+                recipe={recipe}
+                savedIngredients={[]}
+                onSave={vi.fn()}
+            />
+        </IngredientCollectionContext.Provider>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Tofu' }));
+    const sheet = await screen.findByRole('dialog', {
+        name: 'Ingredient nutrition',
+    });
+    expect(
+        within(sheet).getByRole('button', { name: 'Save to My Foods' }),
+    ).toBeInTheDocument();
+    // Saving only: the numbers and the name stay read-only.
+    expect(
+        within(sheet).queryByRole('button', { name: 'Doesn’t look right?' }),
+    ).not.toBeInTheDocument();
+    expect(
+        within(sheet).queryByRole('button', { name: /^Rename / }),
+    ).not.toBeInTheDocument();
+});
+
+it('sets the servings a recipe makes with its ingredients and shows one serving', async () => {
+    const { user, save } = setup();
+    expect(screen.getByText('Servings').parentElement).toHaveTextContent('1');
+    await user.click(screen.getByRole('button', { name: 'Edit ingredients' }));
+    await user.click(
+        screen.getByRole('button', { name: 'More, servings the recipe makes' }),
+    );
+    await user.click(
+        screen.getByRole('button', { name: 'Save ingredients changes' }),
+    );
+    await waitFor(() =>
+        expect(save).toHaveBeenCalledWith(
+            expect.objectContaining({ servings: 2 }),
+        ),
+    );
+    expect(
+        screen.getByRole('group', { name: 'Calories per serving' }),
+    ).toHaveTextContent('kcal per serving');
 });
 
 it('deletes an ingredient from the edit row context menu and saves the change', async () => {

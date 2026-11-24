@@ -287,6 +287,17 @@
     width: 64%;
 }
 
+.ingredient-nutrition-content-sheet
+    .nutrition-facts-table[data-per-serving]
+    th:first-child {
+    width: 46%;
+}
+
+/* "Per serving" over its grams, so the column stays narrow on phones. */
+.nutrition-facts-serving-weight {
+    display: block;
+}
+
 .ingredient-nutrition-content-sheet .nutrition-facts-table thead th {
     padding: 8px 0 4px;
     color: var(--text-muted);

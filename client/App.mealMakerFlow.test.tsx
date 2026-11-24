@@ -442,7 +442,7 @@ it('renames a chip from its sheet title, renaming a saved one too', async () => 
         }),
     ).toBeInTheDocument();
     expect(sheet).toBeInTheDocument();
-    // Tofu was saved, so it is renamed in My Ingredients too.
+    // Tofu was saved, so it is renamed in My Foods too.
     await waitFor(() =>
         expect(updateUserIngredient).toHaveBeenCalledWith(
             'tofu',

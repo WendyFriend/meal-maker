@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Recipe } from '../shared/types/recipe';
 import type {
     GenerateMealResponse,
@@ -11,6 +11,7 @@ import { CancelButton, ConfirmButton } from './components/ConfirmCancelButtons';
 import { IngredientSectionActions } from './components/IngredientSection';
 import { useIngredientSectionSave } from './hooks/useIngredientSectionSave';
 import { useUndoToast } from './hooks/useUndoToast';
+import { useSaveOnLeave } from './hooks/useSaveOnLeave';
 import { RecipeIngredientNameInput } from './CreateRecipe';
 import MealResult from './meal-generator/components/MealResult';
 import IngredientThumbnail from './meal-generator/components/IngredientThumbnail';
@@ -27,6 +28,12 @@ import {
     type RecipeNutritionEnrichment,
 } from './utils/recipeNutrition';
 import { calorieScale } from './utils/nutrition';
+import { dismissKeyboard } from './utils/revealAboveKeyboard';
+import { recipeServings } from './utils/servings';
+import RecipeServings from './components/RecipeServings';
+import PhotoPicker, { type PhotoActions } from './components/PhotoPicker';
+import { useCalorieBars } from './settings';
+import defaultMealPhoto from './assets/default-meal-photo.jpg';
 import './RecipeDetail.css';
 import AddRowButton from './components/AddRowButton';
 
@@ -216,6 +223,7 @@ export default function RecipeDetail({
     variant = 'recipe',
     onSavedRecipesChange,
     onNameEditingChange,
+    photoActions,
 }: {
     recipe: Recipe;
     savedIngredients?: UserIngredient[];
@@ -234,10 +242,20 @@ export default function RecipeDetail({
      * keeps the heading's full width and the page never reflows.
      */
     onNameEditingChange?: (editor: RecipeNameEditor | null) => void;
+    /** Saves the recipe's photos; the cover is shown as its picture. */
+    photoActions?: PhotoActions;
 }) {
     const planMeal = variant === 'plan-meal';
     const [originalMeal, setOriginalMeal] = useState(() => toMeal(recipe));
     const [meal, setMeal] = useState(originalMeal);
+    // How many servings the batch makes: the stepper saves it on its own,
+    // a moment after the last tap, whatever else is being edited.
+    const [servings, setServings] = useState(() =>
+        recipeServings(recipe.servings),
+    );
+    const savedServings = useRef(servings);
+    const servingsTimer = useRef<number | undefined>(undefined);
+    const saveServingsRef = useRef<(() => void) | undefined>(undefined);
     const [section, setSection] = useState<EditSection | null>(
         startInEditMode ? 'ingredients' : null,
     );
@@ -476,6 +494,7 @@ export default function RecipeDetail({
         removalUndo.dismiss();
         discardIngredientLookups();
         resetIngredientComposer();
+        dismissKeyboard();
         updateMeal(originalMeal);
         setSection(null);
         setError('');
@@ -501,6 +520,7 @@ export default function RecipeDetail({
             return;
         }
         if (sectionIsUnchanged(section, input, originalMeal)) {
+            dismissKeyboard();
             discardIngredientLookups();
             updateMeal(originalMeal);
             setSection(null);
@@ -511,6 +531,7 @@ export default function RecipeDetail({
             return;
         }
 
+        dismissKeyboard();
         pending.current = true;
         // Keep the pending indicator until its request settles, even after saving.
         ingredientEditVersion.current += 1;
@@ -522,10 +543,10 @@ export default function RecipeDetail({
             let updated: Recipe | undefined;
             if (savedSection === 'ingredients') {
                 await ingredientFeedback.save(async () => {
-                    updated = await onSave?.({ ...recipe, ...input });
+                    updated = await onSave?.({ ...recipe, ...input, servings });
                 });
             } else {
-                updated = await onSave?.({ ...recipe, ...input });
+                updated = await onSave?.({ ...recipe, ...input, servings });
             }
             if (!updated) return;
             const saved = toMeal(updated);
@@ -538,6 +559,8 @@ export default function RecipeDetail({
             };
             setOriginalMeal(enriched);
             updateMeal(enriched);
+            savedServings.current = recipeServings(updated.servings);
+
             setSection(null);
             resetIngredientComposer();
             if (savedSection === 'ingredients') {
@@ -556,7 +579,58 @@ export default function RecipeDetail({
         }
     }
 
+    function changeServings(next: number) {
+        setServings(next);
+        setError('');
+        window.clearTimeout(servingsTimer.current);
+        const save = async () => {
+            servingsTimer.current = undefined;
+            saveServingsRef.current = undefined;
+            if (next === savedServings.current) return;
+            const previous = savedServings.current;
+            savedServings.current = next;
+            try {
+                // The saved recipe with the new count; drafts stay drafts.
+                await onSave?.({
+                    ...recipe,
+                    ...recipeInput(originalMeal),
+                    servings: next,
+                });
+            } catch {
+                savedServings.current = previous;
+                setServings(previous);
+                setError('Could not save the servings. Please try again.');
+            }
+        };
+        saveServingsRef.current = () => void save();
+        servingsTimer.current = window.setTimeout(save, 600);
+    }
+
+    // Leaving the page right after a tap still saves it.
+    useEffect(
+        () => () => {
+            window.clearTimeout(servingsTimer.current);
+            saveServingsRef.current?.();
+        },
+        [],
+    );
+
     const editingName = section === 'name';
+    // A tap outside the name field (not a scroll), leaving the page or
+    // hiding the app saves the name like ✓; only ✕ or Esc cancels.
+    const rootRef = useRef<HTMLDivElement>(null);
+    const showCalorieBars = useCalorieBars();
+    useSaveOnLeave({
+        active: editingName,
+        containers: () => [
+            rootRef.current?.querySelector('.meal-result-name-input'),
+        ],
+        // An emptied name goes back to the old one rather than nagging.
+        onLeave: () =>
+            mealRef.current.mealName.trim()
+                ? void saveSection()
+                : cancelSection(),
+    });
     // Before paint, so the header and the name field switch together.
     useLayoutEffect(() => {
         if (!editingName) return;
@@ -574,7 +648,10 @@ export default function RecipeDetail({
     ) : null;
 
     return (
-        <div className="recipe-detail">
+        <div
+            className={`recipe-detail${showCalorieBars ? '' : ' hide-calorie-bars'}`}
+            ref={rootRef}
+        >
             <span className="recipe-detail-saving-announcement" role="status">
                 {saving && section ? 'Saving changes…' : ''}
             </span>
@@ -609,6 +686,32 @@ export default function RecipeDetail({
                     showBookmark={planMeal}
                     onSavedRecipesChange={onSavedRecipesChange}
                     showPartialNutrition
+                    servings={servings}
+                    photo={
+                        photoActions && (
+                            <PhotoPicker
+                                className="meal-result-photo"
+                                label="recipe"
+                                photos={recipe}
+                                placeholder={
+                                    <img
+                                        className="meal-ingredient-thumbnail meal-ingredient-thumbnail-photo"
+                                        src={defaultMealPhoto}
+                                        alt=""
+                                    />
+                                }
+                                actions={photoActions}
+                            />
+                        )
+                    }
+                    servingsControl={
+                        planMeal ? undefined : (
+                            <RecipeServings
+                                servings={servings}
+                                onChange={changeServings}
+                            />
+                        )
+                    }
                     journalControl={{
                         entryId: journalEntryId,
                         onChange: setJournalEntryId,

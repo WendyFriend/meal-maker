@@ -69,7 +69,7 @@
     outline-offset: 2px;
 }
 
-/* Rows share My Ingredients' grouped list (SavedCollectionRow). */
+/* Rows share My Foods' grouped list (SavedCollectionRow). */
 .my-meals-row-nutrition {
     font-variant-numeric: tabular-nums;
 }

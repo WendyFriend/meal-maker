@@ -8,7 +8,7 @@ it('offers a list refresh for a duplicate saved elsewhere', () => {
             'Tomato',
         ),
     ).toMatchObject({
-        message: 'Tomato is already in My Ingredients.',
+        message: 'Tomato is already in My Foods.',
         action: 'refresh',
         diagnostic: '23505: duplicate key',
     });

@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useRef, useState, type SyntheticEvent } from 'react';
 import type { GenerateMealResponse } from '../../shared/types/types';
 import {
     deleteJournalEntry,
@@ -7,7 +7,11 @@ import {
 import MyDayIcon from '../components/MyDayIcon';
 import ActionToast from '../components/ActionToast';
 import { successToastColors } from '../components/actionToastColors';
+import { servingPortion } from '../utils/servings';
+import { PortionSheet } from './PortionPicker';
 import './LogMealButton.css';
+
+const stop = (event: SyntheticEvent) => event.stopPropagation();
 
 export type JournalControl = {
     entryId: string | null;
@@ -20,6 +24,7 @@ export default function LogMealButton({
     onAuthRequired,
     destinationLabel = 'My Day',
     feedbackDurationMs,
+    servings = 1,
 }: {
     meal: GenerateMealResponse;
     control?: JournalControl;
@@ -27,7 +32,10 @@ export default function LogMealButton({
     onAuthRequired?: () => boolean;
     destinationLabel?: string;
     feedbackDurationMs?: number;
+    /** A batch recipe's servings: adding first asks how many were eaten. */
+    servings?: number;
 }) {
+    const [choosingPortion, setChoosingPortion] = useState(false);
     const [localEntryId, setLocalEntryId] = useState<string | null>(null);
     const entryId = control ? control.entryId : localEntryId;
     const [saving, setSaving] = useState(false);
@@ -40,9 +48,14 @@ export default function LogMealButton({
     const [error, setError] = useState<string>();
     const pending = useRef(false);
     const closeFeedback = useCallback(() => setFeedback(undefined), []);
-    async function toggleMeal() {
+    async function toggleMeal(eaten?: number) {
         if (disabled || pending.current) return;
         if (onAuthRequired?.()) return;
+        if (!entryId && servings > 1 && eaten === undefined) {
+            setError(undefined);
+            setChoosingPortion(true);
+            return;
+        }
         pending.current = true;
         setSaving(true);
         setError(undefined);
@@ -57,9 +70,14 @@ export default function LogMealButton({
                 const entry = await saveJournalEntry({
                     eatenAt: new Date().toISOString(),
                     mealName: meal.mealName,
-                    ingredients: meal.ingredients,
+                    ingredients: servingPortion(
+                        meal.ingredients,
+                        eaten ?? servings,
+                        servings,
+                    ),
                 });
                 setEntryId(entry.id);
+                setChoosingPortion(false);
             }
         } catch {
             setFeedback(undefined);
@@ -95,10 +113,34 @@ export default function LogMealButton({
                             (ingredient) => ingredient.weight > 0,
                         ))
                 }
-                onClick={toggleMeal}
+                onClick={() => void toggleMeal()}
             >
                 <MyDayIcon remove={added} />
             </button>
+            {choosingPortion && (
+                // The sheet is portaled, but React still bubbles its events
+                // to the row around this button (swipe, press, menu).
+                <span
+                    className="journal-log-portion"
+                    onPointerDown={stop}
+                    onPointerMove={stop}
+                    onPointerUp={stop}
+                    onPointerCancel={stop}
+                    onClick={stop}
+                    onContextMenu={stop}
+                    onKeyDown={stop}
+                >
+                    <PortionSheet
+                        recipeName={meal.mealName}
+                        ingredients={meal.ingredients}
+                        servings={servings}
+                        busy={saving}
+                        error={error}
+                        onAdd={(eaten) => void toggleMeal(eaten)}
+                        onClose={() => setChoosingPortion(false)}
+                    />
+                </span>
+            )}
             {feedback && (
                 <ActionToast
                     key={feedback}
@@ -109,7 +151,7 @@ export default function LogMealButton({
                     durationMs={feedbackDurationMs ?? 1800}
                 />
             )}
-            {error && (
+            {error && !choosingPortion && (
                 <p className="journal-log-error" role="alert">
                     {error}
                 </p>

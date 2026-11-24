@@ -60,7 +60,7 @@ it('uses a single menu trigger with four destinations and supports Escape and ou
         within(screen.getByRole('navigation', { name: 'Primary' }))
             .getAllByRole('button')
             .map((button) => button.textContent),
-    ).toEqual(['Create Meal', 'My Ingredients', 'My Meals', 'My Diary']);
+    ).toEqual(['Create Meal', 'My Foods', 'My Meals', 'My Diary']);
     expect(screen.getByRole('button', { name: 'Meal Maker' })).toHaveFocus();
     await user.keyboard('{Escape}');
     expect(menu).toHaveFocus();
@@ -101,9 +101,9 @@ it('targets the form from Create Meal and the Meal Maker logo, including from ot
     expect(lastScrollTarget()).toHaveClass('meal-maker-tool');
     expect(document.activeElement).toHaveClass('meal-maker-form');
     await open();
-    await select('My Ingredients');
+    await select('My Foods');
     expect(
-        await screen.findByRole('heading', { name: 'My Ingredients' }),
+        await screen.findByRole('heading', { name: 'My Foods' }),
     ).toBeInTheDocument();
     await open();
     await user.click(screen.getByRole('button', { name: 'Meal Maker' }));
@@ -113,7 +113,7 @@ it('targets the form from Create Meal and the Meal Maker logo, including from ot
     expect(
         await screen.findByRole('heading', { name: 'My Diary' }),
     ).toBeInTheDocument();
-    await screen.findByText('No meals in your diary for this day');
+    await screen.findByText('No meals for this day yet.');
     await open();
     await select('My Meals');
     expect(
@@ -133,15 +133,16 @@ it('navigates from the bottom tabs', async () => {
         within(tabs)
             .getAllByRole('button')
             .map((button) => button.textContent),
-    ).toEqual(['Discover', 'Diary', 'Recipes', 'Ingredients', 'Profile']);
+    ).toEqual(['Discover', 'Diary', 'Recipes', 'Foods', 'Profile']);
 
-    await user.click(within(tabs).getByRole('button', { name: 'Ingredients' }));
+    await user.click(within(tabs).getByRole('button', { name: 'Foods' }));
     expect(
-        await screen.findByRole('heading', { name: 'My Ingredients' }),
+        await screen.findByRole('heading', { name: 'My Foods' }),
     ).toBeInTheDocument();
-    expect(
-        within(tabs).getByRole('button', { name: 'Ingredients' }),
-    ).toHaveAttribute('aria-current', 'page');
+    expect(within(tabs).getByRole('button', { name: 'Foods' })).toHaveAttribute(
+        'aria-current',
+        'page',
+    );
 
     await user.click(within(tabs).getByRole('button', { name: 'Diary' }));
     expect(
@@ -204,7 +205,7 @@ it('keeps My Diary loaded when switching tabs', async () => {
 
     await user.click(within(tabs).getByRole('button', { name: 'Diary' }));
     expect(
-        await screen.findByText('No meals in your diary for this day'),
+        await screen.findByText('No meals for this day yet.'),
     ).toBeInTheDocument();
     expect(getJournalEntries).toHaveBeenCalledOnce();
 
@@ -261,7 +262,7 @@ it('gives main tabs URLs and restores them with browser Back', async () => {
 });
 
 it('keeps saved ingredients visible if a pull refresh fails', async () => {
-    window.history.replaceState(null, '', '/my-ingredients');
+    window.history.replaceState(null, '', '/my-foods');
     const broccoli = {
         ingredientId: 'broccoli',
         name: 'Broccoli',
@@ -274,7 +275,7 @@ it('keeps saved ingredients visible if a pull refresh fails', async () => {
     render(<App />);
     await screen.findByText('Broccoli');
     vi.mocked(getUserIngredients).mockRejectedValueOnce(new Error('offline'));
-    const heading = screen.getByRole('heading', { name: 'My Ingredients' });
+    const heading = screen.getByRole('heading', { name: 'My Foods' });
     fireEvent.touchStart(heading, { touches: [{ clientX: 24, clientY: 80 }] });
     fireEvent.touchMove(heading, { touches: [{ clientX: 24, clientY: 220 }] });
     fireEvent.touchEnd(heading);
@@ -284,11 +285,11 @@ it('keeps saved ingredients visible if a pull refresh fails', async () => {
     expect(screen.getByText('Broccoli')).toBeInTheDocument();
 });
 
-it('opens My Ingredients directly from its URL and refreshes on pull', async () => {
-    window.history.replaceState(null, '', '/my-ingredients');
+it('opens My Foods directly from its URL and refreshes on pull', async () => {
+    window.history.replaceState(null, '', '/my-foods');
     render(<App />);
     expect(
-        screen.getByRole('heading', { name: 'My Ingredients' }),
+        screen.getByRole('heading', { name: 'My Foods' }),
     ).toBeInTheDocument();
     await waitFor(() => expect(getUserIngredients).toHaveBeenCalledOnce());
     let finish!: (
@@ -299,12 +300,12 @@ it('opens My Ingredients directly from its URL and refreshes on pull', async () 
             finish = resolve;
         }),
     );
-    const heading = screen.getByRole('heading', { name: 'My Ingredients' });
+    const heading = screen.getByRole('heading', { name: 'My Foods' });
     fireEvent.touchStart(heading, { touches: [{ clientX: 24, clientY: 80 }] });
     fireEvent.touchMove(heading, { touches: [{ clientX: 24, clientY: 220 }] });
     fireEvent.touchEnd(heading);
     expect(
-        screen.getByRole('status', { name: 'Refreshing ingredients' }),
+        screen.getByRole('status', { name: 'Refreshing foods' }),
     ).toBeInTheDocument();
     await act(async () => {
         finish([
@@ -320,7 +321,7 @@ it('opens My Ingredients directly from its URL and refreshes on pull', async () 
     });
     expect(await screen.findByText('Broccoli')).toBeInTheDocument();
     expect(
-        screen.queryByRole('status', { name: 'Refreshing ingredients' }),
+        screen.queryByRole('status', { name: 'Refreshing foods' }),
     ).not.toBeInTheDocument();
 });
 
@@ -432,8 +433,12 @@ it('adds a manually entered meal to My Diary without saving a recipe', async () 
             { name: 'Diary' },
         ),
     );
-    await user.click(await screen.findByRole('button', { name: 'Add meal' }));
-    await user.click(screen.getByRole('button', { name: /Create a new one/ }));
+    // An empty day offers its own button under the title; like the
+    // title's ＋, it opens Add Meal.
+    await user.click(
+        await screen.findByRole('button', { name: /add your first meal/i }),
+    );
+    await user.click(screen.getByRole('button', { name: /Create New Meal/ }));
 
     // The meal is created in place on My Diary, not on another page.
     await user.type(
@@ -578,5 +583,13 @@ it('opens a My Diary meal as a recipe page and returns to My Diary', async () =>
     await user.click(screen.getByRole('button', { name: 'Back' }));
     expect(
         await screen.findByRole('heading', { name: 'My Diary' }),
+    ).toBeInTheDocument();
+});
+
+it('still opens My Foods from the old My Ingredients address', async () => {
+    window.history.replaceState(null, '', '/my-ingredients');
+    render(<App />);
+    expect(
+        await screen.findByRole('heading', { name: 'My Foods' }),
     ).toBeInTheDocument();
 });

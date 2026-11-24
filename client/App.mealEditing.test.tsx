@@ -138,7 +138,7 @@ it('opens ingredient editing from the right side of the app header', async () =>
     await user.click(
         within(screen.getByRole('navigation', { name: 'Primary' })).getByRole(
             'button',
-            { name: 'My Ingredients' },
+            { name: 'My Foods' },
         ),
     );
     await user.click(await screen.findByRole('button', { name: 'Tofu' }));
@@ -164,7 +164,7 @@ it('opens ingredient editing from the right side of the app header', async () =>
     ).toBeInTheDocument();
 });
 
-it('opens ingredient editing directly from the My Ingredients context menu', async () => {
+it('opens ingredient editing directly from the My Foods context menu', async () => {
     mockPickerEnvironment();
     vi.mocked(getUserIngredients).mockResolvedValueOnce([
         {
@@ -184,7 +184,7 @@ it('opens ingredient editing directly from the My Ingredients context menu', asy
     await user.click(
         within(screen.getByRole('navigation', { name: 'Primary' })).getByRole(
             'button',
-            { name: 'My Ingredients' },
+            { name: 'My Foods' },
         ),
     );
     const row = await screen.findByRole('button', { name: 'Tofu' });

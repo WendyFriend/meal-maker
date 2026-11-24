@@ -16,6 +16,28 @@ export type IngredientInfo = MicronutrientValues & {
     sugarPer100g?: number;
     saturatedFatPer100g?: number;
     fiberPer100g?: number;
+    /**
+     * Grams in one serving, for a food counted in servings (a bread roll
+     * from a batch recipe). Nutrition stays per 100 g.
+     */
+    servingWeight?: number;
+    /** The user's own photo (a saved food or recipe), used as its picture. */
+    photoUrl?: string;
+    /** Every photo of a saved food, the cover (`photoUrl`) included. */
+    photoUrls?: string[];
+    /** Optional captions, by photo URL. */
+    photoCaptions?: Record<string, string>;
+};
+
+/**
+ * A recipe's or saved food's own photos: `photoUrl` is the cover, shown as
+ * its picture everywhere; `photoUrls` lists every photo, cover included;
+ * `photoCaptions` holds the optional captions, by photo URL.
+ */
+export type PhotoSet = {
+    photoUrl?: string;
+    photoUrls?: string[];
+    photoCaptions?: Record<string, string>;
 };
 
 /** Per-100g values read from a photographed nutrition label. */
@@ -51,6 +73,10 @@ export type UserIngredient = MicronutrientValues & {
     sugarPer100g?: number;
     saturatedFatPer100g?: number;
     fiberPer100g?: number;
+    servingWeight?: number;
+    photoUrl?: string;
+    photoUrls?: string[];
+    photoCaptions?: Record<string, string>;
 };
 
 export type GenerateMealRequest = {
@@ -100,4 +126,11 @@ export type MealIngredient = IngredientNutrition & {
     thumbnailSource?: 'nutrition-lab';
     /** The name was entered without reliable macro data; numeric placeholders are not nutrition values. */
     nutritionUnavailable?: true;
+    /**
+     * A recipe added as one food (a bread roll from a batch): grams in one
+     * serving. Its amount is shown and entered in servings; `weight` stays
+     * the grams eaten, so nutrition is unchanged.
+     */
+    servingWeight?: number; /** The saved food's or recipe's photo, as its picture. */
+    photoUrl?: string;
 };

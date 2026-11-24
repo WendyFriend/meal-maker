@@ -11,6 +11,7 @@ import { deleteRecipe, saveRecipe } from '../../services/recipeService';
 import { mockPickerEnvironment } from '../../test/pickerEnvironment';
 import { fixMenuOption } from '../../test/fixMenu';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import MealResult from './MealResult';
 
 vi.mock('../../services/recipeService', () => ({
@@ -230,7 +231,7 @@ describe('meal result detail layout', () => {
         await user.click(screen.getByRole('button', { name: /^Tofu/ }));
 
         await user.click(
-            screen.getByRole('button', { name: 'Save to My Ingredients' }),
+            screen.getByRole('button', { name: 'Save to My Foods' }),
         );
         expect(onStarAuthRequired).toHaveBeenCalledOnce();
 
@@ -261,6 +262,36 @@ describe('meal result detail layout', () => {
         );
     });
 
+    it('renames an ingredient from its sheet title, keeping the sheet open', async () => {
+        mockPickerEnvironment();
+        const user = userEvent.setup();
+        function Editable() {
+            const [current, setCurrent] = useState(meal);
+            return (
+                <MealResult
+                    meal={current}
+                    onChange={setCurrent}
+                    editableIngredientNutrition
+                />
+            );
+        }
+        render(<Editable />);
+        await user.click(screen.getByRole('button', { name: /^Tofu/ }));
+        const sheet = screen.getByRole('dialog');
+        await user.click(
+            within(sheet).getByRole('button', { name: 'Rename Tofu' }),
+        );
+        const name = within(sheet).getByRole('textbox', {
+            name: 'Ingredient name',
+        });
+        await user.clear(name);
+        await user.type(name, 'Firm tofu{Enter}');
+        expect(
+            await screen.findByRole('button', { name: 'Rename Firm tofu' }),
+        ).toBeInTheDocument();
+        expect(screen.getByRole('dialog')).toBe(sheet);
+    });
+
     it('keeps ingredient sheets read-only by default', async () => {
         mockPickerEnvironment();
         const user = userEvent.setup();
@@ -270,7 +301,7 @@ describe('meal result detail layout', () => {
             screen.queryByRole('button', { name: 'Doesn’t look right?' }),
         ).not.toBeInTheDocument();
         expect(
-            screen.queryByRole('button', { name: 'Save to My Ingredients' }),
+            screen.queryByRole('button', { name: 'Save to My Foods' }),
         ).not.toBeInTheDocument();
     });
 });

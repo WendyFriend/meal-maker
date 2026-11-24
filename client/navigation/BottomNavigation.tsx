@@ -5,7 +5,7 @@ const tabs: { page: Page; label: string }[] = [
     { page: 'meal-maker', label: 'Discover' },
     { page: 'my-journal', label: 'Diary' },
     { page: 'my-recipes', label: 'Recipes' },
-    { page: 'my-ingredients', label: 'Ingredients' },
+    { page: 'my-ingredients', label: 'Foods' },
     { page: 'profile', label: 'Profile' },
 ];
 

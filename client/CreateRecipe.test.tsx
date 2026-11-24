@@ -140,6 +140,7 @@ it('adds editable ingredient rows, previews nutrition, and saves from the two-ta
             }),
         ],
         instructions: ['Cook the tofu.'],
+        servings: 1,
     });
 });
 
@@ -518,5 +519,51 @@ it('updates the recipe nutrition preview from the ingredient sheet', async () =>
         within(
             screen.getByRole('region', { name: 'Nutrition overview' }),
         ).getByText('200'),
+    ).toBeInTheDocument();
+});
+
+it('renames an ingredient from its sheet title', async () => {
+    const user = userEvent.setup();
+    render(
+        <CreateRecipe
+            savedIngredients={[
+                {
+                    ingredientId: 'tofu-1',
+                    name: 'Tofu',
+                    caloriesPer100g: 130,
+                    proteinPer100g: 15,
+                    carbohydratePer100g: 5,
+                    fatPer100g: 4,
+                },
+            ]}
+            onSave={vi.fn()}
+        />,
+    );
+    await user.click(screen.getByRole('button', { name: 'Add ingredient' }));
+    await user.type(
+        screen.getByRole('combobox', { name: 'Ingredient 1' }),
+        'To',
+    );
+    await user.click(screen.getByRole('option', { name: 'Tofu, saved' }));
+    await user.click(
+        screen.getByRole('button', { name: 'View Tofu nutrition' }),
+    );
+    const sheet = screen.getByRole('dialog', { name: 'Ingredient nutrition' });
+    await user.click(
+        within(sheet).getByRole('button', { name: 'Rename Tofu' }),
+    );
+    const name = within(sheet).getByRole('textbox', {
+        name: 'Ingredient name',
+    });
+    await user.clear(name);
+    await user.type(name, 'Silken tofu{Enter}');
+    // The sheet stays open on the new name, and the row takes it.
+    expect(
+        await within(sheet).findByRole('button', {
+            name: 'Rename Silken tofu',
+        }),
+    ).toBeInTheDocument();
+    expect(
+        screen.getByRole('button', { name: 'View Silken tofu nutrition' }),
     ).toBeInTheDocument();
 });

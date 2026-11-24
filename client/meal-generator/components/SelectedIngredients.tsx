@@ -22,7 +22,7 @@ type SelectedIngredientsProps = {
     removeIngredient: (ingredient: string) => void;
     onIngredientClick: (index: number) => void;
     onClear: () => void;
-    /** Marks chips that are in My Ingredients with a ★. */
+    /** Marks chips that are in My Foods with a ★. */
     isSaved?: (ingredient: string) => boolean;
 };
 

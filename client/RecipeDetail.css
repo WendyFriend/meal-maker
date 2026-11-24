@@ -106,3 +106,143 @@
     color: var(--danger);
     font-size: 13px;
 }
+
+/* Editing ingredients must not move the weights (as on My Diary): in view
+   mode the weight and calories end where the field's "g" ends in edit mode,
+   leaving the steppers' ＋ column (30px + 2px gap on phones) free, and the
+   field's digits are right-aligned against the "g". Quiet like My Diary's
+   fields: a hairline underline, coral while typing, no box. */
+.recipe-detail .ingredient-section-row .ingredient-portion-summary {
+    --weight-plus-column: 32px;
+
+    box-sizing: border-box;
+}
+
+.recipe-detail
+    .ingredient-section-row--readonly
+    :is(.ingredient-weight-control--readonly, .ingredient-calorie-value) {
+    box-sizing: border-box;
+    padding-right: var(--weight-plus-column);
+}
+
+.recipe-detail
+    .ingredient-section-row:not(.ingredient-section-row--readonly)
+    .ingredient-calorie-value {
+    justify-self: end;
+    padding-right: var(--weight-plus-column);
+    text-align: right;
+}
+
+.recipe-detail .ingredient-section-row .ingredient-weight-control input {
+    padding-inline: 4px;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: inset 0 -1px 0 var(--border);
+    caret-color: var(--accent);
+    text-align: right;
+    transition: box-shadow 150ms ease;
+}
+
+.recipe-detail .ingredient-section-row .ingredient-weight-control input:focus,
+.recipe-detail
+    .ingredient-section-row
+    .ingredient-weight-control
+    input:focus-visible {
+    outline: 0;
+    background: transparent;
+    box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+@media (min-width: 441px) {
+    .recipe-detail .ingredient-section-row .ingredient-portion-summary {
+        --weight-plus-column: 40px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .recipe-detail .ingredient-section-row .ingredient-weight-control input {
+        transition: none;
+    }
+}
+
+/* The recipe's photo before its name (PhotoPicker): tap to change it. */
+.meal-result-header:has(.meal-result-photo) {
+    align-items: center;
+}
+
+.meal-result-photo,
+.meal-result-photo .meal-ingredient-thumbnail {
+    border-radius: 14px;
+}
+
+.meal-result-photo .meal-ingredient-thumbnail {
+    flex-basis: 64px;
+    width: 64px;
+    height: 64px;
+}
+
+/* The user's own photo is a hero above the name, like recipe apps: the full
+   width, tap to see it full screen, the badge (inside the corner) to change
+   it. Without one, the small tile above stays to add one. */
+.recipe-detail .meal-result-header:has(.meal-result-photo[data-has-photo]) {
+    flex-wrap: wrap;
+}
+
+.meal-result-photo[data-has-photo] {
+    flex: 1 0 100%;
+    border-radius: 16px;
+}
+
+.meal-result-photo[data-has-photo] .meal-ingredient-thumbnail {
+    flex-basis: auto;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    max-height: 60svh;
+    border-radius: 16px;
+    object-fit: cover;
+}
+
+.meal-result-photo[data-has-photo] .photo-picker-badge-button {
+    right: 4px;
+    bottom: 4px;
+}
+
+.meal-result-photo[data-has-photo] .photo-picker-badge {
+    width: 32px;
+    height: 32px;
+    border: 0;
+    box-shadow: 0 1px 4px rgb(0 0 0 / 25%);
+}
+
+.meal-result-photo[data-has-photo] .photo-picker-badge svg {
+    width: 17px;
+    height: 17px;
+}
+
+/* Phones: the cover fills the screen's width edge to edge from the header
+   down, taller (4:5), like a recipe app's or the App Store's hero. */
+@media (max-width: 640px) {
+    .meal-result-photo[data-has-photo] {
+        flex: 0 0 100vw;
+        margin-top: calc(-1 * (var(--space-3) + var(--space-1)));
+        margin-inline: calc(50% - 50vw);
+        border-radius: 0;
+    }
+
+    .meal-result-photo[data-has-photo] .meal-ingredient-thumbnail {
+        aspect-ratio: 4 / 5;
+        max-height: 68svh;
+        border-radius: 0;
+    }
+
+    .meal-result-photo[data-has-photo] .photo-picker-badge-button {
+        right: 10px;
+        bottom: 10px;
+    }
+
+    .meal-result-photo[data-has-photo] .photo-picker-count {
+        bottom: 14px;
+        left: 14px;
+    }
+}

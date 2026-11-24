@@ -23,8 +23,10 @@ import {
     type GenerateMealResponse,
     type IngredientInfo,
     type MealPreference,
+    type PhotoSet,
     type UserIngredient,
 } from '../shared/types/types';
+import type { PhotoActions } from './components/PhotoPicker';
 import MyIngredients from './MyIngredients';
 import IngredientDetail from './IngredientDetail';
 import MyMeals from './MyMeals';
@@ -33,7 +35,13 @@ import MyJournal from './MyJournal';
 import Profile from './Profile';
 import RecipeDetail, { type RecipeNameEditor } from './RecipeDetail';
 import CreateRecipe from './CreateRecipe';
-import { saveRecipe, updateRecipe } from './services/recipeService';
+import {
+    saveRecipe,
+    setRecipePhotos,
+    updateRecipe,
+} from './services/recipeService';
+import { photoList, uploadPhoto } from './services/photoService';
+import { resetKeyboardRoom } from './utils/revealAboveKeyboard';
 import MealMakerForm from './meal-generator/components/MealMakerForm';
 import { MealMakerIntro } from './meal-generator/components/MealMakerIntro';
 import './meal-generator/MealMaker.css';
@@ -50,6 +58,7 @@ import {
     getUserIngredients,
     saveUserIngredient as saveUserIngredientToDB,
     updateUserIngredient as updateUserIngredientInDB,
+    setUserIngredientPhotos,
     deleteUserIngredients as deleteUserIngredientsInDB,
 } from './services/ingredientService';
 import type { Recipe } from '../shared/types/recipe';
@@ -171,6 +180,24 @@ function App() {
     const ingredientListScroll = useRef(0);
     const mealMakerScroll = useRef(0);
     const previousPage = useRef<Page>(currentPage);
+    /** Where each tab was scrolled, so switching back returns there. */
+    const tabScroll = useRef<Partial<Record<Page, number>>>({});
+    const scrollOwner = useRef<Page>(currentPage);
+    useEffect(() => {
+        const record = (event: Event) => {
+            if (
+                event.target instanceof HTMLElement &&
+                event.target.matches('.page-transition')
+            )
+                tabScroll.current[scrollOwner.current] = event.target.scrollTop;
+        };
+        document.addEventListener('scroll', record, {
+            capture: true,
+            passive: true,
+        });
+        return () =>
+            document.removeEventListener('scroll', record, { capture: true });
+    }, []);
     // Nutrition edits kept for this meal when "Save to Ingredients" is unchecked.
     const [thisMealIngredients, setThisMealIngredients] = useState<
         IngredientInfo[]
@@ -305,7 +332,19 @@ function App() {
     useLayoutEffect(() => {
         const scroller =
             document.querySelector<HTMLElement>('.page-transition');
-        if (scroller && currentPage === 'meal-photo') {
+        scrollOwner.current = currentPage;
+        const switchedTab =
+            previousPage.current !== currentPage &&
+            pageConfig[previousPage.current].type === 'main' &&
+            pageConfig[currentPage].type === 'main';
+        if (switchedTab) {
+            // All tabs share one scroller: each opens where it was left (the
+            // top the first time), with no keyboard room from the last one.
+            resetKeyboardRoom();
+        }
+        if (switchedTab && scroller && currentPage !== 'meal-maker') {
+            scroller.scrollTop = tabScroll.current[currentPage] ?? 0;
+        } else if (scroller && currentPage === 'meal-photo') {
             scroller.scrollTop = 0;
         } else if (
             scroller &&
@@ -503,6 +542,68 @@ function App() {
         );
     }
 
+    /** Uploads new photos and adds them; the first is the cover if none. */
+    async function withNewPhotos(current: PhotoSet, photos: Blob[]) {
+        const urls = await Promise.all(photos.map(uploadPhoto));
+        return {
+            photoUrl: current.photoUrl ?? urls[0],
+            photoUrls: [...photoList(current), ...urls],
+            ...(current.photoCaptions
+                ? { photoCaptions: current.photoCaptions }
+                : {}),
+        };
+    }
+
+    /** Saves a saved food's photos and shows them. */
+    async function changeIngredientPhotos(
+        ingredientId: string,
+        next: PhotoSet,
+    ) {
+        await setUserIngredientPhotos(ingredientId, next);
+        setUserIngredients((current) =>
+            current.map((ingredient) =>
+                ingredient.ingredientId === ingredientId
+                    ? { ...ingredient, ...next }
+                    : ingredient,
+            ),
+        );
+    }
+
+    function ingredientPhotoActions(ingredient: UserIngredient): PhotoActions {
+        return {
+            add: async (photos) =>
+                changeIngredientPhotos(
+                    ingredient.ingredientId,
+                    await withNewPhotos(ingredient, photos),
+                ),
+            change: (next) =>
+                changeIngredientPhotos(ingredient.ingredientId, next),
+        };
+    }
+
+    /** Saves a recipe's photos and shows them. */
+    async function changeRecipePhotos(recipe: Recipe, next: PhotoSet) {
+        if (!recipe.id) throw new Error('This meal has not been saved yet.');
+        const id = recipe.id;
+        await setRecipePhotos(id, next);
+        const withPhotos = (current: Recipe) => ({ ...current, ...next });
+        setSelectedRecipe((current) =>
+            current?.id === id ? withPhotos(current) : current,
+        );
+        setUpdatedRecipes((current) => ({
+            ...current,
+            [id]: withPhotos(current[id] ?? recipe),
+        }));
+    }
+
+    function recipePhotoActions(recipe: Recipe): PhotoActions {
+        return {
+            add: async (photos) =>
+                changeRecipePhotos(recipe, await withNewPhotos(recipe, photos)),
+            change: (next) => changeRecipePhotos(recipe, next),
+        };
+    }
+
     async function saveMealChanges(recipe: Recipe) {
         if (!recipe.id) throw new Error('This meal has not been saved yet.');
         const id = recipe.id;
@@ -596,7 +697,7 @@ function App() {
         });
 
         try {
-            // Edits to a saved ingredient also update My Ingredients.
+            // Edits to a saved ingredient also update My Foods.
             if (saveToUserIngredients && user) {
                 if (isUserIngredient(savedIngredient)) {
                     await updateUserIngredient(
@@ -1242,6 +1343,9 @@ function App() {
                                     ingredient={selectedSavedIngredient}
                                     onUpdate={updateUserIngredient}
                                     onEditorStateChange={setIngredientEditor}
+                                    photoActions={ingredientPhotoActions(
+                                        selectedSavedIngredient,
+                                    )}
                                 />
                             )}
 
@@ -1264,6 +1368,11 @@ function App() {
                                 isActive={currentPage === 'my-journal'}
                                 savedIngredients={userIngredients}
                                 onEditActionsChange={setDiaryEditActions}
+                                onSavedRecipesChange={() =>
+                                    setRecipesRefreshKey(
+                                        (current) => current + 1,
+                                    )
+                                }
                                 onOpenMeal={(entry) => {
                                     setPlanMealRecipe({
                                         entryId: entry.id,
@@ -1324,6 +1433,9 @@ function App() {
                                 savedIngredients={userIngredients}
                                 onSave={saveMealChanges}
                                 onNameEditingChange={setRecipeNameEditor}
+                                photoActions={recipePhotoActions(
+                                    selectedRecipe,
+                                )}
                             />
                         )}
 

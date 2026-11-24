@@ -115,3 +115,46 @@ describe('saved ingredient micronutrients', () => {
         expect(db.update.mock.calls[0][0]).not.toHaveProperty('micronutrients');
     });
 });
+
+it('keeps a serving size, and marks a served food’s missing values unavailable', async () => {
+    db.single.mockResolvedValue({
+        data: {
+            ...row,
+            serving_weight: 143,
+            micronutrients: { ironPer100g: 1 },
+        },
+        error: null,
+    });
+    const saved = await saveUserIngredient({
+        ...ingredient,
+        servingWeight: 143,
+    });
+    expect(db.insert).toHaveBeenCalledWith(
+        expect.objectContaining({ serving_weight: 143 }),
+    );
+    expect(saved.servingWeight).toBe(143);
+    expect(saved.unavailableMicronutrients).toContain('calciumPer100g');
+    expect(saved.unavailableMicronutrients).not.toContain('ironPer100g');
+
+    // An edit that never saw the serving size doesn't clear it.
+    await updateUserIngredient('tofu', ingredient);
+    expect(db.update.mock.calls[0][0]).not.toHaveProperty('serving_weight');
+});
+
+it('keeps a saved food’s photo, and never clears it from an edit that never saw it', async () => {
+    db.single.mockResolvedValue({
+        data: { ...row, photo_url: 'https://photos/bun.jpg' },
+        error: null,
+    });
+    const saved = await saveUserIngredient({
+        ...ingredient,
+        photoUrl: 'https://photos/bun.jpg',
+    });
+    expect(db.insert).toHaveBeenCalledWith(
+        expect.objectContaining({ photo_url: 'https://photos/bun.jpg' }),
+    );
+    expect(saved.photoUrl).toBe('https://photos/bun.jpg');
+
+    await updateUserIngredient('tofu', ingredient);
+    expect(db.update.mock.calls.at(-1)?.[0]).not.toHaveProperty('photo_url');
+});

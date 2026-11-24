@@ -264,9 +264,10 @@
     left: -40px;
     right: auto;
     width: min(320px, calc(100vw - 48px));
-    /* Never under the keyboard: capped to the room above it (set while a
-       field is focused), but always about two and a half rows. */
-    max-height: min(300px, 38dvh, max(112px, var(--suggestions-room, 300px)));
+    /* Never under the keyboard: as tall as the room above it (set while a
+       field is focused), up to about seven rows, and always at least two
+       and a half. */
+    max-height: max(112px, min(420px, var(--suggestions-room, 300px)));
     overflow-y: auto;
     gap: 0;
     padding: 4px;
@@ -298,6 +299,16 @@
     font-size: 19px;
     font-weight: 700;
     line-height: 1;
+}
+/* A recipe offered as one food (My Diary): a quiet tag at the end. */
+.create-recipe-suggestion .create-recipe-suggestion-tag {
+    flex: none;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--surface-muted);
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: var(--font-weight-semibold);
 }
 .create-recipe-search-status {
     display: flex;

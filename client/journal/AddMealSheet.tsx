@@ -9,6 +9,8 @@ import LoadingSpinner from '../components/LoadingSpinner';
 import { getRecipes } from '../services/recipeService';
 import { totalNutrition } from '../utils/nutrition';
 import defaultMealPhoto from '../assets/default-meal-photo.jpg';
+import { recipeServings, servingPortion } from '../utils/servings';
+import { PortionPicker } from './PortionPicker';
 import './AddMealSheet.css';
 
 type Choice = 'recipes' | 'manual';
@@ -18,8 +20,8 @@ const choices: {
     label: string;
     symbol: 'recipe' | 'edit';
 }[] = [
-    { id: 'recipes', label: 'Add from My Recipes', symbol: 'recipe' },
-    { id: 'manual', label: 'Create a new one', symbol: 'edit' },
+    { id: 'recipes', label: 'Choose from My Recipes', symbol: 'recipe' },
+    { id: 'manual', label: 'Create New Meal', symbol: 'edit' },
 ];
 
 /**
@@ -32,11 +34,29 @@ export default function AddMealSheet({
     onManual,
 }: {
     onClose: () => void;
-    /** Adds a copy of the recipe to the plan; reject to keep the sheet open. */
-    onAddRecipe: (recipe: Recipe) => Promise<void>;
+    /**
+     * Adds a copy of the recipe (`eaten` of its servings) to the plan;
+     * reject to keep the sheet open.
+     */
+    onAddRecipe: (recipe: Recipe, eaten: number) => Promise<void>;
     onManual: () => void;
 }) {
     const [view, setView] = useState<'choices' | 'recipes'>('choices');
+    // A batch recipe asks how many servings were eaten first.
+    const [portionRecipe, setPortionRecipe] = useState<Recipe>();
+    const [adding, setAdding] = useState(false);
+    const [portionError, setPortionError] = useState('');
+
+    async function addPortion(recipe: Recipe, eaten: number) {
+        setAdding(true);
+        setPortionError('');
+        try {
+            await onAddRecipe(recipe, eaten);
+        } catch {
+            setPortionError(`Could not add ${recipe.recipeName}. Try again.`);
+            setAdding(false);
+        }
+    }
 
     return (
         <SlidingSheet
@@ -64,8 +84,20 @@ export default function AddMealSheet({
                         else onManual();
                     }}
                 />
+            ) : portionRecipe ? (
+                <PortionPicker
+                    recipeName={portionRecipe.recipeName}
+                    ingredients={portionRecipe.ingredients}
+                    servings={recipeServings(portionRecipe.servings)}
+                    busy={adding}
+                    error={portionError}
+                    onAdd={(eaten) => void addPortion(portionRecipe, eaten)}
+                />
             ) : (
-                <RecipePicker onAddRecipe={onAddRecipe} />
+                <RecipePicker
+                    onAddRecipe={(recipe) => onAddRecipe(recipe, 1)}
+                    onChoosePortion={setPortionRecipe}
+                />
             )}
         </SlidingSheet>
     );
@@ -73,8 +105,10 @@ export default function AddMealSheet({
 
 function RecipePicker({
     onAddRecipe,
+    onChoosePortion,
 }: {
     onAddRecipe: (recipe: Recipe) => Promise<void>;
+    onChoosePortion: (recipe: Recipe) => void;
 }) {
     const [recipes, setRecipes] = useState<Recipe[]>();
     const [loadError, setLoadError] = useState('');
@@ -100,6 +134,7 @@ function RecipePicker({
 
     async function add(recipe: Recipe) {
         if (addingId) return;
+        if (recipeServings(recipe.servings) > 1) return onChoosePortion(recipe);
         setAddingId(recipe.id ?? recipe.recipeName);
         setAddError('');
         try {
@@ -148,8 +183,11 @@ function RecipePicker({
             <ul className="add-meal-recipes" aria-label="Saved recipes">
                 {recipes.map((recipe) => {
                     const key = recipe.id ?? recipe.recipeName;
+                    const servings = recipeServings(recipe.servings);
                     const calories = Math.round(
-                        totalNutrition(recipe.ingredients).calories,
+                        totalNutrition(
+                            servingPortion(recipe.ingredients, 1, servings),
+                        ).calories,
                     );
                     const adding = addingId === key;
                     return (
@@ -172,12 +210,16 @@ function RecipePicker({
                                 <span className="add-meal-recipe-info">
                                     <strong>{recipe.recipeName}</strong>
                                     <small>
-                                        {recipe.ingredients.length}{' '}
-                                        {recipe.ingredients.length === 1
-                                            ? 'ingredient'
-                                            : 'ingredients'}
+                                        {servings > 1
+                                            ? `${servings} servings`
+                                            : `${recipe.ingredients.length} ${
+                                                  recipe.ingredients.length ===
+                                                  1
+                                                      ? 'ingredient'
+                                                      : 'ingredients'
+                                              }`}
                                         {Number.isFinite(calories) &&
-                                            ` · ${calories} kcal`}
+                                            ` · ${calories} kcal${servings > 1 ? ' each' : ''}`}
                                     </small>
                                 </span>
                                 {adding ? (

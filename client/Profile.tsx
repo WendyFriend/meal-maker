@@ -8,6 +8,7 @@ import {
     showDeveloperSettings,
 } from './features';
 import { deleteAccount } from './services/accountService';
+import { setCalorieBars, useCalorieBars } from './settings';
 import { APP_VERSION } from './version';
 import './components/CollectionSelection.css';
 import './Profile.css';
@@ -29,6 +30,7 @@ export default function Profile({
     const [showMealPreferences, setShowMealPreferences] = useState(
         mealPreferencesEnabled,
     );
+    const showCalorieBars = useCalorieBars();
     const email = user?.email ?? '';
 
     async function removeAccount() {
@@ -60,6 +62,38 @@ export default function Profile({
                 </span>
                 <p className="profile-email">{email}</p>
             </div>
+
+            <section
+                className="profile-settings"
+                aria-labelledby="profile-ingredients-title"
+            >
+                <h2 id="profile-ingredients-title">Ingredients</h2>
+                <label className="profile-switch-row">
+                    <span>Calorie bars</span>
+                    <input
+                        type="checkbox"
+                        role="switch"
+                        className="profile-switch"
+                        aria-describedby="profile-calorie-bars-note"
+                        checked={showCalorieBars}
+                        disabled={!user}
+                        onChange={(event) => {
+                            if (!user) return;
+                            setError('');
+                            setCalorieBars(user.id, event.target.checked).catch(
+                                () =>
+                                    setError(
+                                        'Could not save that setting. Please try again.',
+                                    ),
+                            );
+                        }}
+                    />
+                </label>
+                <p id="profile-calorie-bars-note" className="profile-note">
+                    A thin bar under each ingredient showing its share of the
+                    calories, on recipes and in My Diary.
+                </p>
+            </section>
 
             {showDeveloperSettings && (
                 <section

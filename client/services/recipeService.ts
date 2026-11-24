@@ -1,6 +1,7 @@
 import { supabase } from '../lib/supabase';
 import type { Recipe } from '../../shared/types/recipe';
-import type { MealIngredient } from '../../shared/types/types';
+import type { MealIngredient, PhotoSet } from '../../shared/types/types';
+import { photoColumns, photosOf } from './photoService';
 import type { RecipeNutritionEnrichment } from '../utils/recipeNutrition';
 
 export type RecipeRow = {
@@ -9,13 +10,23 @@ export type RecipeRow = {
     recipe_name: string;
     ingredients: MealIngredient[];
     instructions: string[];
+    servings?: number | null;
+    photo_url?: string | null;
+    photo_urls?: string[] | null;
+    photo_captions?: Record<string, string> | null;
     created_at: string;
     updated_at: string;
 };
 
 export type RecipeInput = Pick<
     Recipe,
-    'recipeName' | 'ingredients' | 'instructions'
+    | 'recipeName'
+    | 'ingredients'
+    | 'instructions'
+    | 'servings'
+    | 'photoUrl'
+    | 'photoUrls'
+    | 'photoCaptions'
 >;
 
 export async function saveRecipe(recipe: RecipeInput) {
@@ -25,6 +36,12 @@ export async function saveRecipe(recipe: RecipeInput) {
             recipe_name: recipe.recipeName,
             ingredients: recipe.ingredients,
             instructions: recipe.instructions,
+            servings: recipe.servings ?? 1,
+            ...(recipe.photoUrl && { photo_url: recipe.photoUrl }),
+            ...(recipe.photoUrls?.length && { photo_urls: recipe.photoUrls }),
+            ...(recipe.photoCaptions && {
+                photo_captions: recipe.photoCaptions,
+            }),
         })
         .select()
         .single();
@@ -59,6 +76,7 @@ export async function updateRecipe(
             recipe_name: recipe.recipeName,
             ingredients: recipe.ingredients,
             instructions: recipe.instructions,
+            servings: recipe.servings ?? 1,
             updated_at: new Date().toISOString(),
         })
         .eq('id', id)
@@ -70,6 +88,15 @@ export async function updateRecipe(
     }
 
     return { ...recipe, id: data.id as string };
+}
+
+/** Saves a recipe's photos and which one is the cover. */
+export async function setRecipePhotos(id: string, photos: PhotoSet) {
+    const { error } = await supabase
+        .from('recipes')
+        .update(photoColumns(photos))
+        .eq('id', id);
+    if (error) throw error;
 }
 
 /** Persist only missing reference nutrients; the database preserves saved values. */
@@ -119,7 +146,7 @@ export function toRecipe(row: RecipeRow): Recipe {
         recipeName: row.recipe_name,
         ingredients: row.ingredients,
         instructions: row.instructions,
+        servings: row.servings ?? 1,
+        ...photosOf(row),
     };
 }
-
-// To Do: make a function to convert Recipe to RecipeRow

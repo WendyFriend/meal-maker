@@ -126,10 +126,13 @@ function MealFiber({
 export default function MealMicronutrients({
     ingredients,
     scope = 'meal',
+    perServing = false,
     onNutritionFound,
 }: {
     ingredients: MealIngredient[];
     scope?: 'meal' | 'day';
+    /** One serving of a batch recipe. */
+    perServing?: boolean;
     onNutritionFound?: (enrichments: RecipeNutritionEnrichment[]) => void;
 }) {
     const { data, loading, failed, retry } = useMicronutrientLookup(
@@ -250,7 +253,12 @@ export default function MealMicronutrients({
                     </NutritionInfo>
                 </div>
                 <span className="meal-micronutrients-heading-status">
-                    {scope === 'day' ? 'This day' : 'This meal'} · % DV
+                    {scope === 'day'
+                        ? 'This day'
+                        : perServing
+                          ? 'Per serving'
+                          : 'This meal'}{' '}
+                    · % DV
                     <span
                         className="meal-micronutrients-loading-indicator"
                         role={loading ? 'status' : undefined}

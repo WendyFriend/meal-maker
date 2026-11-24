@@ -289,7 +289,7 @@
 .my-ingredients .saved-collection-search-field {
     margin-bottom: 20px;
 }
-/* Shared by My Ingredients and My Recipes rows (SavedCollectionRow). */
+/* Shared by My Foods and My Recipes rows (SavedCollectionRow). */
 .saved-collection .saved-collection-row-chevron {
     flex-basis: 24px;
     width: 24px;

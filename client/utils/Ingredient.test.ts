@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { rankByCloseness, searchCloseness } from './Ingredient';
+import { matchesSearch, rankByCloseness, searchCloseness } from './Ingredient';
 
 it('puts the food itself before foods that only start with its name', () => {
     const names = [
@@ -24,4 +24,21 @@ it('treats an exact name and simple plurals as closest', () => {
     expect(
         rankByCloseness(['Tofu, firm', 'Tofu, silken'], 'tofu', (n) => n),
     ).toEqual(['Tofu, firm', 'Tofu, silken']);
+});
+
+it('matches every typed word in any order, each starting a word', () => {
+    expect(matchesSearch('Lentils veggies cake', 'lentils cake')).toBe(true);
+    expect(matchesSearch('Lentils veggies cake', 'cake lent')).toBe(true);
+    expect(matchesSearch('Lentils veggies cake', 'ntil')).toBe(true);
+    expect(matchesSearch('Lentils veggies cake', 'lentil cakes')).toBe(true);
+    expect(matchesSearch('Lentils veggies cake', 'lentil soup')).toBe(false);
+    expect(matchesSearch('Lentils veggies cake', '')).toBe(false);
+    // Whole-phrase matches still rank first.
+    expect(
+        rankByCloseness(
+            ['Lentils veggies cake', 'Lentil cake'],
+            'lentils cake',
+            (name) => name,
+        ),
+    ).toEqual(['Lentil cake', 'Lentils veggies cake']);
 });

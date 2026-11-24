@@ -75,10 +75,10 @@ export default function MyIngredients({
                 try {
                     const deleted = new Set(await onDeleteMany(ids));
                     if (ids.some((id) => !deleted.has(id)))
-                        throw new Error('Ingredient was not removed.');
+                        throw new Error('Food was not removed.');
                 } catch {
                     setSwipeError(
-                        `Could not delete ${names.join(', ') || 'ingredient'}. Please try again.`,
+                        `Could not delete ${names.join(', ') || 'food'}. Please try again.`,
                     );
                 }
             },
@@ -120,8 +120,8 @@ export default function MyIngredients({
             remove(
                 ids,
                 ids.length === 1
-                    ? 'Ingredient removed.'
-                    : `${ids.length} ingredients removed.`,
+                    ? 'Food removed.'
+                    : `${ids.length} foods removed.`,
             );
         },
         search,
@@ -141,7 +141,7 @@ export default function MyIngredients({
     function deleteIngredient(ingredient: UserIngredient) {
         setIngredientMenu(null);
         setSwipeError(undefined);
-        remove([ingredient.ingredientId], 'Ingredient removed.');
+        remove([ingredient.ingredientId], 'Food removed.');
     }
 
     function openMenu(
@@ -177,14 +177,14 @@ export default function MyIngredients({
                 <PullRefreshIndicator
                     distance={pullDistance}
                     refreshing={refreshing}
-                    label="Refreshing ingredients"
+                    label="Refreshing foods"
                 />
             )}
             <header className="saved-collection-intro">
                 <div className="saved-collection-title">
                     <CollectionTitle
                         id="my-ingredients-heading"
-                        title="My Ingredients"
+                        title="My Foods"
                         selecting={selecting}
                         count={selectedItems.length}
                     />
@@ -229,8 +229,8 @@ export default function MyIngredients({
                         setOpenSwipeId(null);
                         setIngredientMenu(null);
                     }}
-                    placeholder="Search ingredients..."
-                    aria-label="Search ingredients"
+                    placeholder="Search foods..."
+                    aria-label="Search foods"
                 />
             </div>
             {refreshError && (
@@ -278,6 +278,11 @@ export default function MyIngredients({
                                         <IngredientThumbnail
                                             name={ingredient.name}
                                             size={64}
+                                            photoUrl={ingredient.photoUrl}
+                                            generic={
+                                                ingredient.servingWeight !==
+                                                undefined
+                                            }
                                             fdcId={
                                                 ingredient.nutritionSource
                                                     ?.fdcId ??
@@ -326,12 +331,12 @@ export default function MyIngredients({
                     </div>
                     <p className="saved-collection-empty-title">
                         {visibleIngredients.length === 0
-                            ? 'No ingredients yet'
-                            : 'No matching ingredients'}
+                            ? 'No foods yet'
+                            : 'No matching foods'}
                     </p>
                     <p className="saved-collection-empty-hint">
                         {visibleIngredients.length === 0
-                            ? 'Add an ingredient to start building your pantry.'
+                            ? 'Add a food to start building your pantry.'
                             : 'Try a different search.'}
                     </p>
                 </div>
@@ -343,7 +348,7 @@ export default function MyIngredients({
                             type="button"
                             className="floating-add-button saved-collection-add-button ingredients-add-button"
                             onClick={() => setAddMode('choices')}
-                            aria-label="Add ingredient"
+                            aria-label="Add food"
                         >
                             <span aria-hidden="true">+</span>
                         </button>
@@ -374,7 +379,7 @@ export default function MyIngredients({
                     onDatabaseRemove={async (ingredientId) => {
                         const deleted = await onDeleteMany([ingredientId]);
                         if (!deleted.includes(ingredientId))
-                            throw new Error('Ingredient was not removed.');
+                            throw new Error('Food was not removed.');
                     }}
                     onRefreshSavedIngredients={onRefresh}
                     onClose={() => setAddMode(null)}
@@ -398,7 +403,7 @@ export default function MyIngredients({
             )}
             {isActive && addMode === 'camera-label' && (
                 <LabelScanCamera
-                    backLabel="Back to My Ingredients"
+                    backLabel="Back to My Foods"
                     onClose={() => setAddMode(null)}
                     onPhoto={(src) => {
                         setAddMode(null);

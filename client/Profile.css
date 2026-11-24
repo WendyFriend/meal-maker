@@ -21,7 +21,7 @@
     padding-bottom: 48px;
 }
 
-/* Same title area as My Recipes, My Ingredients and My Diary: their title
+/* Same title area as My Recipes, My Foods and My Diary: their title
    rows hold 44px icons, so keep that height without any. */
 .profile .saved-collection-title {
     min-height: 44px;
@@ -80,8 +80,20 @@
     margin-top: auto;
 }
 
-/* Developer settings (local development only): a grouped row with an
-   iOS-style switch. */
+/* Settings groups (and the development-only one): a caption, grouped rows
+   with an iOS-style switch, and an optional note under them. */
+.profile-settings + .profile-developer {
+    margin-top: 24px;
+}
+
+.profile-note {
+    margin: 8px 16px 0;
+    color: var(--text-muted);
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.profile-settings h2,
 .profile-developer h2 {
     margin: 0 0 8px 16px;
     color: var(--text-muted);

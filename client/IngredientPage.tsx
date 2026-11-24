@@ -12,6 +12,8 @@ import type {
     IngredientNutrition,
 } from '../shared/types/types';
 import IngredientNutritionContent from './meal-generator/components/IngredientNutritionContent';
+import IngredientThumbnail from './meal-generator/components/IngredientThumbnail';
+import PhotoPicker, { type PhotoActions } from './components/PhotoPicker';
 import type { NutritionFieldId } from './meal-generator/components/NutritionField';
 import {
     MACRO_FIELDS as fields,
@@ -49,7 +51,10 @@ export default function IngredientPage({
     findExistingIngredient,
     onEditorStateChange,
     labelPhoto,
+    photoActions,
 }: {
+    /** Saves the food's photos; a saved food only. */
+    photoActions?: PhotoActions;
     onEditorStateChange: (state: { editing: boolean; saving: boolean }) => void;
     /** A nutrition label photo to read into the new ingredient's form. */
     labelPhoto?: string;
@@ -209,9 +214,7 @@ export default function IngredientPage({
         <section
             className={`ingredient-detail${draft ? ' ingredient-detail-editing' : ''}`}
             tabIndex={-1}
-            aria-label={
-                creating ? 'Add ingredient' : `${ingredient.name} nutrition`
-            }
+            aria-label={creating ? 'Add food' : `${ingredient.name} nutrition`}
         >
             <form
                 id="ingredient-detail-form"
@@ -229,6 +232,29 @@ export default function IngredientPage({
                 )}
                 <IngredientNutritionContent
                     ingredient={ingredient}
+                    servingWeight={ingredient.servingWeight}
+                    picture={
+                        photoActions && (
+                            <PhotoPicker
+                                label="food"
+                                photos={ingredient}
+                                disabled={saving}
+                                placeholder={
+                                    <IngredientThumbnail
+                                        name={ingredient.name}
+                                        fdcId={
+                                            ingredient.nutritionSource?.fdcId
+                                        }
+                                        generic={
+                                            ingredient.servingWeight !==
+                                            undefined
+                                        }
+                                    />
+                                }
+                                actions={photoActions}
+                            />
+                        )
+                    }
                     headingLevel="h1"
                     afterHeader={
                         draft && (

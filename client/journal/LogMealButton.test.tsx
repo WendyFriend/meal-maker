@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import LogMealButton from './LogMealButton';
@@ -50,6 +50,33 @@ afterEach(() => {
 });
 
 describe('My Day toggle', () => {
+    it('adds the servings eaten of a batch recipe', async () => {
+        const user = userEvent.setup();
+        render(
+            <LogMealButton
+                meal={meal}
+                servings={5}
+                destinationLabel="My Diary"
+            />,
+        );
+        await user.click(
+            screen.getByRole('button', { name: 'Add to My Diary' }),
+        );
+        const sheet = screen.getByRole('dialog', { name: 'Add to My Diary' });
+        await user.click(
+            screen.getByRole('button', { name: 'More, servings eaten' }),
+        );
+        await user.click(
+            within(sheet).getByRole('button', { name: 'Add to My Diary' }),
+        );
+        // 2 of 5 servings: 125 g becomes 50 g.
+        expect(saveJournalEntry).toHaveBeenCalledWith(
+            expect.objectContaining({
+                ingredients: [expect.objectContaining({ weight: 50 })],
+            }),
+        );
+    });
+
     it('defers adding the meal when authentication is required', async () => {
         const user = userEvent.setup();
         const onAuthRequired = vi.fn(() => true);
@@ -105,7 +132,9 @@ describe('My Day toggle', () => {
         expect(
             screen.getByRole('button', { name: 'Add to My Diary' }),
         ).toHaveAttribute('aria-pressed', 'false');
-        expect(screen.queryByText('Added to My Diary.')).not.toBeInTheDocument();
+        expect(
+            screen.queryByText('Added to My Diary.'),
+        ).not.toBeInTheDocument();
         expect(outerSave).not.toHaveBeenCalled();
     });
     it('dismisses the confirmation automatically without forgetting the journal entry', async () => {

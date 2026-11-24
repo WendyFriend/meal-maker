@@ -10,8 +10,7 @@ const MARGIN = 12;
 const FOLLOW_MS = 700;
 /**
  * Grace before giving the keyboard's scroll room back, so moving from one
- * field to the next does not start a release. Short: the release follows the
- * keyboard down anyway, so the page slides with it rather than after it.
+ * field to the next does not start a release.
  */
 const RELEASE_MS = 60;
 /**
@@ -23,9 +22,20 @@ const RELEASE_MS = 60;
 const EASE_MS = 90;
 /** Longest an eased move keeps chasing a moving target. */
 const EASE_LIMIT_MS = 1600;
+/**
+ * A field already this close under the header stays put when aligning to the
+ * top: about one row, so adding ingredients one after another doesn't nudge
+ * the page each time.
+ */
+const TOP_SLACK = 64;
+/**
+ * Room kept above a field aligned to the top: about two rows (the
+ * ingredients before it, or the lines above a search), so it keeps its
+ * context instead of sitting hard under the header.
+ */
+const TOP_CONTEXT = 144;
 let pendingRelease: ReturnType<typeof setTimeout> | undefined;
-let releaseFrame = 0;
-let wakeRelease: (() => void) | undefined;
+let stopListening: (() => void) | undefined;
 
 function scrollParent(element: HTMLElement): HTMLElement {
     for (let node = element.parentElement; node; node = node.parentElement) {
@@ -36,7 +46,13 @@ function scrollParent(element: HTMLElement): HTMLElement {
         )
             return node;
     }
-    return (document.scrollingElement as HTMLElement) ?? document.body;
+    // A page too short to scroll yet still scrolls in the app's page area
+    // once the keyboard's room is added.
+    return (
+        element.closest<HTMLElement>('.page-transition') ??
+        (document.scrollingElement as HTMLElement) ??
+        document.body
+    );
 }
 
 function keyboardInset() {
@@ -63,56 +79,42 @@ function keyboardHeight() {
 }
 
 /**
- * Gives the keyboard's scroll room back gradually, never faster than the
- * keyboard leaves, so a page scrolled into that room slides down with it
- * (as native lists do) instead of snapping when the room vanishes.
+ * Room the page is scrolled into right now: the part of the keyboard's
+ * scroll room above the bottom of the view. Taking that away would pull the
+ * page down.
  */
-function releaseKeyboardInset(reducedMotion: boolean) {
+function roomInUse(scroller: HTMLElement) {
+    if (!scroller.isConnected || scroller.scrollTop <= 0) return 0;
+    const content = scroller.scrollHeight - keyboardInset();
+    return Math.ceil(scroller.scrollTop + scroller.clientHeight - content);
+}
+
+/**
+ * Gives the keyboard's scroll room back without moving the page. Closing the
+ * keyboard never scrolls (as in iOS Notes or Messages): room the page is
+ * scrolled into stays, and goes as the person scrolls back up (or another
+ * page resets the scroll), so typing, tapping out and tapping the next field
+ * doesn't bounce the page down and up.
+ */
+function releaseKeyboardInset(scroller: HTMLElement) {
     stopRelease();
-    if (reducedMotion) return setKeyboardInset(0);
-    const viewport = window.visualViewport;
-    let last = 0;
-    const step = () => {
-        releaseFrame = 0;
-        const now = performance.now();
-        const elapsed = last ? Math.min(48, now - last) : 16;
-        last = now;
-        const target = keyboardHeight();
-        const current = keyboardInset();
-        // Whole pixels, at least one a frame, so rounding never stalls it.
-        const next = Math.min(
-            current - 1,
-            Math.round(
-                target + (current - target) * Math.exp(-elapsed / EASE_MS),
-            ),
-        );
-        if (next - target >= 1) {
-            setKeyboardInset(next);
-            releaseFrame = requestAnimationFrame(step);
-            return;
-        }
-        setKeyboardInset(target);
-        if (target > 0) {
-            // The keyboard is still up (focus went to a field this does not
-            // manage): wait for it to move, then follow it down.
-            last = 0;
-            return;
-        }
-        stopRelease();
+    const shrink = () => {
+        const target = Math.max(0, keyboardHeight(), roomInUse(scroller));
+        if (target < keyboardInset()) setKeyboardInset(target);
+        if (keyboardInset() <= 0) stopRelease();
     };
-    wakeRelease = () => {
-        if (!releaseFrame) releaseFrame = requestAnimationFrame(step);
+    window.visualViewport?.addEventListener('resize', shrink);
+    scroller.addEventListener('scroll', shrink, { passive: true });
+    stopListening = () => {
+        window.visualViewport?.removeEventListener('resize', shrink);
+        scroller.removeEventListener('scroll', shrink);
     };
-    viewport?.addEventListener('resize', wakeRelease);
-    wakeRelease();
+    shrink();
 }
 
 function stopRelease() {
-    cancelAnimationFrame(releaseFrame);
-    releaseFrame = 0;
-    if (wakeRelease)
-        window.visualViewport?.removeEventListener('resize', wakeRelease);
-    wakeRelease = undefined;
+    stopListening?.();
+    stopListening = undefined;
 }
 
 /**
@@ -121,10 +123,12 @@ function stopRelease() {
  * so this also adds the keyboard's height as temporary scroll room
  * (`--keyboard-inset`). The room only grows while fields are being edited
  * (the keyboard changing height, e.g. text to number pad, never pulls the
- * page), and eases away after the last field loses focus.
+ * page), and after the last field loses focus only the room the page isn't
+ * scrolled into goes, so nothing moves.
  *
- * `align: 'top'` instead eases the field up to the top of the visible area
- * (e.g. Meal Maker's search, so the chips under it stay in view).
+ * `align: 'top'` instead eases the field up near the top of the visible
+ * area, about two rows below it (e.g. Meal Maker's search, so the chips under
+ * it stay in view, and the line above it gives context).
  */
 export function revealAboveKeyboard(
     field: HTMLElement,
@@ -146,6 +150,9 @@ export function revealAboveKeyboard(
      * arrives as it slides in, so without this the move would stop short.
      */
     let reserved = 0;
+    /** Decided on the first frame: a field near the top is left there. */
+    let stayPut: boolean | undefined;
+    let scroller: HTMLElement | undefined;
 
     /** Scrolls toward the field once; returns false when focus has left. */
     const reveal = () => {
@@ -155,17 +162,25 @@ export function revealAboveKeyboard(
             ? viewport.offsetTop + viewport.height
             : window.innerHeight;
         const keyboard = window.innerHeight - visibleBottom;
-        const scroller = scrollParent(field);
+        scroller ??= scrollParent(field);
         const scrollerTop =
             scroller === document.scrollingElement
                 ? 0
                 : scroller.getBoundingClientRect().top;
         const top = Math.max(visibleTop, scrollerTop) + MARGIN;
+        const target = align === 'top' ? top + TOP_CONTEXT : top;
         const rect = field.getBoundingClientRect();
+        stayPut ??=
+            align === 'top' &&
+            Math.abs(rect.top - target) <= TOP_SLACK &&
+            rect.bottom + ROOM_BELOW <= visibleBottom;
         // Show the field and its first suggestions, but never push the
         // field itself out of the top.
-        const distance =
-            align === 'top' || rect.top < top
+        const distance = stayPut
+            ? 0
+            : align === 'top'
+              ? rect.top - target
+              : rect.top < top
                 ? rect.top - top
                 : Math.max(
                       0,
@@ -174,8 +189,22 @@ export function revealAboveKeyboard(
                           rect.top - top,
                       ),
                   );
-        if (align === 'top' && distance > 0 && !reserved)
-            reserved = distance + MARGIN;
+        if (align === 'top' && distance > 0 && !reserved) {
+            // Room the page lacks to scroll that far: a short page (a new
+            // recipe) can't scroll at all without it.
+            // scrollHeight never reports less than the visible height, so
+            // with room added for a moment it shows where the content ends.
+            const before = keyboardInset();
+            setKeyboardInset(
+                Math.max(before, scroller.clientHeight + distance),
+            );
+            const contentHeight = scroller.scrollHeight - keyboardInset();
+            setKeyboardInset(before);
+            const canScroll = contentHeight - scroller.clientHeight;
+            reserved =
+                Math.max(distance, scroller.scrollTop + distance - canScroll) +
+                MARGIN;
+        }
         // Grow only: shrinking under a scrolled page would snap it.
         setKeyboardInset(Math.max(keyboardInset(), keyboard, reserved));
         document.documentElement.style.setProperty(
@@ -217,8 +246,9 @@ export function revealAboveKeyboard(
         viewport?.removeEventListener('resize', wake);
         field.removeEventListener('blur', stop);
         clearTimeout(pendingRelease);
+        const from = scroller ?? scrollParent(field);
         pendingRelease = setTimeout(
-            () => releaseKeyboardInset(reducedMotion),
+            () => releaseKeyboardInset(from),
             RELEASE_MS,
         );
     }
@@ -227,4 +257,28 @@ export function revealAboveKeyboard(
     field.addEventListener('blur', stop);
     wake();
     return stop;
+}
+
+/**
+ * Drops the keyboard's scroll room at once, for a page change: room kept for
+ * one page must not leave blank space under (or scroll) the next.
+ */
+export function resetKeyboardRoom() {
+    clearTimeout(pendingRelease);
+    stopRelease();
+    setKeyboardInset(0);
+}
+
+/**
+ * Blurs the focused text field before it is removed (an edit ending with ✓
+ * or ✕). Tapping a button on iOS leaves the field focused, and Safari resets
+ * the page's scroll to the top when a focused field is taken out from under
+ * the keyboard; blurring first lets the keyboard close with the page in
+ * place. Call it after the field's own commit is turned off, since its blur
+ * handler still runs.
+ */
+export function dismissKeyboard() {
+    const field = document.activeElement;
+    if (field instanceof HTMLElement && field.matches('input, textarea'))
+        field.blur();
 }

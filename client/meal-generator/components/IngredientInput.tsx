@@ -18,6 +18,7 @@ import './IngredientInput.css';
 import './MealFormField.css';
 import {
     normalizeIngredientName,
+    matchesSearch,
     rankByCloseness,
 } from '../../utils/Ingredient';
 import type {
@@ -120,7 +121,7 @@ function IngredientInput({
               ].filter(({ name }) => {
                   const normalizedName = normalizeIngredientName(name);
                   if (
-                      !normalizedName.includes(normalizedInput) ||
+                      !matchesSearch(name, input) ||
                       seenSuggestions.has(normalizedName)
                   )
                       return false;

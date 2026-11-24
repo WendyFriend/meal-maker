@@ -320,8 +320,8 @@ export default function QuickAddIngredientPicker({
                                 </svg>
                                 <p>
                                     {active.category.id === 'saved'
-                                        ? 'No saved ingredients yet. Save one in My Ingredients to find it here.'
-                                        : 'No saved ingredients in this category yet. Use search to add an ingredient, or save one in My Ingredients.'}
+                                        ? 'No saved ingredients yet. Save one in My Foods to find it here.'
+                                        : 'No saved ingredients in this category yet. Use search to add an ingredient, or save one in My Foods.'}
                                 </p>
                             </div>
                         )}

@@ -78,7 +78,7 @@
     height: 100dvh;
 }
 
-/* ☆ Save to My Ingredients (My Diary): the top bar's trailing action, in
+/* ☆ Save to My Foods (My Diary): the top bar's trailing action, in
    the ✓ column, so renaming swaps one for the other without moving. */
 .sliding-sheet-header .ingredient-sheet-star {
     position: absolute;
@@ -126,7 +126,7 @@
     border-radius: 12px;
 }
 
-/* "Saved to My Ingredients." sits at the bottom of the visible sheet. It is
+/* "Saved to My Foods." sits at the bottom of the visible sheet. It is
    sticky at the end of the content, so it never moves what is above. */
 .nutrition-sheet-toast {
     position: sticky;

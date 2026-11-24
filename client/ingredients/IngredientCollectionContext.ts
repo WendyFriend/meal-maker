@@ -7,6 +7,6 @@ export const IngredientCollectionContext = createContext<{
     save: (ingredient: IngredientInfo) => Promise<void>;
     /** Removes a saved ingredient (e.g. from a sheet's ★). */
     remove?: (ingredientId: string) => Promise<void>;
-    /** Opens My Ingredients (e.g. from a "Saved" toast). */
+    /** Opens My Foods (e.g. from a "Saved" toast). */
     open?: () => void;
 } | null>(null);

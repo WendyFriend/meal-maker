@@ -51,6 +51,8 @@ type IngredientNutritionContentProps = {
     titleEditor?: ReactNode;
     /** Full-width content between the header and the nutrition facts. */
     afterHeader?: ReactNode;
+    /** Replaces the header picture (e.g. a saved food's PhotoPicker). */
+    picture?: ReactNode;
     /**
      * Shown over the nutrition in its place (for example while a label is
      * read, or why it couldn't be), so no number can be edited meanwhile.
@@ -58,6 +60,11 @@ type IngredientNutritionContentProps = {
     nutritionCover?: ReactNode;
     /** Shown at the end of the vitamins and minerals section. */
     detailsFooter?: ReactNode;
+    /**
+     * Grams in one serving (a recipe food): the facts add a Per serving
+     * column and vitamins show one serving, so the numbers read as eaten.
+     */
+    servingWeight?: number;
 };
 
 const nutrients = [
@@ -112,11 +119,15 @@ export default function IngredientNutritionContent({
     titleClickLabel,
     titleEditor,
     afterHeader,
+    picture,
     nutritionCover,
     detailsFooter,
+    servingWeight,
 }: IngredientNutritionContentProps) {
     const lookupState = useMicronutrientLookup([ingredient], {
-        includeFoodSource: ingredient.thumbnailSource === undefined,
+        // A recipe food is not a database food: never look one up for it.
+        includeFoodSource:
+            ingredient.thumbnailSource === undefined && !servingWeight,
     });
     const lookup = lookupState.data[micronutrientLookupKey(ingredient.name)];
     const resolvedIngredient = lookup
@@ -252,6 +263,31 @@ export default function IngredientNutritionContent({
         );
     }
 
+    /** One serving's amount, live from the form while numbers are fixed. */
+    function servingValue(field: NutritionFieldId, unit: 'g' | 'kcal' = 'g') {
+        const text = editor?.values[field];
+        const per100g =
+            text === undefined
+                ? resolvedIngredient[field]
+                : text.trim() === ''
+                  ? undefined
+                  : Number(text);
+        return (
+            <NutritionAmount
+                value={
+                    typeof per100g === 'number' && servingWeight
+                        ? (per100g * servingWeight) / 100
+                        : undefined
+                }
+                unit={unit}
+                unavailable={variant === 'sheet' ? '—' : 'N/A'}
+            />
+        );
+    }
+    const servingGrams = servingWeight
+        ? `${Number(servingWeight.toFixed(1))} g`
+        : '';
+
     // Without onNameChange (the sheet), the matched food's name stays a title.
     const titleHeading = editor?.onNameChange ? (
         <>
@@ -307,10 +343,14 @@ export default function IngredientNutritionContent({
             className={`ingredient-nutrition-content${variant === 'sheet' ? ' ingredient-nutrition-content-sheet' : ''}`}
         >
             <header className="ingredient-nutrition-header">
-                <IngredientThumbnail
-                    name={ingredient.name}
-                    fdcId={source?.fdcId}
-                />
+                {picture ?? (
+                    <IngredientThumbnail
+                        name={ingredient.name}
+                        fdcId={source?.fdcId}
+                        generic={servingWeight !== undefined}
+                        photoUrl={ingredient.photoUrl}
+                    />
+                )}
                 <div className="ingredient-nutrition-title">
                     {titleEditor ? (
                         titleEditor
@@ -525,15 +565,28 @@ export default function IngredientNutritionContent({
                             </section>
                             <table
                                 className="nutrition-facts-table"
+                                data-per-serving={
+                                    servingWeight ? true : undefined
+                                }
                                 aria-label={
-                                    variant === 'sheet'
-                                        ? 'Nutrition per 100 g'
-                                        : undefined
+                                    variant !== 'sheet'
+                                        ? undefined
+                                        : servingWeight
+                                          ? `Nutrition per serving (${servingGrams}) and per 100 g`
+                                          : 'Nutrition per 100 g'
                                 }
                             >
                                 <thead>
                                     <tr>
                                         <th scope="col" aria-label="Nutrient" />
+                                        {servingWeight && (
+                                            <th scope="col">
+                                                Per serving
+                                                <span className="nutrition-facts-serving-weight">
+                                                    {servingGrams}
+                                                </span>
+                                            </th>
+                                        )}
                                         <th scope="col">
                                             {variant === 'sheet'
                                                 ? 'Per 100g'
@@ -555,6 +608,14 @@ export default function IngredientNutritionContent({
                                                 </span>
                                             )}
                                         </th>
+                                        {servingWeight && (
+                                            <td>
+                                                {servingValue(
+                                                    'caloriesPer100g',
+                                                    'kcal',
+                                                )}
+                                            </td>
+                                        )}
                                         <td>
                                             {nutritionValue(
                                                 'caloriesPer100g',
@@ -591,6 +652,11 @@ export default function IngredientNutritionContent({
                                                         </span>
                                                     )}
                                             </th>
+                                            {servingWeight && (
+                                                <td>
+                                                    {servingValue(nutrient.key)}
+                                                </td>
+                                            )}
                                             <td>
                                                 {nutritionValue(
                                                     nutrient.key,
@@ -613,6 +679,7 @@ export default function IngredientNutritionContent({
                             ingredient={resolvedIngredient}
                             lookupState={lookupState}
                             micronutrientEditor={editor?.micronutrients}
+                            servingWeight={servingWeight}
                             footer={detailsFooter}
                         />
                     </div>

@@ -47,9 +47,13 @@ import { useLongPressReorder } from './hooks/useLongPressReorder';
 import ActionToast from './components/ActionToast';
 import { successToastColors } from './components/actionToastColors';
 import AddMealSheet from './journal/AddMealSheet';
+import { recipeServings, servingPortion } from './utils/servings';
 import MealNameField from './journal/MealNameField';
 import { defaultMealName, nextPlanTime } from './journal/planMeal';
 import type { Recipe } from '../shared/types/recipe';
+import { saveRecipe } from './services/recipeService';
+import DuplicateIconPaths from './components/DuplicateIcon';
+import { useCalorieBars } from './settings';
 import './components/SavedCollection.css';
 import './MyJournal.css';
 
@@ -134,6 +138,7 @@ export default function MyJournal({
     savedIngredients = [],
     onOpenMeal,
     onEditActionsChange,
+    onSavedRecipesChange,
 }: {
     isActive?: boolean;
     savedIngredients?: UserIngredient[];
@@ -144,7 +149,10 @@ export default function MyJournal({
      * Without it, they stay in the meal's own row.
      */
     onEditActionsChange?: (actions: HeaderEditActions | null) => void;
+    /** A meal was saved to My Recipes from its menu. */
+    onSavedRecipesChange?: () => void;
 }) {
+    const showCalorieBars = useCalorieBars();
     const [day, setDay] = useState(() => localDateValue());
     const [calendarOpen, setCalendarOpen] = useState(false);
     const [attempt, setAttempt] = useState(0);
@@ -225,6 +233,15 @@ export default function MyJournal({
     const [orderError, setOrderError] = useState('');
     const [addingMeal, setAddingMeal] = useState(false);
     const [mealAdded, setMealAdded] = useState(0);
+    /** The meal menu's Save and Duplicate confirmations (or their errors). */
+    const [menuToast, setMenuToast] = useState<{
+        key: number;
+        message: string;
+        failed?: boolean;
+    } | null>(null);
+    const menuToastKey = useRef(0);
+    const showMenuToast = (message: string, failed = false) =>
+        setMenuToast({ key: ++menuToastKey.current, message, failed });
     const [newMeal, setNewMeal] = useState<NewMeal | null>(null);
     // A created meal keeps its new-meal row key, so the card (and its save
     // spinner and nutrition follow-up) stays mounted when it is replaced.
@@ -569,7 +586,7 @@ export default function MyJournal({
         }
     }
 
-    /** "Create a new one": an empty meal card, open for ingredients. */
+    /** "Create New Meal": an empty meal card, open for ingredients. */
     function startNewMeal() {
         setAddingMeal(false);
         setOpenSwipeId(null);
@@ -640,12 +657,17 @@ export default function MyJournal({
     }
 
     /** Copies a saved recipe into this day's plan as its last meal. */
-    async function addRecipeToPlan(recipe: Recipe) {
+    async function addRecipeToPlan(recipe: Recipe, eaten: number) {
         const saved = await saveJournalEntry(
             {
                 eatenAt: nextPlanTime(day, current?.entries ?? []),
                 mealName: recipe.recipeName,
-                ingredients: recipe.ingredients,
+                // Only the servings eaten, e.g. 2 of 6 bread rolls.
+                ingredients: servingPortion(
+                    recipe.ingredients,
+                    eaten,
+                    recipeServings(recipe.servings),
+                ),
             },
             journalChangeSource.current,
         );
@@ -808,8 +830,91 @@ export default function MyJournal({
                 ),
                 onSelect: () => editMeal(entry),
             },
+            {
+                label: 'Duplicate',
+                icon: <DuplicateIconPaths />,
+                onSelect: () => void duplicateMeal(entry),
+            },
+            {
+                label: 'Save to My Recipes',
+                icon: (
+                    <path d="m12 2.5 2.94 5.96 6.58.96-4.76 4.64 1.12 6.55L12 17.52l-5.88 3.09 1.12-6.55-4.76-4.64 6.58-.96L12 2.5Z" />
+                ),
+                onSelect: () => void saveMealAsRecipe(entry),
+            },
             ...(touch ? [] : mealMoveActions(entry.id)),
         ];
+    }
+
+    /**
+     * Logs the meal again on this day, right after the original, with the
+     * same name and portions (eaten twice, or a second helping).
+     */
+    async function duplicateMeal(entry: JournalEntry) {
+        setMealMenu(null);
+        finishRemoval();
+        const mealDay = day;
+        let copy: JournalEntry;
+        try {
+            copy = await saveJournalEntry(
+                {
+                    eatenAt: nextPlanTime(mealDay, current?.entries ?? []),
+                    mealName: entry.mealName,
+                    ingredients: entry.ingredients,
+                },
+                journalChangeSource.current,
+            );
+        } catch {
+            showMenuToast('Could not duplicate this meal. Try again.', true);
+            return;
+        }
+        const orderedIds = (current?.entries ?? [])
+            .map((item) => item.id)
+            .filter((id) => id !== copy.id);
+        const at = orderedIds.indexOf(entry.id);
+        orderedIds.splice(at < 0 ? orderedIds.length : at + 1, 0, copy.id);
+        setResult((value) => {
+            if (value?.day !== mealDay) return value;
+            const byId = new Map(
+                [...value.entries, copy].map((item) => [item.id, item]),
+            );
+            const entries = [
+                ...orderedIds.flatMap((id) => byId.get(id) ?? []),
+                ...value.entries.filter(
+                    (item) => !orderedIds.includes(item.id),
+                ),
+            ];
+            return {
+                ...value,
+                entries: entries.map((item, index) => ({
+                    ...item,
+                    planPosition: index + 1,
+                })),
+            };
+        });
+        showMenuToast('Meal duplicated.');
+        // A new meal is listed last; put the copy under its original.
+        if (orderedIds.at(-1) !== copy.id)
+            reorderJournalEntries(mealDay, orderedIds).catch(() =>
+                setOrderError('Could not save meal order. Try again.'),
+            );
+    }
+
+    /** Copies the meal into My Recipes (no link back, like the ★). */
+    async function saveMealAsRecipe(entry: JournalEntry) {
+        setMealMenu(null);
+        // Confirmed on tap; taken back if the save fails.
+        showMenuToast('Saved to My Recipes.');
+        try {
+            await saveRecipe({
+                recipeName: entry.mealName,
+                ingredients: entry.ingredients,
+                instructions: [],
+            });
+            onSavedRecipesChange?.();
+        } catch {
+            showMenuToast('Could not save to My Recipes. Try again.', true);
+        }
     }
 
     function mealMoveActions(id: string) {
@@ -842,7 +947,7 @@ export default function MyJournal({
     return (
         <section
             ref={containerRef}
-            className={`my-journal saved-collection${isActive ? ' pull-refresh-active' : ''}`}
+            className={`my-journal saved-collection${isActive ? ' pull-refresh-active' : ''}${showCalorieBars ? '' : ' hide-calorie-bars'}`}
             aria-labelledby="my-journal-heading"
             hidden={!isActive}
             inert={!isActive}
@@ -965,6 +1070,7 @@ export default function MyJournal({
                         percentages={macroPercentages(dailyKnownIngredients)}
                         incomplete={dailyNutritionIncomplete}
                         partial={dailyNutritionPartial}
+                        empty={ingredients.length === 0}
                     />
                     <div
                         className="journal-view-tabs"
@@ -1407,13 +1513,26 @@ export default function MyJournal({
                             </ol>
                         ) : (
                             <div className="saved-collection-empty journal-empty">
-                                <p className="saved-collection-empty-title">
-                                    No meals in your diary for this day
-                                </p>
-                                <p className="saved-collection-empty-hint">
-                                    Tap + to add a meal from My Recipes or enter
-                                    one yourself.
-                                </p>
+                                {/* One quiet button: the message, then ＋. */}
+                                <button
+                                    type="button"
+                                    className="journal-empty-add"
+                                    disabled={Boolean(liftedId)}
+                                    onClick={openAddMeal}
+                                >
+                                    <span>No meals for this day yet.</span>
+                                    <span>
+                                        Click here to add your first meal.
+                                    </span>
+                                    <span className="journal-empty-add-icon">
+                                        <svg
+                                            viewBox="0 0 24 24"
+                                            aria-hidden="true"
+                                        >
+                                            <path d="M12 5v14M5 12h14" />
+                                        </svg>
+                                    </span>
+                                </button>
                             </div>
                         )}
                     </div>
@@ -1491,6 +1610,15 @@ export default function MyJournal({
                     placement="floating"
                     colors={successToastColors}
                     onClose={() => setMealAdded(0)}
+                />
+            )}
+            {menuToast && (
+                <ActionToast
+                    key={menuToast.key}
+                    message={menuToast.message}
+                    placement="floating"
+                    colors={menuToast.failed ? undefined : successToastColors}
+                    onClose={() => setMenuToast(null)}
                 />
             )}
             {undoToast}

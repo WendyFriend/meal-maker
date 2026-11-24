@@ -23,12 +23,20 @@ import {
     commonSearchIngredients,
     findCommonQuickAddIngredient,
 } from './meal-generator/components/commonQuickAddIngredients';
-import { normalizeIngredientName, rankByCloseness } from './utils/Ingredient';
+import {
+    matchesSearch,
+    normalizeIngredientName,
+    rankByCloseness,
+} from './utils/Ingredient';
 import SavedMark from './components/SavedMark';
 import { totalFiber, totalNutrition } from './utils/nutrition';
 import NutritionOverview from './meal-generator/components/NutritionOverview';
 import { DetailTabPanel, DetailTabs } from './components/DetailTabs';
 import MealMicronutrients from './meal-generator/components/MealMicronutrients';
+import RecipeServings from './components/RecipeServings';
+import type { Recipe } from '../shared/types/recipe';
+import { recipeAsFood } from './utils/recipeFood';
+import { recipeServings, servingPortion } from './utils/servings';
 import MealInstructions from './meal-generator/components/MealInstructions';
 import IngredientThumbnail from './meal-generator/components/IngredientThumbnail';
 import NutritionDialog from './meal-generator/components/NutritionDialog';
@@ -175,8 +183,10 @@ type RecipeSearchOption = {
     name: string;
     label: string;
     source?: IngredientInfo;
-    /** In My Ingredients: shows the ★. */
+    /** In My Foods: shows the ★. */
     saved?: boolean;
+    /** One of My Recipes, added as one food (one serving). */
+    recipe?: boolean;
 };
 
 export function RecipeIngredientNameInput({
@@ -191,6 +201,7 @@ export function RecipeIngredientNameInput({
     onCommit,
     onOpenSheet,
     enterKeyHint = 'done',
+    recipes,
 }: {
     value: string;
     index: number;
@@ -208,6 +219,11 @@ export function RecipeIngredientNameInput({
     ) => void;
     onOpenSheet: () => void;
     enterKeyHint?: 'done' | 'next';
+    /**
+     * My Recipes to offer as foods (My Diary): a pick adds one serving,
+     * e.g. a bread roll from a batch.
+     */
+    recipes?: Recipe[];
 }) {
     const listboxId = useId();
     const [open, setOpen] = useState(false);
@@ -227,11 +243,20 @@ export function RecipeIngredientNameInput({
     const suggestions = [...savedIngredients, ...commonSuggestions]
         .filter((item) => {
             const key = normalizeIngredientName(item.name);
-            if (!query || !key.includes(query) || seen.has(key)) return false;
+            if (!matchesSearch(item.name, value) || seen.has(key)) return false;
             seen.add(key);
             return true;
         })
         .slice(0, 6);
+    const recipeSuggestions = (recipes ?? []).flatMap((recipe) => {
+        const key = normalizeIngredientName(recipe.recipeName);
+        if (!matchesSearch(recipe.recipeName, value) || seen.has(key))
+            return [];
+        const source = recipeAsFood(recipe);
+        if (!source) return [];
+        seen.add(key);
+        return [{ recipe, source }];
+    });
     const remoteSuggestions = foods
         // Nutrition Lab already matched and ranked these for what was
         // typed (word order, plurals, typos), so only drop duplicates.
@@ -263,6 +288,13 @@ export function RecipeIngredientNameInput({
                     label: item.name,
                     saved: 'ingredientId' in item,
                     source: item as IngredientInfo,
+                })),
+                ...recipeSuggestions.map(({ recipe, source }) => ({
+                    key: `recipe:${recipe.id ?? recipe.recipeName}`,
+                    name: recipe.recipeName,
+                    label: recipe.recipeName,
+                    recipe: true,
+                    source,
                 })),
                 ...remoteSuggestions.map((food) => ({
                     key: `food:${food.fdcId}`,
@@ -336,8 +368,18 @@ export function RecipeIngredientNameInput({
                 }}
                 onFocus={(event) => {
                     setOpen(true);
-                    // Keep the field and its suggestions above the keyboard.
-                    revealAboveKeyboard(event.currentTarget);
+                    // Keep the field and its suggestions above the keyboard:
+                    // on phones, glide it up under the header (as on Meal
+                    // Maker) so the results get all the room above the keys.
+                    revealAboveKeyboard(
+                        event.currentTarget,
+                        undefined,
+                        window.matchMedia?.(
+                            '(pointer: coarse) and (max-width: 640px)',
+                        ).matches
+                            ? 'top'
+                            : 'nearest',
+                    );
                 }}
                 onBlur={() => {
                     setOpen(false);
@@ -381,7 +423,7 @@ export function RecipeIngredientNameInput({
                             aria-label={
                                 option.key === 'manual'
                                     ? `Enter ${option.name} manually`
-                                    : `${option.label}${option.saved ? ', saved' : ''}`
+                                    : `${option.label}${option.saved ? ', saved' : ''}${option.recipe ? ', recipe' : ''}`
                             }
                             aria-selected={activeIndex === optionIndex}
                             className={`ingredient-suggestion create-recipe-suggestion${
@@ -394,6 +436,14 @@ export function RecipeIngredientNameInput({
                         >
                             <span>{option.label}</span>
                             {option.saved && <SavedMark trailing />}
+                            {option.recipe && (
+                                <span
+                                    className="create-recipe-suggestion-tag"
+                                    aria-hidden="true"
+                                >
+                                    Recipe
+                                </span>
+                            )}
                             {option.key === 'manual' && (
                                 <span
                                     className="create-recipe-enter-hint"
@@ -462,6 +512,9 @@ export default function CreateRecipe({
             committed: true,
         })),
     );
+    const [servings, setServings] = useState(() =>
+        recipeServings(initialRecipe?.servings),
+    );
     const [steps, setSteps] = useState<string[]>(
         initialRecipe?.instructions ?? [],
     );
@@ -494,13 +547,22 @@ export default function CreateRecipe({
                 : ingredients,
         [editMode, ingredients, rows],
     );
+    // The overview and Key Nutrients show one serving of the batch.
+    const servingIngredients = useMemo(
+        () => servingPortion(previewIngredients, 1, servings),
+        [previewIngredients, servings],
+    );
+    const servingMicronutrientIngredients = useMemo(
+        () => servingPortion(ingredients, 1, servings),
+        [ingredients, servings],
+    );
     const nutrition = useMemo(
-        () => totalNutrition(previewIngredients),
-        [previewIngredients],
+        () => totalNutrition(servingIngredients),
+        [servingIngredients],
     );
     const fiber = useMemo(
-        () => totalFiber(previewIngredients),
-        [previewIngredients],
+        () => totalFiber(servingIngredients),
+        [servingIngredients],
     );
     const [ingredientCalorieScale] = useState(() => {
         const initialCalories = (initialRecipe?.ingredients ?? [])
@@ -648,6 +710,15 @@ export default function CreateRecipe({
         }));
     }
 
+    /** A fix or rename from the open row's nutrition sheet. */
+    async function saveSheet(
+        ingredient: IngredientInfo,
+        saveToUserIngredients: boolean,
+    ) {
+        if (saveToUserIngredients) await ingredientCollection?.save(ingredient);
+        if (sheetRowId !== null) applySheetNutrition(sheetRowId, ingredient);
+    }
+
     async function save(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         if (saving) return;
@@ -670,6 +741,7 @@ export default function CreateRecipe({
                 recipeName: name.trim(),
                 ingredients,
                 instructions,
+                servings,
             });
         } catch {
             setError('Could not save your recipe. Please try again.');
@@ -732,6 +804,8 @@ export default function CreateRecipe({
                             : { ...fiber, available: true, hasKnown: true }
                     }
                     percentages={percentages}
+                    perServing={servings > 1}
+                    empty={!ingredients.length}
                 />
 
                 <DetailTabs
@@ -754,6 +828,10 @@ export default function CreateRecipe({
                     idPrefix={tabIdPrefix}
                     active={activeTab === 'ingredients'}
                 >
+                    <RecipeServings
+                        servings={servings}
+                        onChange={setServings}
+                    />
                     <section
                         className={`create-recipe-ingredients${editMode ? ' meal-ingredients' : ''}`}
                         aria-labelledby="create-recipe-ingredients-heading"
@@ -955,7 +1033,10 @@ export default function CreateRecipe({
                     className="create-recipe-nutrients-panel"
                 >
                     {ingredients.length ? (
-                        <MealMicronutrients ingredients={ingredients} />
+                        <MealMicronutrients
+                            ingredients={servingMicronutrientIngredients}
+                            perServing={servings > 1}
+                        />
                     ) : (
                         <p className="create-recipe-nutrients-empty">
                             Add an ingredient to see its key nutrients.
@@ -1003,12 +1084,9 @@ export default function CreateRecipe({
                     onNutritionResolved={(ingredient) =>
                         applySheetNutrition(sheetRow.id, ingredient)
                     }
-                    onSave={async (ingredient, saveToUserIngredients) => {
-                        if (saveToUserIngredients) {
-                            await ingredientCollection?.save(ingredient);
-                        }
-                        applySheetNutrition(sheetRow.id, ingredient);
-                    }}
+                    onSave={saveSheet}
+                    // The title renames the row, keeping its nutrition.
+                    onRename={saveSheet}
                 />
             )}
         </form>
