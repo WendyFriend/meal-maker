@@ -7,6 +7,11 @@
 }
 
 :root {
+    /* motion (see utils/motion.ts) */
+    --motion-fade: 200ms;
+    --motion-screen: 300ms;
+    --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
     /* design system */
     --coral: #f4796c;
     --warm-cream: #fff8f0;
@@ -237,5 +242,44 @@ button {
 @media (max-width: 600px) {
     .app-card {
         border-radius: var(--radius-lg);
+    }
+}
+
+/* =========================
+   Motion: screens never snap
+   ========================= */
+
+@keyframes motion-fade-in {
+    from {
+        opacity: 0;
+    }
+}
+
+/* Content changing in place starts part-way, so it never flashes blank. */
+@keyframes motion-content-in {
+    from {
+        opacity: 0.35;
+    }
+}
+
+@keyframes motion-slide-up {
+    from {
+        transform: translateY(100%);
+    }
+}
+
+[role='tabpanel']:not([hidden]) {
+    animation: motion-content-in var(--motion-fade) ease-out;
+}
+
+/* ::backdrop can't read the tokens in older browsers, hence the fallback. */
+dialog::backdrop {
+    animation: motion-fade-in var(--motion-fade, 200ms) ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [role='tabpanel']:not([hidden]),
+    dialog::backdrop {
+        animation: none;
     }
 }

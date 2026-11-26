@@ -627,17 +627,7 @@
 }
 
 .journal-meal-ingredients .journal-ingredient-read-row.meal-ingredient {
-    --ingredient-weight-column: 74px;
-
     border-bottom: 0;
-}
-
-/* A recipe food's "1½ srv" is wider than grams. */
-.journal-meal-ingredients
-    .journal-ingredient-read-row.meal-ingredient:has(
-        .ingredient-weight-control--servings
-    ) {
-    --ingredient-weight-column: 100px;
 }
 
 /* View and edit rows share height, thumbnail and name type so entering
@@ -723,33 +713,22 @@
     z-index: 3;
 }
 
-.journal-ingredient-read-row .ingredient-info {
-    display: flex;
-    align-items: center;
-}
-
+/* No calorie bar in view mode, but its space stays (as the weight's
+   steppers' does), so the name sits and wraps exactly as while editing and
+   no row changes height. The Calorie bars setting removes it in both. */
 .journal-ingredient-read-row .ingredient-calorie-contribution {
-    display: none;
+    visibility: hidden;
 }
 
-/* Each food's kcal under its weight (as on Food List), in the row and
-   place it has under the weight field while editing, so nothing moves
-   between modes (translate, not margin, so the weight column keeps its
-   width). */
-.journal-meal-ingredients
-    .journal-ingredient-read-row
-    .ingredient-calorie-value {
-    margin-right: 22px;
-    translate: -20px 0;
-}
-
-@media (min-width: 441px) {
-    .journal-meal-ingredients
-        .journal-ingredient-read-row
-        .ingredient-calorie-value {
-        margin-right: 26px;
-        translate: -28px 0;
-    }
+/* Each food's kcal under its weight (as on Food List), ending with its
+   digits in both modes, so nothing moves between them. */
+.journal-meal-ingredients .ingredient-calorie-value {
+    justify-self: end;
+    margin-right: calc(
+        var(--journal-stepper) + 2 * var(--journal-stepper-gap) +
+            var(--journal-unit-column) + 4px
+    );
+    text-align: right;
 }
 
 .journal-ingredient-read-row .ingredient-weight-readonly {
@@ -758,20 +737,12 @@
 
 /* Entering edit mode must not move the weight: in view mode it sits in the
    column its field and "g" take while editing, leaving the steppers' ＋
-   column (30px + 2px gap) free, where the small Add ingredient ＋ lines up. */
+   column (and its gap) free, where the small Add ingredient ＋ lines up. */
 .journal-meal-ingredients
     .journal-ingredient-read-row
     button.ingredient-weight-edit {
-    margin-right: 22px;
-}
-
-/* Wider steppers above the phone breakpoint. */
-@media (min-width: 441px) {
-    .journal-meal-ingredients
-        .journal-ingredient-read-row
-        button.ingredient-weight-edit {
-        margin-right: 26px;
-    }
+    /* The row's gap before its empty ::after adds the stepper gap. */
+    margin-right: var(--journal-stepper);
 }
 
 .journal-ingredient-read-row .ingredient-name-button {
@@ -809,6 +780,86 @@
     border-bottom: 0;
 }
 
+/* The amount's unit ("g", "pc", "srv") has one fixed column in every row,
+   in both modes: the digits end in the same place whatever the unit, and
+   entering edit mode moves neither. A countable food's unit is a pill to
+   tap (grams ↔ pieces), wide enough to aim at. */
+.journal-meal-ingredients {
+    --journal-stepper: 36px;
+    --journal-stepper-gap: 4px;
+    --journal-unit-column: 30px;
+    /* "g" and "pc" have no tall letters, so their ink sits low in the line:
+       lifted, it is centred in the pill. Every unit is lifted the same in
+       both modes, so none moves. */
+    --journal-unit-lift: 2.5px;
+}
+
+/* Room for "1500" beside the unit; both modes, so names wrap the same. */
+.journal-meal-ingredients .meal-ingredient.ingredient-section-row {
+    --ingredient-weight-column: 168px;
+}
+
+@media (max-width: 440px) {
+    .journal-meal-ingredients {
+        --journal-stepper: 28px;
+        --journal-stepper-gap: 2px;
+        --journal-unit-column: 28px;
+    }
+
+    .journal-meal-ingredients .meal-ingredient.ingredient-section-row {
+        --ingredient-weight-column: 136px;
+    }
+}
+
+.journal-meal-ingredients-editing
+    .ingredient-section-row
+    .ingredient-weight-control {
+    grid-template-columns:
+        var(--journal-stepper) minmax(0, 1fr) var(--journal-unit-column)
+        var(--journal-stepper);
+    gap: var(--journal-stepper-gap);
+}
+
+.journal-meal-ingredients-editing
+    .ingredient-weight-control
+    button:not(.ingredient-unit-toggle) {
+    width: var(--journal-stepper);
+}
+
+.journal-meal-ingredients-editing .ingredient-weight-unit {
+    position: relative;
+    top: calc(-1 * var(--journal-unit-lift));
+    justify-self: stretch;
+    text-align: center;
+}
+
+.journal-meal-ingredients-editing .ingredient-unit-toggle {
+    top: 0;
+    height: 28px;
+    padding-bottom: calc(2 * var(--journal-unit-lift));
+    border-radius: 14px;
+    background: var(--accent-bg);
+}
+
+/* Taller than it looks, never wider: the steppers stay its neighbours. */
+.journal-meal-ingredients-editing .ingredient-unit-toggle::before {
+    inset: -8px 0;
+}
+
+.journal-ingredient-read-row .ingredient-weight-unit {
+    position: relative;
+    /* Inline here, a grid cell while editing: 0.8px apart unlifted. */
+    top: calc(-1 * var(--journal-unit-lift) - 0.8px);
+    display: inline-block;
+    color: var(--text-muted);
+    font-weight: var(--font-weight-normal);
+    font-size: var(--font-size-md);
+    width: var(--journal-unit-column);
+    /* The edit field's gap and padding before its unit. */
+    margin-left: calc(var(--journal-stepper-gap) + 4px);
+    text-align: center;
+}
+
 /* Digits end where they did in view mode, next to the "g". Quiet like the
    name fields: a hairline underline, coral while typing, no box. */
 .journal-meal-ingredients-editing .ingredient-weight-control input {
@@ -844,7 +895,9 @@
     user-select: none;
 }
 
-.journal-meal-ingredients-editing .ingredient-weight-control button {
+.journal-meal-ingredients-editing
+    .ingredient-weight-control
+    button:not(.ingredient-unit-toggle) {
     border-radius: 50%;
     background: var(--surface);
 }

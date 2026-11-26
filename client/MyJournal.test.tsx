@@ -1,4 +1,5 @@
 import { StrictMode } from 'react';
+import { amountText } from './test/amountText';
 import {
     act,
     fireEvent,
@@ -51,6 +52,7 @@ vi.mock('./hooks/useMicronutrientLookup', () => ({
         data: sheetLookups.data,
         loading: false,
         failed: [],
+        unmatched: [],
         retry: vi.fn(),
     }),
 }));
@@ -1595,6 +1597,46 @@ describe('My Diary', () => {
             });
         });
 
+        it('adds what was typed with a food: pieces or grams', async () => {
+            const field = await startNewMeal();
+            fireEvent.change(field, { target: { value: '2 walnuts' } });
+            fireEvent.keyDown(field, { key: 'Enter' });
+            const pieces = screen.getByRole('spinbutton', {
+                name: /walnuts pieces/i,
+            });
+            expect(pieces).toHaveValue(2);
+            // A tap on the unit weighs it instead: two walnuts are 8 g.
+            fireEvent.click(
+                screen.getByRole('button', { name: /switch to grams/ }),
+            );
+            expect(
+                screen.getByRole('spinbutton', {
+                    name: /walnuts weight in grams/i,
+                }),
+            ).toHaveValue(8);
+            fireEvent.keyDown(pieces, { key: 'Enter' });
+            const next = screen.getByRole('combobox', { name: 'Ingredient 2' });
+            fireEvent.change(next, { target: { value: '30g oats' } });
+            fireEvent.keyDown(next, { key: 'Enter' });
+            expect(
+                screen.getByRole('spinbutton', {
+                    name: 'oats weight in grams',
+                }),
+            ).toHaveValue(30);
+        });
+
+        it('keeps focus in the name field while the ingredient field is empty', async () => {
+            await startNewMeal();
+            fireEvent.click(
+                screen.getByRole('button', { name: 'Rename New meal' }),
+            );
+            const name = screen.getByRole('textbox', { name: 'Meal name' });
+            expect(name).toHaveFocus();
+            fireEvent.change(name, { target: { value: 'Brunch' } });
+            expect(name).toHaveFocus();
+            expect(name).toHaveValue('Brunch');
+        });
+
         it('keeps the keyboard up from one ingredient to the next', async () => {
             const field = await startNewMeal();
             await waitFor(() => expect(field).toHaveFocus());
@@ -2177,8 +2219,12 @@ describe('My Diary', () => {
         expect(
             within(mealDetails).getByText('Total:').parentElement,
         ).toHaveTextContent('146 kcal');
-        expect(within(mealDetails).getByText('100 g')).toBeInTheDocument();
-        expect(within(mealDetails).getByText('200 g')).toBeInTheDocument();
+        expect(
+            within(mealDetails).getByText(amountText('100 g')),
+        ).toBeInTheDocument();
+        expect(
+            within(mealDetails).getByText(amountText('200 g')),
+        ).toBeInTheDocument();
         fireEvent.click(screen.getByRole('tab', { name: 'Food List' }));
         expect(screen.getByRole('tab', { name: 'Food List' })).toHaveAttribute(
             'aria-selected',

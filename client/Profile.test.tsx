@@ -58,7 +58,7 @@ it('logs out, and deletes the account only after confirming', async () => {
     await user.click(screen.getByRole('button', { name: 'Delete Account' }));
     expect(deleteAccount).not.toHaveBeenCalled();
     const confirm = document.querySelector<HTMLButtonElement>(
-        '.profile-delete-confirm .collection-delete-confirm-button',
+        '.profile-delete-confirm .confirm-popover-button',
     )!;
     expect(confirm.closest('[popover]')).toHaveTextContent(
         'permanently deleted',

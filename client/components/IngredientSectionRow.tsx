@@ -6,7 +6,13 @@ import NutritionInfo from '../meal-generator/components/NutritionInfo';
 import IngredientThumbnail from '../meal-generator/components/IngredientThumbnail';
 import { IngredientWeightInput } from '../meal-generator/components/IngredientWeightInput';
 import LoadingSpinner from './LoadingSpinner';
-import { formatServings, servingsOf } from '../utils/servings';
+import { hasNoMatch } from '../services/nutritionLookupError';
+import {
+    amountOf,
+    amountStep,
+    amountUnit,
+    formatServings,
+} from '../utils/servings';
 import './IngredientSectionRow.css';
 
 type WeightControls = {
@@ -17,6 +23,8 @@ type WeightControls = {
     onFocus?: (input: HTMLInputElement) => void;
     onDecrease: () => void;
     onIncrease: () => void;
+    /** Switches grams ↔ pieces with a tap on the unit (a countable food). */
+    onToggleUnit?: () => void;
 };
 
 /** Shared ingredient row used by recipe details and planned meals. */
@@ -83,22 +91,31 @@ export default function IngredientSectionRow({
             photoUrl={ingredient.photoUrl}
         />
     );
-    // A recipe food's amount is in servings ("1½ srv"), not grams.
-    const servingWeight = ingredient.servingWeight;
-    const servings =
-        servingWeight === undefined
-            ? undefined
-            : servingsOf({ weight: ingredient.weight, servingWeight });
-    const grams = Number(ingredient.weight.toFixed(1));
-    const amountText =
-        servings === undefined
-            ? `${grams} g`
-            : `${formatServings(servings)} srv`;
-    const amountLabel =
-        servings === undefined
-            ? `weight, ${grams} grams`
-            : `amount, ${formatServings(servings)} ${servings === 1 ? 'serving' : 'servings'}`;
-    const stepLabel = servings === undefined ? '5 grams' : 'half a serving';
+    // Grams, servings for a recipe food ("1½ srv") or pieces ("2 pc").
+    const unit = amountUnit(ingredient);
+    const counted = unit !== 'g';
+    const amount = counted
+        ? formatServings(amountOf(ingredient))
+        : String(Number(ingredient.weight.toFixed(1)));
+    // The unit is its own span, so a page can line it up with the edit
+    // field's unit column.
+    const amountText = (
+        <>
+            {amount}
+            <span className="ingredient-weight-unit"> {unit}</span>
+        </>
+    );
+    const unitWords = {
+        g: ['gram', 'grams'],
+        srv: ['serving', 'servings'],
+        pc: ['piece', 'pieces'],
+    }[unit];
+    const amountLabel = `${counted ? 'amount' : 'weight'}, ${amount} ${amountOf(ingredient) === 1 ? unitWords[0] : unitWords[1]}`;
+    const step = amountStep(ingredient);
+    const stepLabel =
+        step === 0.5
+            ? `half a ${unitWords[0]}`
+            : `${step} ${step === 1 ? unitWords[0] : unitWords[1]}`;
     const calories = ingredient.nutritionUnavailable
         ? undefined
         : (ingredient.caloriesPer100g * ingredient.weight) / 100;
@@ -184,8 +201,23 @@ export default function IngredientSectionRow({
                                         }
                                     >
                                         <p className="ingredient-nutrition-warning-message">
-                                            Nutrition unavailable
+                                            {hasNoMatch(displayName)
+                                                ? 'No matching food found.'
+                                                : 'Nutrition unavailable right now.'}
                                         </p>
+                                        {showNutritionSheet &&
+                                            !hasNoMatch(displayName) && (
+                                                // The sheet looks it up again.
+                                                <button
+                                                    type="button"
+                                                    className="nutrition-retry-button"
+                                                    onClick={() =>
+                                                        setNutritionOpen(true)
+                                                    }
+                                                >
+                                                    Try again
+                                                </button>
+                                            )}
                                     </NutritionInfo>
                                 )}
                             {ingredient.nutritionUnavailable &&
@@ -232,7 +264,7 @@ export default function IngredientSectionRow({
                 <div className="ingredient-portion-summary">
                     {weightControls ? (
                         <div
-                            className={`ingredient-weight-control${servings === undefined ? '' : ' ingredient-weight-control--servings'}`}
+                            className={`ingredient-weight-control${counted ? ' ingredient-weight-control--servings' : ''}`}
                         >
                             <button
                                 type="button"
@@ -248,9 +280,27 @@ export default function IngredientSectionRow({
                                 onBlur={weightControls.onBlur}
                                 onEnter={weightControls.onEnter}
                                 onFocus={weightControls.onFocus}
-                                servings={servings !== undefined}
+                                unit={unit}
                             />
-                            <span>{servings === undefined ? 'g' : 'srv'}</span>
+                            {weightControls.onToggleUnit ? (
+                                <button
+                                    type="button"
+                                    className="ingredient-weight-unit ingredient-unit-toggle"
+                                    aria-label={`${ingredient.name} in ${unitWords[1]}; switch to ${unit === 'g' ? 'pieces' : 'grams'}`}
+                                    title={
+                                        unit === 'g'
+                                            ? 'Count in pieces'
+                                            : 'Weigh in grams'
+                                    }
+                                    onClick={weightControls.onToggleUnit}
+                                >
+                                    {unit}
+                                </button>
+                            ) : (
+                                <span className="ingredient-weight-unit">
+                                    {unit}
+                                </span>
+                            )}
                             <button
                                 type="button"
                                 aria-label={`Increase ${ingredient.name} by ${stepLabel}`}
@@ -261,7 +311,7 @@ export default function IngredientSectionRow({
                         </div>
                     ) : (
                         <div
-                            className={`ingredient-weight-control ingredient-weight-control--readonly${servings === undefined ? '' : ' ingredient-weight-control--servings'}`}
+                            className={`ingredient-weight-control ingredient-weight-control--readonly${counted ? ' ingredient-weight-control--servings' : ''}`}
                         >
                             {onWeightClick ? (
                                 <button

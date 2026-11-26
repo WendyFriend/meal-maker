@@ -29,6 +29,7 @@ vi.mock('../../hooks/useMicronutrientLookup', () => ({
         data: lookup.data,
         loading: false,
         failed: [],
+        unmatched: [],
         retry: vi.fn(),
     }),
 }));

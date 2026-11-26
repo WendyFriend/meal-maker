@@ -39,6 +39,7 @@ it('looks up the name once typing pauses', () => {
     vi.advanceTimersByTime(1);
     expect(getIngredientNutrition).toHaveBeenCalledExactlyOnceWith(
         'red lentils',
+        { retry: false },
     );
 });
 

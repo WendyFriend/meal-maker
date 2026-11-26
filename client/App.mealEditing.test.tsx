@@ -5,6 +5,7 @@ import {
     waitFor,
     within,
 } from '@testing-library/react';
+import { amountText } from './test/amountText';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import App from './App';
@@ -31,6 +32,7 @@ vi.mock('./hooks/useMicronutrientLookup', () => ({
         data: {},
         loading: false,
         failed: [],
+        unmatched: [],
         retry: vi.fn(),
     }),
 }));
@@ -90,7 +92,7 @@ it('edits a saved recipe by section and updates the retained My Meals list', asy
     await user.click(
         screen.getByRole('button', { name: 'Cancel ingredients changes' }),
     );
-    expect(screen.getByText('100 g')).toBeInTheDocument();
+    expect(screen.getByText(amountText('100 g'))).toBeInTheDocument();
     expect(updateRecipe).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole('button', { name: 'Edit ingredients' }));
@@ -115,7 +117,7 @@ it('edits a saved recipe by section and updates the retained My Meals list', asy
     ).toBeInTheDocument();
     expect(screen.getByText('Tofu bowl')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Tofu bowl/ }));
-    expect(await screen.findByText('105 g')).toBeInTheDocument();
+    expect(await screen.findByText(amountText('105 g'))).toBeInTheDocument();
 });
 
 it('opens ingredient editing from the right side of the app header', async () => {

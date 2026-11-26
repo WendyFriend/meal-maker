@@ -24,7 +24,7 @@ export async function getNutritionForIngredients(
     ingredients: IngredientInfo[],
 ): Promise<{
     ingredientsWithNutrition: IngredientNutrition[];
-    unresolvedIngredients: string[];
+    failures: { name: string; error: unknown }[];
 }> {
     const results = await Promise.allSettled(
         ingredients.map(async (original): Promise<IngredientNutrition> => {
@@ -103,7 +103,7 @@ export async function getNutritionForIngredients(
     );
 
     const ingredientsWithNutrition: IngredientNutrition[] = [];
-    const unresolvedIngredients: string[] = [];
+    const failures: { name: string; error: unknown }[] = [];
 
     results.forEach((result, index) => {
         if (result.status === 'fulfilled') {
@@ -116,12 +116,12 @@ export async function getNutritionForIngredients(
                 result.reason,
             );
 
-            unresolvedIngredients.push(name);
+            failures.push({ name, error: result.reason });
         }
     });
 
     return {
         ingredientsWithNutrition,
-        unresolvedIngredients,
+        failures,
     };
 }

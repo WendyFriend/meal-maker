@@ -25,7 +25,12 @@ export default function useSavedIngredientFoodIds(
             while (!cancelled && next < missing.length) {
                 const ingredient = missing[next++];
                 try {
-                    const match = await getIngredientNutrition(ingredient.name);
+                    const match = await getIngredientNutrition(
+                        ingredient.name,
+                        {
+                            retry: false,
+                        },
+                    );
                     const fdcId = match.nutritionSource?.fdcId;
                     if (!cancelled && fdcId) {
                         setLegacyFoodIds((current) => ({

@@ -413,11 +413,16 @@ body:has(.pull-refresh-active:not([hidden])) {
    Page transition
    ========================= */
 
+/* Signing in or out, and the first load, fade the whole app in. */
+.app {
+    animation: motion-fade-in var(--motion-fade) ease-out;
+}
+
 .page-transition {
     position: relative;
     background: var(--page-canvas);
-    animation-duration: 280ms;
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-duration: var(--motion-screen);
+    animation-timing-function: var(--motion-ease);
     animation-fill-mode: both;
 }
 
@@ -549,6 +554,7 @@ body:has(.pull-refresh-active:not([hidden])) {
         transition: none;
     }
 
+    .app,
     .page-transition-left,
     .page-transition-right {
         animation: none;

@@ -20,6 +20,7 @@ export default function IngredientNutritionDetails({
     lookupState,
     footer,
     servingWeight,
+    statusShown = false,
 }: {
     ingredient: IngredientInfo;
     lookupState: ReturnType<typeof useMicronutrientLookup>;
@@ -27,8 +28,10 @@ export default function IngredientNutritionDetails({
     footer?: ReactNode;
     /** Grams in one serving: shows one serving (amounts are typed per 100 g). */
     servingWeight?: number;
+    /** Why the lookup failed is already shown above. */
+    statusShown?: boolean;
 }) {
-    const { data, loading, failed, retry } = lookupState;
+    const { data, loading, failed, unmatched, retry } = lookupState;
     const lookup = data[micronutrientLookupKey(ingredient.name)];
     const source = lookup?.nutritionSource ?? ingredient.nutritionSource;
     const perServing = servingWeight && !micronutrientEditor;
@@ -118,7 +121,7 @@ export default function IngredientNutritionDetails({
                     </p>
                 ) : (
                     <>
-                        {failed.length > 0 && (
+                        {!statusShown && failed.length > 0 && (
                             <p
                                 className="ingredient-details-note"
                                 role="status"
@@ -127,6 +130,14 @@ export default function IngredientNutritionDetails({
                                 <button type="button" onClick={retry}>
                                     Try again
                                 </button>
+                            </p>
+                        )}
+                        {!statusShown && unmatched.length > 0 && (
+                            <p
+                                className="ingredient-details-note"
+                                role="status"
+                            >
+                                No matching food found.
                             </p>
                         )}
                         <MicronutrientList

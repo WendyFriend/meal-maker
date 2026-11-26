@@ -7,6 +7,11 @@ type AuthProviderProps = {
     children: ReactNode;
 };
 
+// With the trailing slash, so it matches allow-list entries such as
+// `http://192.168.4.36:5173/**`; Supabase silently sends anything that
+// doesn't match to the Site URL (mealmaker.me) instead.
+const returnUrl = () => `${window.location.origin}/`;
+
 export function AuthProvider({ children }: AuthProviderProps) {
     const [session, setSession] = useState<Session | null>(null);
     const [loading, setLoading] = useState(true);
@@ -51,7 +56,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
             email,
             password,
             options: {
-                emailRedirectTo: window.location.origin,
+                emailRedirectTo: returnUrl(),
             },
         });
 
@@ -64,7 +69,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         const { error } = await supabase.auth.signInWithOAuth({
             provider: 'google',
             options: {
-                redirectTo: window.location.origin,
+                redirectTo: returnUrl(),
             },
         });
 

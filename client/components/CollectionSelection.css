@@ -171,34 +171,12 @@
     margin-left: 0;
 }
 /* Delete is confirmed from a small menu on the trash icon, like iOS. */
-.popover-panel.collection-delete-confirm {
-    padding: 6px;
-}
-.collection-delete-confirm-button {
-    width: 100%;
-    min-height: 44px;
-    padding: 10px 12px;
-    border: 0;
-    border-radius: 8px;
-    background: transparent;
-    color: var(--danger);
-    font: inherit;
-    font-size: 15px;
-    font-weight: 600;
-    text-align: left;
-    cursor: pointer;
-}
-.collection-delete-confirm-button:hover,
-.collection-delete-confirm-button:active {
-    background: var(--danger-bg);
-}
 .saved-collection button:disabled {
     opacity: 0.5;
     cursor: default;
 }
 .collection-selection-toggle:focus-visible,
-.collection-selection-icon:focus-visible,
-.collection-delete-confirm-button:focus-visible {
+.collection-selection-icon:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
 }

@@ -329,7 +329,7 @@ button.ingredient-name-button:focus-visible {
     min-height: 40px;
 }
 
-.ingredient-weight-control button {
+.ingredient-weight-control button:not(.ingredient-unit-toggle) {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -407,6 +407,33 @@ button.ingredient-name-button:focus-visible {
 .ingredient-weight-control > span {
     color: var(--text-muted);
     font-size: var(--font-size-md);
+}
+
+/* A countable food's unit: a tap switches grams and pieces. Its tap area
+   reaches past it, so the column (and the row) keeps its size. */
+.ingredient-unit-toggle {
+    position: relative;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--accent);
+    font: inherit;
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-medium);
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.ingredient-unit-toggle::before {
+    position: absolute;
+    inset: -12px -6px;
+    content: '';
+}
+
+.ingredient-unit-toggle:focus-visible {
+    border-radius: 4px;
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
 }
 
 /* Reset button */
@@ -586,7 +613,7 @@ button.ingredient-name-button:focus-visible {
         gap: 2px;
     }
 
-    .ingredient-weight-control button {
+    .ingredient-weight-control button:not(.ingredient-unit-toggle) {
         width: 30px;
         height: 34px;
     }
@@ -706,7 +733,9 @@ button.ingredient-name-button:focus-visible {
     margin-bottom: 24px;
 }
 
-.meal-result-panel .ingredient-weight-control button {
+.meal-result-panel
+    .ingredient-weight-control
+    button:not(.ingredient-unit-toggle) {
     border: 0;
     border-radius: 50%;
     background: var(--surface);

@@ -48,25 +48,49 @@ export function servingsOf({
 }
 
 /**
- * A row's amount: grams, or servings for a recipe food (`servingWeight`).
- * `weight` always stays grams, so nutrition never depends on the unit.
+ * A row's amount: grams, servings for a recipe food (`servingWeight`), or
+ * pieces for a food counted in pieces (`pieceWeight`, "2 walnuts"). `weight`
+ * always stays grams, so nutrition never depends on the unit.
  */
-type Portion = { weight: number; servingWeight?: number };
+type Portion = { weight: number; servingWeight?: number; pieceWeight?: number };
 
-export function amountOf({ weight, servingWeight }: Portion) {
-    return servingWeight === undefined
-        ? weight
-        : servingsOf({ weight, servingWeight });
+/** Grams in one of the row's unit; 1 for grams. */
+function unitWeight({ servingWeight, pieceWeight }: Portion) {
+    return servingWeight ?? pieceWeight ?? 1;
+}
+
+export function amountOf(portion: Portion) {
+    return amountUnit(portion) === 'g'
+        ? portion.weight
+        : servingsOf({
+              weight: portion.weight,
+              servingWeight: unitWeight(portion),
+          });
 }
 
 /** Grams for an amount typed or stepped in the row's unit (to 0.1 g). */
-export function weightFromAmount({ servingWeight }: Portion, amount: number) {
-    return Math.round(amount * (servingWeight ?? 1) * 10) / 10;
+export function weightFromAmount(portion: Portion, amount: number) {
+    return Math.round(amount * unitWeight(portion) * 10) / 10;
 }
 
-/** One stepper tap: 5 g, or half a serving. */
-export function amountStep({ servingWeight }: Portion) {
-    return servingWeight === undefined ? 5 : 0.5;
+/**
+ * One stepper tap: 5 g, half a serving, half a big piece (an apple) or one
+ * small one (a walnut).
+ */
+export function amountStep(portion: Portion) {
+    if (portion.servingWeight !== undefined) return 0.5;
+    if (portion.pieceWeight !== undefined)
+        return portion.pieceWeight >= 50 ? 0.5 : 1;
+    return 5;
+}
+
+/** The unit after the amount: "g", "srv" or "pc". */
+export function amountUnit(portion: Portion) {
+    return portion.servingWeight !== undefined
+        ? 'srv'
+        : portion.pieceWeight !== undefined
+          ? 'pc'
+          : 'g';
 }
 
 export function servingsLabel(count: number) {

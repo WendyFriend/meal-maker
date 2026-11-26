@@ -6,6 +6,7 @@ import {
     waitFor,
     within,
 } from '@testing-library/react';
+import { amountText } from './test/amountText';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { useState, type ComponentProps } from 'react';
@@ -24,6 +25,7 @@ vi.mock('./hooks/useMicronutrientLookup', () => ({
         data: {},
         loading: false,
         failed: [],
+        unmatched: [],
         retry: vi.fn(),
     })),
 }));
@@ -34,6 +36,7 @@ beforeEach(() => {
         data: {},
         loading: false,
         failed: [],
+        unmatched: [],
         retry: vi.fn(),
     });
 });
@@ -144,6 +147,7 @@ it('persists only missing lookup values and keeps saved values through a recipe 
         },
         loading: false,
         failed: [],
+        unmatched: [],
         retry: vi.fn(),
     });
     const persist = vi
@@ -205,6 +209,7 @@ it('persists nutrients found during a save once after the recipe update', async 
         data: { tofu: { name: 'Tofu', zincPer100g: 1.5 } },
         loading: false,
         failed: [],
+        unmatched: [],
         retry: vi.fn(),
     });
     rerender(<RecipeDetail recipe={recipe} onSave={save} />);
@@ -519,7 +524,7 @@ it('edits ingredient weights without changing the recipe name or steps', async (
             ],
         }),
     );
-    expect(screen.getByText('200 g')).toBeInTheDocument();
+    expect(screen.getByText(amountText('200 g'))).toBeInTheDocument();
     expect(screen.getByText('Ingredients updated.')).toBeInTheDocument();
 });
 
@@ -537,7 +542,7 @@ it('finishes an unchanged ingredient edit without a save request', async () => {
     );
 
     expect(save).not.toHaveBeenCalled();
-    expect(screen.getByText('100 g')).toBeInTheDocument();
+    expect(screen.getByText(amountText('100 g'))).toBeInTheDocument();
     expect(
         screen.queryByRole('spinbutton', { name: 'Tofu weight in grams' }),
     ).not.toBeInTheDocument();
@@ -569,11 +574,11 @@ it('shows saving feedback while a recipe update is pending', async () => {
     expect(
         screen.queryByRole('button', { name: 'Save ingredients changes' }),
     ).not.toBeInTheDocument();
-    expect(screen.getByText('105 g')).toBeInTheDocument();
+    expect(screen.getByText(amountText('105 g'))).toBeInTheDocument();
     expect(save).toHaveBeenCalledOnce();
 
     await act(async () => finishSave());
-    expect(screen.getByText('105 g')).toBeInTheDocument();
+    expect(screen.getByText(amountText('105 g'))).toBeInTheDocument();
     expect(screen.getByText('Ingredients updated.')).toBeInTheDocument();
     expect(
         document.querySelector('.recipe-detail-saving-announcement'),
@@ -612,7 +617,7 @@ it('adds and saves an ingredient when the section tick is tapped while its name 
     await user.click(
         screen.getByRole('button', { name: 'Cancel ingredients changes' }),
     );
-    expect(screen.getByText('100 g')).toBeInTheDocument();
+    expect(screen.getByText(amountText('100 g'))).toBeInTheDocument();
     expect(save).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole('button', { name: 'Edit ingredients' }));
@@ -751,7 +756,7 @@ it('saves an unfamiliar ingredient name without opening the nutrition sheet', as
 
 it('updates a newly added ingredient when its nutrition lookup succeeds', async () => {
     vi.spyOn(micronutrientService, 'getIngredientNutrition').mockResolvedValue({
-        name: 'Brown rice',
+        name: 'Wild rice',
         caloriesPer100g: 110,
         proteinPer100g: 2.6,
         carbohydratePer100g: 23,
@@ -762,20 +767,20 @@ it('updates a newly added ingredient when its nutrition lookup succeeds', async 
     await user.click(screen.getByRole('button', { name: 'Add ingredient' }));
     await user.type(
         screen.getByRole('combobox', { name: 'Ingredient 2' }),
-        'brown rice',
+        'wild rice',
     );
     await user.keyboard('{Enter}');
 
     await waitFor(() =>
         expect(
             screen.getByRole('meter', {
-                name: 'brown rice calorie contribution',
+                name: 'wild rice calorie contribution',
             }),
         ).toHaveAttribute('aria-valuetext', '110 kcal'),
     );
     expect(
         screen.queryByRole('button', {
-            name: 'Nutrition unavailable for brown rice',
+            name: 'Nutrition unavailable for wild rice',
         }),
     ).not.toBeInTheDocument();
 
@@ -785,7 +790,7 @@ it('updates a newly added ingredient when its nutrition lookup succeeds', async 
     await waitFor(() => expect(save).toHaveBeenCalledOnce());
     expect(save.mock.calls[0][0].ingredients[1]).toEqual(
         expect.objectContaining({
-            name: 'brown rice',
+            name: 'wild rice',
             weight: 100,
             caloriesPer100g: 110,
         }),
@@ -982,7 +987,7 @@ it('dismisses an empty new row and finishes an unchanged ingredient edit with on
     );
 
     expect(save).not.toHaveBeenCalled();
-    expect(screen.getByText('100 g')).toBeInTheDocument();
+    expect(screen.getByText(amountText('100 g'))).toBeInTheDocument();
     expect(
         screen.queryByRole('combobox', { name: 'Ingredient 2' }),
     ).not.toBeInTheDocument();

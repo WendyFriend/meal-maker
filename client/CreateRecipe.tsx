@@ -23,11 +23,9 @@ import {
     commonSearchIngredients,
     findCommonQuickAddIngredient,
 } from './meal-generator/components/commonQuickAddIngredients';
-import {
-    matchesSearch,
-    normalizeIngredientName,
-    rankByCloseness,
-} from './utils/Ingredient';
+import { EVERYDAY_FOODS } from './utils/everydayFoods';
+import { findFoods, foodKey, rankByCloseness } from './utils/foodSearch';
+import { normalizeIngredientName } from './utils/Ingredient';
 import SavedMark from './components/SavedMark';
 import { totalFiber, totalNutrition } from './utils/nutrition';
 import NutritionOverview from './meal-generator/components/NutritionOverview';
@@ -36,7 +34,12 @@ import MealMicronutrients from './meal-generator/components/MealMicronutrients';
 import RecipeServings from './components/RecipeServings';
 import type { Recipe } from '../shared/types/recipe';
 import { recipeAsFood } from './utils/recipeFood';
-import { recipeServings, servingPortion } from './utils/servings';
+import { parseTypedAmount, typedGrams, type TypedAmount } from './utils/pieces';
+import {
+    formatServings,
+    recipeServings,
+    servingPortion,
+} from './utils/servings';
 import MealInstructions from './meal-generator/components/MealInstructions';
 import IngredientThumbnail from './meal-generator/components/IngredientThumbnail';
 import NutritionDialog from './meal-generator/components/NutritionDialog';
@@ -181,12 +184,13 @@ const commonSuggestions = [
 type RecipeSearchOption = {
     key: string;
     name: string;
-    label: string;
     source?: IngredientInfo;
     /** In My Foods: shows the ★. */
     saved?: boolean;
     /** One of My Recipes, added as one food (one serving). */
     recipe?: boolean;
+    /** A common food known only by name. */
+    everyday?: boolean;
 };
 
 export function RecipeIngredientNameInput({
@@ -211,11 +215,16 @@ export function RecipeIngredientNameInput({
     lookingUp?: boolean;
     lookupFailed?: boolean;
     onChange: (value: string) => void;
-    /** `submitted` is true for Enter or a picked suggestion, not blur. */
+    /**
+     * `submitted` is true for Enter or a picked suggestion, not blur.
+     * `amount` is what was typed with the name ("2 walnuts", "10g walnuts");
+     * `value` is then the name alone.
+     */
     onCommit: (
         value: string,
         source?: IngredientInfo,
         submitted?: boolean,
+        amount?: TypedAmount,
     ) => void;
     onOpenSheet: () => void;
     enterKeyHint?: 'done' | 'next';
@@ -228,85 +237,92 @@ export function RecipeIngredientNameInput({
     const listboxId = useId();
     const [open, setOpen] = useState(false);
     const [highlightedIndex, setHighlightedIndex] = useState(-1);
-    const query = normalizeIngredientName(value);
+    // "2 walnuts" searches for walnuts; the amount goes with the pick.
+    const typed = useMemo(() => parseTypedAmount(value), [value]);
+    const query = normalizeIngredientName(typed.name);
     const { foods, loading, error } = useNutritionLabFoodSearch(
-        value,
+        typed.name,
         open && !committed,
     );
     // Saved and common ingredients carry their own nutrition.
     const knownLocally =
         savedIngredients.some(
             (item) => normalizeIngredientName(item.name) === query,
-        ) || Boolean(findCommonQuickAddIngredient(value.trim()));
-    usePrefetchIngredientNutrition(value, open && !committed && !knownLocally);
-    const seen = new Set<string>();
-    const suggestions = [...savedIngredients, ...commonSuggestions]
-        .filter((item) => {
-            const key = normalizeIngredientName(item.name);
-            if (!matchesSearch(item.name, value) || seen.has(key)) return false;
-            seen.add(key);
-            return true;
-        })
-        .slice(0, 6);
-    const recipeSuggestions = (recipes ?? []).flatMap((recipe) => {
-        const key = normalizeIngredientName(recipe.recipeName);
-        if (!matchesSearch(recipe.recipeName, value) || seen.has(key))
-            return [];
-        const source = recipeAsFood(recipe);
-        if (!source) return [];
-        seen.add(key);
-        return [{ recipe, source }];
-    });
-    const remoteSuggestions = foods
-        // Nutrition Lab already matched and ranked these for what was
-        // typed (word order, plurals, typos), so only drop duplicates.
-        .filter((food) => {
-            const key = normalizeIngredientName(food.name);
-            if (seen.has(key)) return false;
-            seen.add(key);
-            return true;
-        })
-        .slice(0, 6);
+        ) || Boolean(findCommonQuickAddIngredient(typed.name));
+    usePrefetchIngredientNutrition(
+        typed.name,
+        open && !committed && !knownLocally,
+    );
+    // My Foods, curated foods, My Recipes and everyday foods, found at once
+    // and with typos forgiven.
+    const known = useMemo<RecipeSearchOption[]>(
+        () => [
+            ...savedIngredients.map((item) => ({
+                key: `saved:${item.ingredientId}`,
+                name: item.name,
+                saved: true,
+                source: item,
+            })),
+            ...commonSuggestions.map((item) => ({
+                key: `common:${item.name}`,
+                name: item.name,
+                source: item,
+            })),
+            ...(recipes ?? []).flatMap((recipe) => {
+                const source = recipeAsFood(recipe);
+                if (!source) return [];
+                const name = recipe.recipeName;
+                const key = `recipe:${recipe.id ?? name}`;
+                return [{ key, name, recipe: true, source }];
+            }),
+            // Only names: their nutrition is looked up once picked.
+            ...EVERYDAY_FOODS.map((name) => ({
+                key: `everyday:${name}`,
+                name,
+                everyday: true,
+            })),
+        ],
+        [savedIngredients, recipes],
+    );
+    const local = useMemo(
+        () => findFoods(known, query, ({ name }) => name, 8),
+        [known, query],
+    );
+    const own = new Set(
+        local
+            .filter(({ everyday }) => !everyday)
+            .map(({ name }) => foodKey(name)),
+    );
+    // Nutrition Lab already matched these for what was typed (word order,
+    // plurals, typos), so only drop what is listed already.
+    const remote = foods
+        .filter(({ name }) => !own.has(foodKey(name)))
+        .slice(0, 6)
+        .map((food) => ({
+            key: `food:${food.fdcId}`,
+            name: food.name,
+            source: ingredientDraftFromFoodSearch(food),
+        }));
+    const remoteNames = new Set(remote.map(({ name }) => foodKey(name)));
+    const matches: RecipeSearchOption[] = rankByCloseness<RecipeSearchOption>(
+        [
+            // The database's record of a food comes with its numbers.
+            ...local.filter(
+                ({ everyday, name }) =>
+                    !everyday || !remoteNames.has(foodKey(name)),
+            ),
+            ...remote,
+        ],
+        query,
+        ({ name }) => name,
+        ({ key }) => !key.startsWith('food:'),
+    );
     const manualOption: RecipeSearchOption[] =
-        query && !seen.has(query)
-            ? [
-                  {
-                      key: 'manual',
-                      name: value.trim(),
-                      label: `+ ${value.trim()}`,
-                  },
-              ]
+        query &&
+        !matches.some(({ name }) => normalizeIngredientName(name) === query)
+            ? [{ key: 'manual', name: typed.name }]
             : [];
-    const options: RecipeSearchOption[] = [
-        ...manualOption,
-        // Local and Nutrition Lab results together, closest first.
-        ...rankByCloseness<RecipeSearchOption>(
-            [
-                ...suggestions.map((item) => ({
-                    key: `local:${normalizeIngredientName(item.name)}`,
-                    name: item.name,
-                    label: item.name,
-                    saved: 'ingredientId' in item,
-                    source: item as IngredientInfo,
-                })),
-                ...recipeSuggestions.map(({ recipe, source }) => ({
-                    key: `recipe:${recipe.id ?? recipe.recipeName}`,
-                    name: recipe.recipeName,
-                    label: recipe.recipeName,
-                    recipe: true,
-                    source,
-                })),
-                ...remoteSuggestions.map((food) => ({
-                    key: `food:${food.fdcId}`,
-                    name: food.name,
-                    label: food.name,
-                    source: ingredientDraftFromFoodSearch(food),
-                })),
-            ],
-            value,
-            ({ name }) => name,
-        ),
-    ];
+    const options = [...manualOption, ...matches];
     const visible = open && query.length > 0 && options.length > 0;
     const activeIndex =
         highlightedIndex >= 0 && highlightedIndex < options.length
@@ -317,8 +333,14 @@ export function RecipeIngredientNameInput({
                     (option) => normalizeIngredientName(option.name) === query,
                 );
 
+    const amountTag = typed.amount
+        ? 'grams' in typed.amount
+            ? `${Number(typed.amount.grams.toFixed(1))} g`
+            : `${formatServings(typed.amount.pieces)} pc`
+        : undefined;
+
     function choose(name: string, source?: IngredientInfo) {
-        onCommit(name, source, true);
+        onCommit(name, source, true, typed.amount);
         setOpen(false);
         setHighlightedIndex(-1);
     }
@@ -383,7 +405,8 @@ export function RecipeIngredientNameInput({
                 }}
                 onBlur={() => {
                     setOpen(false);
-                    if (value.trim()) onCommit(value);
+                    if (typed.name)
+                        onCommit(typed.name, undefined, false, typed.amount);
                 }}
                 onKeyDown={(event) => {
                     if (event.key === 'Escape') {
@@ -403,7 +426,7 @@ export function RecipeIngredientNameInput({
                             visible && activeIndex >= 0
                                 ? options[activeIndex]
                                 : undefined;
-                        choose(option?.name ?? value.trim(), option?.source);
+                        choose(option?.name ?? typed.name, option?.source);
                     }
                 }}
             />
@@ -423,7 +446,7 @@ export function RecipeIngredientNameInput({
                             aria-label={
                                 option.key === 'manual'
                                     ? `Enter ${option.name} manually`
-                                    : `${option.label}${option.saved ? ', saved' : ''}${option.recipe ? ', recipe' : ''}`
+                                    : `${option.name}${option.saved ? ', saved' : ''}${option.recipe ? ', recipe' : ''}`
                             }
                             aria-selected={activeIndex === optionIndex}
                             className={`ingredient-suggestion create-recipe-suggestion${
@@ -434,7 +457,11 @@ export function RecipeIngredientNameInput({
                             onPointerDown={(event) => event.preventDefault()}
                             onClick={() => choose(option.name, option.source)}
                         >
-                            <span>{option.label}</span>
+                            <span>
+                                {option.key === 'manual'
+                                    ? `+ ${option.name}`
+                                    : option.name}
+                            </span>
                             {option.saved && <SavedMark trailing />}
                             {option.recipe && (
                                 <span
@@ -442,6 +469,15 @@ export function RecipeIngredientNameInput({
                                     aria-hidden="true"
                                 >
                                     Recipe
+                                </span>
+                            )}
+                            {amountTag && optionIndex === activeIndex && (
+                                // What Enter (or this pick) adds.
+                                <span
+                                    className="create-recipe-suggestion-tag"
+                                    aria-hidden="true"
+                                >
+                                    {amountTag}
                                 </span>
                             )}
                             {option.key === 'manual' && (
@@ -619,7 +655,12 @@ export default function CreateRecipe({
         }));
     }
 
-    function commitName(id: number, value: string, selected?: IngredientInfo) {
+    function commitName(
+        id: number,
+        value: string,
+        selected?: IngredientInfo,
+        amount?: TypedAmount,
+    ) {
         const name = value.trim();
         if (!name) return;
         const known =
@@ -640,8 +681,11 @@ export default function CreateRecipe({
                       resolvedName: cached.resolvedName ?? cached.name,
                   }
                 : undefined);
+        // "2 walnuts" sets the weight to two walnuts' grams.
+        const grams = typedGrams(amount, { name: match?.name ?? name });
         updateRow(id, (row) => ({
             ...row,
+            ...(grams && { weight: String(grams.grams) }),
             name: match?.name ?? name,
             source: match,
             nutrition: match ? nutritionFrom(match) : row.nutrition,
@@ -905,11 +949,17 @@ export default function CreateRecipe({
                                                 onChange={(value) =>
                                                     selectName(row.id, value)
                                                 }
-                                                onCommit={(value, source) =>
+                                                onCommit={(
+                                                    value,
+                                                    source,
+                                                    _submitted,
+                                                    amount,
+                                                ) =>
                                                     commitName(
                                                         row.id,
                                                         value,
                                                         source,
+                                                        amount,
                                                     )
                                                 }
                                                 onOpenSheet={() =>

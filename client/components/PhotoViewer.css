@@ -12,18 +12,11 @@
     padding: 0;
     border: 0;
     background: #000;
-    /* Black past its edges too: iOS Safari shows what is under the
-       keyboard's space (or a slid page) for a moment as the keyboard opens,
-       which would flash the light page behind. */
+    color-scheme: dark;
+    /* Black past its edges too, should the page slide under it. */
     box-shadow: 0 0 0 100vmax #000;
     outline: none;
-    animation: photo-viewer-in 200ms ease-out;
-}
-
-/* And the page's own background, for anything beyond the page itself. */
-html:has(.photo-viewer[open]),
-html:has(.photo-viewer[open]) body {
-    background: #000;
+    animation: motion-fade-in var(--motion-fade) ease-out;
 }
 
 .photo-viewer::backdrop {
@@ -97,41 +90,16 @@ html:has(.photo-viewer[open]) body {
     backdrop-filter: blur(12px);
 }
 
-/* Writing a caption: ✕ "Edit Caption" ✓ where the count and close sit. */
-.photo-viewer-edit-header {
-    position: absolute;
-    top: max(10px, env(safe-area-inset-top));
-    right: max(10px, env(safe-area-inset-right));
-    left: max(10px, env(safe-area-inset-left));
-    z-index: 1;
-    display: grid;
-    grid-template-columns: 44px 1fr 44px;
-    align-items: center;
-    animation: photo-viewer-edit-header-in 150ms ease-out;
-}
-
-.photo-viewer-edit-header p {
-    margin: 0;
-    color: #fff;
-    font-size: 15px;
-    font-weight: 600;
-    text-align: center;
-}
-
-.photo-viewer-edit-header .action-icon-button-cancel {
-    color: #fff;
-}
-
-@keyframes photo-viewer-edit-header-in {
-    from {
-        opacity: 0;
-    }
-}
-
 .photo-viewer-close {
     position: absolute;
     top: max(12px, env(safe-area-inset-top));
     right: max(12px, env(safe-area-inset-right));
+}
+
+/* They come back as the caption editor leaves. */
+.photo-viewer-count,
+.photo-viewer-close {
+    animation: motion-fade-in var(--motion-fade) ease-out;
 }
 
 .photo-viewer-close svg,
@@ -186,7 +154,8 @@ html:has(.photo-viewer[open]) body {
     }
 }
 
-/* The bottom bar: every photo as a thumbnail strip, then the actions. */
+/* The bottom bar: the caption, every photo as a thumbnail, then the actions.
+   Taps between its controls do nothing, rather than close the viewer. */
 .photo-viewer-bottom {
     position: absolute;
     right: 0;
@@ -196,88 +165,6 @@ html:has(.photo-viewer[open]) body {
     gap: 12px;
     padding: 24px 0 max(16px, env(safe-area-inset-bottom));
     background: linear-gradient(transparent, rgb(0 0 0 / 60%) 40%);
-    pointer-events: none;
-}
-
-.photo-viewer-bottom > * {
-    pointer-events: auto;
-}
-
-.photo-viewer-strip {
-    display: flex;
-    gap: 6px;
-    justify-content: safe center;
-    overflow-x: auto;
-    padding: 2px max(16px, env(safe-area-inset-left));
-    scrollbar-width: none;
-}
-
-.photo-viewer-strip::-webkit-scrollbar {
-    display: none;
-}
-
-.photo-viewer-thumb {
-    flex: 0 0 auto;
-    width: 48px;
-    height: 48px;
-    padding: 0;
-    overflow: hidden;
-    border: 0;
-    border-radius: 8px;
-    background: rgb(255 255 255 / 12%);
-    opacity: 0.55;
-    cursor: pointer;
-    transition:
-        opacity 150ms ease,
-        box-shadow 150ms ease;
-}
-
-.photo-viewer-thumb {
-    -webkit-touch-callout: none;
-    user-select: none;
-}
-
-/* While a thumbnail is dragged the others slide aside to make room. */
-.photo-viewer-strip[data-dragging] .photo-viewer-thumb {
-    transition:
-        transform 180ms ease,
-        opacity 150ms ease,
-        box-shadow 150ms ease;
-}
-
-.photo-viewer-strip[data-dragging] {
-    touch-action: none;
-}
-
-.photo-viewer-strip .photo-viewer-thumb[data-lifted] {
-    position: relative;
-    z-index: 1;
-    opacity: 1;
-    box-shadow: 0 6px 16px rgb(0 0 0 / 50%);
-    scale: 1.15;
-    transition:
-        scale 150ms ease,
-        box-shadow 150ms ease;
-    cursor: grabbing;
-}
-
-.photo-viewer-thumb img {
-    -webkit-user-drag: none;
-    pointer-events: none;
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-
-.photo-viewer-thumb[aria-current] {
-    opacity: 1;
-    box-shadow: 0 0 0 2px #fff;
-}
-
-.photo-viewer-thumb:focus-visible {
-    outline: 2px solid #fff;
-    outline-offset: 2px;
 }
 
 .photo-viewer-toolbar {
@@ -336,26 +223,22 @@ html:has(.photo-viewer[open]) body {
     outline-offset: 2px;
 }
 
-@keyframes photo-viewer-in {
-    from {
-        opacity: 0;
-    }
-}
-
 /* A photo's caption, over its bottom like a post's. Optional: without one
-   it is a quiet "Add a caption…". */
+   it is a quiet "Add a caption…". Its tap area reaches the screen's sides, most of the bar's top padding and
+   the gap below (padding undone by the margin, so the text stays put): a
+   near miss would close the viewer. */
 .photo-viewer-caption {
-    padding: 0 max(16px, env(safe-area-inset-right)) 0
-        max(16px, env(safe-area-inset-left));
+    margin: -22px 0 -11px;
 }
 
 .photo-viewer-caption-text {
     box-sizing: border-box;
     display: block;
     width: 100%;
-    max-height: 30svh;
+    max-height: calc(30svh + 33px);
     margin: 0;
-    padding: 0;
+    padding: 22px max(16px, env(safe-area-inset-right)) 11px
+        max(16px, env(safe-area-inset-left));
     overflow-y: auto;
     border: 0;
     background: none;
@@ -379,88 +262,23 @@ button.photo-viewer-caption-text {
 
 .photo-viewer-caption-text:focus-visible {
     outline: 2px solid #fff;
-    outline-offset: 4px;
+    outline-offset: -4px;
 }
 
-/* Writing a caption in place: the same spot and type as the caption, on
-   a hairline underline; what is below hides but keeps its space, so the
-   field never moves (it rises only to clear the on-screen keyboard). */
-.photo-viewer-caption-field {
-    white-space: pre-wrap;
-    resize: none;
-    border-radius: 0;
-    box-shadow: 0 1px 0 rgb(255 255 255 / 55%);
-    outline: none;
-    cursor: text;
+.photo-viewer[data-captioning] {
+    box-shadow: 0 0 0 100vmax var(--surface-tint);
 }
 
-.photo-viewer-caption-field:focus-visible {
-    outline: none;
-}
-
-.photo-viewer-caption-field::placeholder {
-    color: rgb(255 255 255 / 60%);
-}
-
-.photo-viewer-bottom {
-    transition: transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-/* Writing a caption: the strip and toolbar fade out (keeping their space,
-   so nothing reflows) and the caption fades in where it is typed. */
-.photo-viewer-bottom > :not(.photo-viewer-caption) {
-    transition: opacity 180ms ease;
-}
-
-.photo-viewer-bottom[data-editing] > :not(.photo-viewer-caption) {
-    opacity: 0;
-    pointer-events: none;
-}
-
-.photo-viewer-caption-field {
-    animation: photo-viewer-caption-in 180ms ease-out;
-}
-
-@keyframes photo-viewer-caption-in {
-    from {
-        opacity: 0;
-    }
-}
-
-/* The shade behind the caption runs on down to the keyboard when the bar
-   is lifted above it. */
-.photo-viewer-bottom::after {
-    content: '';
-    position: absolute;
-    top: 100%;
-    right: 0;
-    left: 0;
-    height: 100vh;
-    background: rgb(0 0 0 / 60%);
-    opacity: 0;
-    transition: opacity 180ms ease;
-    pointer-events: none;
-}
-
-.photo-viewer-bottom[data-editing]::after {
-    opacity: 1;
+/* The shown photo is the one in the editor meanwhile (see
+   PhotoCaptionEditor's glide). */
+.photo-viewer[data-captioning] .photo-viewer-slide[aria-hidden='false'] img {
+    visibility: hidden;
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .photo-viewer {
-        animation: none;
-    }
-
-    .photo-viewer-thumb {
-        transition: none;
-    }
-
-    .photo-viewer-bottom {
-        transition: none;
-    }
-
-    .photo-viewer-edit-header,
-    .photo-viewer-caption-field {
+    .photo-viewer,
+    .photo-viewer-count,
+    .photo-viewer-close {
         animation: none;
     }
 }

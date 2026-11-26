@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useCloseTransition } from '../hooks/useCloseTransition';
 import { useModalDialog } from '../hooks/useModalDialog';
 import './IngredientCamera.css';
 
@@ -19,6 +20,7 @@ export default function IngredientCamera({
     note?: string;
 }) {
     const dialogRef = useModalDialog();
+    const close = useCloseTransition(dialogRef, 'slide');
     const videoRef = useRef<HTMLVideoElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
     const streamRef = useRef<MediaStream | null>(null);
@@ -104,11 +106,15 @@ export default function IngredientCamera({
             aria-label={title}
             onCancel={(event) => {
                 event.preventDefault();
-                onClose();
+                close(onClose);
             }}
         >
             <header className="ingredient-camera-header">
-                <button type="button" onClick={onClose} aria-label={backLabel}>
+                <button
+                    type="button"
+                    onClick={() => close(onClose)}
+                    aria-label={backLabel}
+                >
                     ‹
                 </button>
                 <h2>{title}</h2>
@@ -157,7 +163,9 @@ export default function IngredientCamera({
                         <button
                             type="button"
                             className="ingredient-camera-continue"
-                            onClick={() => preview && onContinue(preview)}
+                            onClick={() =>
+                                preview && close(() => onContinue(preview))
+                            }
                         >
                             {continueLabel}
                         </button>

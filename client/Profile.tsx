@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useAuth } from './auth/useAuth';
 import LoadingSpinner from './components/LoadingSpinner';
-import Popover from './components/Popover';
+import ConfirmPopover from './components/ConfirmPopover';
 import {
     mealPreferencesEnabled,
     setMealPreferencesEnabled,
@@ -133,7 +133,7 @@ export default function Profile({
                 >
                     Log Out
                 </button>
-                <Popover
+                <ConfirmPopover
                     trigger={
                         deleting ? (
                             <LoadingSpinner size="small" tone="inherit" />
@@ -144,28 +144,12 @@ export default function Profile({
                     triggerClassName="profile-delete-link"
                     triggerDisabled={deleting}
                     label="Delete your account?"
-                    panelClassName="collection-delete-confirm profile-delete-confirm"
+                    panelClassName="profile-delete-confirm"
                     width={280}
-                >
-                    {(close) => (
-                        <>
-                            <p>
-                                Your recipes, ingredients and diary will be
-                                permanently deleted.
-                            </p>
-                            <button
-                                type="button"
-                                className="collection-delete-confirm-button"
-                                onClick={() => {
-                                    close();
-                                    void removeAccount();
-                                }}
-                            >
-                                Delete Account
-                            </button>
-                        </>
-                    )}
-                </Popover>
+                    message="Your recipes, ingredients and diary will be permanently deleted."
+                    action="Delete Account"
+                    onConfirm={() => void removeAccount()}
+                />
                 <p className="profile-version">Version {APP_VERSION}</p>
             </div>
         </section>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useCloseTransition } from '../hooks/useCloseTransition';
 import { useModalDialog } from '../hooks/useModalDialog';
 import Login from './Login';
 import mealMakerLogo from '../assets/icons/meal-maker-logo.svg';
@@ -45,6 +46,7 @@ export default function AccountRequiredDialog({
     onClose: () => void;
 }) {
     const dialogRef = useModalDialog();
+    const close = useCloseTransition(dialogRef);
     // Anything a guest tried to keep starts at Create account; returning
     // users are one tap away ("Already have an account? Sign in").
     const initialMode = action === 'sign-in' ? 'sign-in' : 'sign-up';
@@ -66,10 +68,10 @@ export default function AccountRequiredDialog({
             aria-labelledby="account-required-title"
             onCancel={(event) => {
                 event.preventDefault();
-                onClose();
+                close(onClose);
             }}
             onClick={(event) => {
-                if (event.target === event.currentTarget) onClose();
+                if (event.target === event.currentTarget) close(onClose);
             }}
         >
             <div className="account-required-content">
@@ -77,7 +79,7 @@ export default function AccountRequiredDialog({
                     type="button"
                     className="account-required-close"
                     aria-label="Close"
-                    onClick={onClose}
+                    onClick={() => close(onClose)}
                 >
                     ×
                 </button>

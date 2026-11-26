@@ -6,6 +6,7 @@ import {
     micronutrientLookupKey,
     needsMicronutrients,
 } from '../services/micronutrientService';
+import { isNoMatch } from '../services/nutritionLookupError';
 
 export function useMicronutrientLookup(
     ingredients: IngredientInfo[],
@@ -39,6 +40,7 @@ export function useMicronutrientLookup(
         key: string;
         data: Record<string, IngredientInfo>;
         failed: string[];
+        unmatched: string[];
     } | null>(null);
 
     useEffect(() => {
@@ -48,19 +50,22 @@ export function useMicronutrientLookup(
         );
         if (!missing.length) return;
         let active = true;
-        Promise.allSettled(missing.map(getIngredientNutrition)).then(
-            (responses) => {
-                if (!active) return;
-                const data: Record<string, IngredientInfo> = {};
-                const failed: string[] = [];
-                responses.forEach((response, index) => {
-                    if (response.status === 'fulfilled')
-                        data[missing[index]] = response.value;
-                    else failed.push(missing[index]);
-                });
-                setResult({ key: requestKey, data, failed });
-            },
-        );
+        Promise.allSettled(
+            missing.map((name) => getIngredientNutrition(name)),
+        ).then((responses) => {
+            if (!active) return;
+            const data: Record<string, IngredientInfo> = {};
+            const failed: string[] = [];
+            const unmatched: string[] = [];
+            responses.forEach((response, index) => {
+                if (response.status === 'fulfilled')
+                    data[missing[index]] = response.value;
+                else if (isNoMatch(response.reason))
+                    unmatched.push(missing[index]);
+                else failed.push(missing[index]);
+            });
+            setResult({ key: requestKey, data, failed, unmatched });
+        });
         return () => {
             active = false;
         };
@@ -70,7 +75,10 @@ export function useMicronutrientLookup(
     return {
         data: { ...cachedData, ...current?.data },
         loading: missingNames.length > 0 && !current,
+        /** Could not be loaded now; `retry` may. */
         failed: current?.failed ?? [],
+        /** The database has no such food. */
+        unmatched: current?.unmatched ?? [],
         retry: () => setAttempt((value) => value + 1),
     };
 }

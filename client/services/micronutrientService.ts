@@ -3,6 +3,11 @@ import {
     type MicronutrientValues,
 } from '../../shared/micronutrients';
 import type { IngredientInfo } from '../../shared/types/types';
+import {
+    isNoMatch,
+    NutritionLookupError,
+    recordMatch,
+} from './nutritionLookupError';
 
 export const micronutrientLookupKey = (name: string) =>
     name.trim().toLowerCase();
@@ -82,6 +87,14 @@ function storeNutrition(key: string, ingredient: IngredientInfo) {
     resolvedLookups.set(key, entry);
     if (resolvedLookups.size > CACHE_LIMIT)
         resolvedLookups.delete(resolvedLookups.keys().next().value!);
+    // Without any micronutrients their request failed (e.g. rate limited):
+    // keep the macros for now, but look again after a reload.
+    if (
+        !MICRONUTRIENTS.some(({ key }) =>
+            hasMicronutrientValue(ingredient[key]),
+        )
+    )
+        return;
     try {
         const stored = readStoredLookups();
         stored[key] = entry;
@@ -102,7 +115,37 @@ function storeNutrition(key: string, ingredient: IngredientInfo) {
     }
 }
 
-export function getIngredientNutrition(name: string): Promise<IngredientInfo> {
+// Nutrition Lab limits requests per minute, so a busy answer often clears soon.
+export const BUSY_RETRY_DELAYS_MS = [3_000, 10_000];
+
+/**
+ * A food's nutrition by name. While Nutrition Lab is busy it waits and tries
+ * again (`retry: false` for lookups nobody is waiting for).
+ */
+export async function getIngredientNutrition(
+    name: string,
+    { retry = true }: { retry?: boolean } = {},
+): Promise<IngredientInfo> {
+    for (let attempt = 0; ; attempt += 1) {
+        try {
+            const nutrition = await requestIngredientNutrition(name);
+            recordMatch(name, true);
+            return nutrition;
+        } catch (error) {
+            if (isNoMatch(error)) recordMatch(name, false);
+            const delay = BUSY_RETRY_DELAYS_MS[attempt];
+            if (
+                !retry ||
+                delay === undefined ||
+                !(error instanceof NutritionLookupError && error.busy)
+            )
+                throw error;
+            await new Promise((resolve) => window.setTimeout(resolve, delay));
+        }
+    }
+}
+
+function requestIngredientNutrition(name: string): Promise<IngredientInfo> {
     const key = micronutrientLookupKey(name);
     const resolved = cachedNutrition(key);
     if (resolved) return Promise.resolve(resolved);
@@ -117,8 +160,7 @@ export function getIngredientNutrition(name: string): Promise<IngredientInfo> {
         signal: AbortSignal.timeout(15_000),
     })
         .then(async (response) => {
-            if (!response.ok)
-                throw new Error('Ingredient micronutrients are unavailable');
+            if (!response.ok) throw new NutritionLookupError(response.status);
             const data: unknown = await response.json();
             if (!data || typeof data !== 'object')
                 throw new Error('Invalid micronutrient response');

@@ -1,4 +1,5 @@
 import {
+    useCallback,
     useContext,
     useEffect,
     useLayoutEffect,
@@ -21,6 +22,11 @@ import { useSaveOnLeave } from '../hooks/useSaveOnLeave';
 import { useSheetRenameKeys } from '../hooks/useSheetRenameKeys';
 import { useSavedRecipes } from '../hooks/useSavedRecipes';
 import { amountOf, amountStep, weightFromAmount } from '../utils/servings';
+import {
+    pieceWeightOf,
+    withTypedAmount,
+    type TypedAmount,
+} from '../utils/pieces';
 import {
     dismissKeyboard,
     revealAboveKeyboard,
@@ -217,6 +223,12 @@ export default function JournalMealIngredients({
     // True while there are edits that have not been saved or discarded.
     const editingRef = useRef(isNew);
     const contentRef = useRef<HTMLDivElement>(null);
+    // Stable, so the empty name field takes focus once, as it appears: an
+    // inline ref runs on every render and took focus back from the meal's
+    // name field the moment it opened.
+    const focusComposer = useCallback((node: HTMLInputElement | null) => {
+        if (node && !node.value) node.focus({ preventScroll: true });
+    }, []);
     const discardUndo = useUndoToast();
     const ingredientCollection = useContext(IngredientCollectionContext);
     const entryIngredients =
@@ -617,6 +629,7 @@ export default function JournalMealIngredients({
         name: string,
         selected?: IngredientInfo,
         submitted = false,
+        amount?: TypedAmount,
     ) {
         const trimmed = name.trim();
         if (!addingRef.current || cancelAddIntent.current) return;
@@ -625,9 +638,11 @@ export default function JournalMealIngredients({
             return;
         }
         addingRef.current = false;
-        const added = selected
-            ? newIngredient(selected)
-            : ingredientFromName(trimmed);
+        // "2 walnuts" or "10g walnuts": the amount comes with the name.
+        const added = withTypedAmount(
+            selected ? newIngredient(selected) : ingredientFromName(trimmed),
+            amount,
+        );
         if (submitted) {
             // Render the row now so focus moves within this key press, which
             // mobile browsers need to keep the keyboard open.
@@ -782,7 +797,33 @@ export default function JournalMealIngredients({
         );
     }
 
-    /** One stepper tap: 5 g, or half a serving. */
+    /**
+     * A countable food's unit, tapped: grams become pieces ("2 pc") and back.
+     * The weight is unchanged, only how it is shown and stepped.
+     */
+    function toggleUnit(index: number) {
+        updateDraft((current) =>
+            current.map((ingredient, itemIndex) => {
+                if (itemIndex !== index) return ingredient;
+                if (ingredient.pieceWeight !== undefined) {
+                    const grams = { ...ingredient };
+                    delete grams.pieceWeight;
+                    return grams;
+                }
+                const pieceWeight = pieceWeightOf(ingredient.name);
+                return pieceWeight
+                    ? { ...ingredient, pieceWeight }
+                    : ingredient;
+            }),
+        );
+        setWeightDrafts((drafts) => {
+            const next = { ...drafts };
+            delete next[index];
+            return next;
+        });
+    }
+
+    /** One stepper tap: 5 g, half a serving or a piece. */
     function stepAmount(index: number, direction: 1 | -1) {
         const ingredient = draftRef.current[index];
         if (!ingredient) return;
@@ -1043,6 +1084,16 @@ export default function JournalMealIngredients({
                                                 stepAmount(index, -1),
                                             onIncrease: () =>
                                                 stepAmount(index, 1),
+                                            onToggleUnit:
+                                                ingredient.servingWeight ===
+                                                    undefined &&
+                                                (ingredient.pieceWeight !==
+                                                    undefined ||
+                                                    pieceWeightOf(
+                                                        ingredient.name,
+                                                    ))
+                                                    ? () => toggleUnit(index)
+                                                    : undefined,
                                         }}
                                     />
                                 </SwipeableIngredientRow>
@@ -1081,10 +1132,7 @@ export default function JournalMealIngredients({
                                 <RecipeIngredientNameInput
                                     value={ingredientName}
                                     index={ingredients.length}
-                                    focusInput={(node) => {
-                                        if (node && !ingredientName)
-                                            node.focus({ preventScroll: true });
-                                    }}
+                                    focusInput={focusComposer}
                                     savedIngredients={savedIngredients}
                                     recipes={recipes}
                                     onChange={setIngredientName}

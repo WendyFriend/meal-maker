@@ -220,17 +220,17 @@ describe('ingredient search catalogue', () => {
         render(<Form saved={[]} />);
 
         const input = screen.getByRole('combobox');
-        await user.type(input, 'tofu');
+        await user.type(input, 'tof');
 
         const options = within(screen.getByRole('listbox')).getAllByRole(
             'option',
         );
-        expect(options[0]).toHaveTextContent('+ tofu');
-        expect(options[1]).toHaveTextContent('Firm tofu');
+        expect(options[0]).toHaveTextContent('+ tof');
+        expect(options[1]).toHaveTextContent('Tofu');
 
         await user.keyboard('{Enter}');
         expect(
-            screen.getByRole('button', { name: 'Remove tofu' }),
+            screen.getByRole('button', { name: 'Remove tof' }),
         ).toBeInTheDocument();
     });
 
@@ -266,7 +266,8 @@ describe('ingredient search catalogue', () => {
         expect(
             within(screen.getByRole('listbox'))
                 .getAllByRole('option')
-                .map((option) => option.textContent),
+                .map((option) => option.textContent)
+                .slice(0, 2),
         ).toEqual(['Tomato', 'Tomato relish']);
     });
 

@@ -131,6 +131,12 @@ export type MealIngredient = IngredientNutrition & {
      * serving. Its amount is shown and entered in servings; `weight` stays
      * the grams eaten, so nutrition is unchanged.
      */
-    servingWeight?: number; /** The saved food's or recipe's photo, as its picture. */
+    servingWeight?: number;
+    /**
+     * Grams in one piece, for a food entered as a count ("2 walnuts"): its
+     * amount is shown and entered in pieces; `weight` stays grams.
+     */
+    pieceWeight?: number;
+    /** The saved food's or recipe's photo, as its picture. */
     photoUrl?: string;
 };

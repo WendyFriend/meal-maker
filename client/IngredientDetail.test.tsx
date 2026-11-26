@@ -11,6 +11,7 @@ vi.mock('./hooks/useMicronutrientLookup', () => ({
         data: { tofu: { ironPer100g: 2 } },
         loading: false,
         failed: [],
+        unmatched: [],
         retry: vi.fn(),
     }),
 }));

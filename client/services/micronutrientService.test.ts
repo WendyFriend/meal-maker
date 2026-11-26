@@ -1,12 +1,15 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { MICRONUTRIENTS } from '../../shared/micronutrients';
 import {
+    BUSY_RETRY_DELAYS_MS,
     getCachedIngredientNutrition,
     getIngredientNutrition,
     needsMicronutrients,
 } from './micronutrientService';
+import { hasNoMatch } from './nutritionLookupError';
 
 afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
     window.localStorage.clear();
@@ -133,4 +136,62 @@ it('still asks for a lookup when only some missing values are marked unavailable
     expect(
         needsMicronutrients({ unavailableMicronutrients: ['seleniumPer100g'] }),
     ).toBe(true);
+});
+
+const reply = (status: number, body: unknown = {}) =>
+    new Response(JSON.stringify(body), { status });
+
+it('waits and tries again while Nutrition Lab is busy', async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce(reply(429))
+        .mockResolvedValueOnce(reply(503))
+        .mockResolvedValue(reply(200, { name: 'Oats', ironPer100g: 4 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const lookup = getIngredientNutrition('busy-oats');
+    await vi.advanceTimersByTimeAsync(BUSY_RETRY_DELAYS_MS[0] - 1);
+    expect(fetchMock).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(1 + BUSY_RETRY_DELAYS_MS[1]);
+    await expect(lookup).resolves.toMatchObject({ ironPer100g: 4 });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+});
+
+it('gives up when Nutrition Lab stays busy, without calling it a missing food', async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi.fn(async () => reply(429));
+    vi.stubGlobal('fetch', fetchMock);
+    const lookup = expect(
+        getIngredientNutrition('always-busy'),
+    ).rejects.toMatchObject({ status: 429 });
+    await vi.runAllTimersAsync();
+    await lookup;
+    expect(fetchMock).toHaveBeenCalledTimes(1 + BUSY_RETRY_DELAYS_MS.length);
+    expect(hasNoMatch('always-busy')).toBe(false);
+});
+
+it('never retries a missing food, or a lookup nobody waits for', async () => {
+    const fetchMock = vi.fn(async () => reply(404));
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(getIngredientNutrition('No-such-food')).rejects.toThrow();
+    expect(hasNoMatch('no-such-food')).toBe(true);
+    fetchMock.mockImplementation(async () => reply(429));
+    await expect(
+        getIngredientNutrition('prefetched', { retry: false }),
+    ).rejects.toThrow();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+});
+
+it('does not keep a food whose micronutrients are missing after a reload', async () => {
+    vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => reply(200, { name: 'Oats', caloriesPer100g: 380 })),
+    );
+    await getIngredientNutrition('macros-only');
+    expect(getCachedIngredientNutrition('macros-only')).toBeDefined();
+    vi.resetModules();
+    const reloaded = await import('./micronutrientService');
+    expect(reloaded.getCachedIngredientNutrition('macros-only')).toBe(
+        undefined,
+    );
 });

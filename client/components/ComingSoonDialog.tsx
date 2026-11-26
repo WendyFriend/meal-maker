@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { createPortal } from 'react-dom';
+import { useCloseTransition } from '../hooks/useCloseTransition';
 import { useModalDialog } from '../hooks/useModalDialog';
 import './ComingSoonDialog.css';
 
@@ -11,6 +12,7 @@ export default function ComingSoonDialog({
     onClose: () => void;
 }) {
     const dialogRef = useModalDialog();
+    const close = useCloseTransition(dialogRef);
     const titleId = useId();
 
     return createPortal(
@@ -21,14 +23,14 @@ export default function ComingSoonDialog({
             tabIndex={-1}
             onCancel={(event) => {
                 event.preventDefault();
-                onClose();
+                close(onClose);
             }}
             onClick={(event) => {
-                if (event.target === event.currentTarget) onClose();
+                if (event.target === event.currentTarget) close(onClose);
             }}
         >
             <h2 id={titleId}>{message}</h2>
-            <button type="button" onClick={onClose}>
+            <button type="button" onClick={() => close(onClose)}>
                 Got it
             </button>
         </dialog>,

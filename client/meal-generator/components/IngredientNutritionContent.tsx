@@ -137,6 +137,15 @@ export default function IngredientNutritionContent({
         resolvedIngredient.resolvedName ?? lookup?.name ?? ingredient.name;
     const source = resolvedIngredient.nutritionSource;
     const needsNutritionLookup = needsMacroNutrition(ingredient);
+    // Without any numbers, why leads; otherwise it is by the vitamins.
+    const lookupProblem =
+        needsNutritionLookup && !lookup && !editor
+            ? lookupState.unmatched.length > 0
+                ? 'no-match'
+                : lookupState.failed.length > 0
+                  ? 'failed'
+                  : undefined
+            : undefined;
     const onNutritionResolvedRef = useRef(onNutritionResolved);
     const notifiedLookupRef = useRef<IngredientInfo | undefined>(undefined);
     useEffect(() => {
@@ -399,6 +408,27 @@ export default function IngredientNutritionContent({
                     className="ingredient-nutrition-body"
                     data-covered={nutritionCover ? true : undefined}
                 >
+                    {lookupProblem && !nutritionCover && (
+                        <p
+                            className="ingredient-nutrition-problem"
+                            role="status"
+                        >
+                            {lookupProblem === 'no-match' ? (
+                                'No matching food found.'
+                            ) : (
+                                <>
+                                    Nutrition unavailable right now.{' '}
+                                    <button
+                                        type="button"
+                                        className="nutrition-retry-button"
+                                        onClick={lookupState.retry}
+                                    >
+                                        Try again
+                                    </button>
+                                </>
+                            )}
+                        </p>
+                    )}
                     {nutritionCover && (
                         <div className="ingredient-nutrition-cover">
                             {nutritionCover}
@@ -681,6 +711,7 @@ export default function IngredientNutritionContent({
                             micronutrientEditor={editor?.micronutrients}
                             servingWeight={servingWeight}
                             footer={detailsFooter}
+                            statusShown={lookupProblem !== undefined}
                         />
                     </div>
                 </div>

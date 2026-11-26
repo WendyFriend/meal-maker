@@ -16,11 +16,9 @@ import SavedMark from '../../components/SavedMark';
 import { revealAboveKeyboard } from '../../utils/revealAboveKeyboard';
 import './IngredientInput.css';
 import './MealFormField.css';
-import {
-    normalizeIngredientName,
-    matchesSearch,
-    rankByCloseness,
-} from '../../utils/Ingredient';
+import { EVERYDAY_FOODS } from '../../utils/everydayFoods';
+import { findFoods, foodKey, rankByCloseness } from '../../utils/foodSearch';
+import { normalizeIngredientName } from '../../utils/Ingredient';
 import type {
     IngredientInfo,
     UserIngredient,
@@ -105,43 +103,36 @@ function IngredientInput({
         return selectedNames.has(normalizeIngredientName(name));
     }
 
-    const seenSuggestions = new Set<string>();
-    const matchingIngredients =
-        normalizedInput.length === 0
-            ? []
-            : [
-                  ...savedIngredients.map((ingredient) => ({
-                      key: `saved:${ingredient.ingredientId}`,
-                      name: ingredient.name,
-                  })),
-                  ...commonSearchIngredients.map((ingredient) => ({
-                      key: `common:${normalizeIngredientName(ingredient.name)}`,
-                      name: ingredient.name,
-                  })),
-              ].filter(({ name }) => {
-                  const normalizedName = normalizeIngredientName(name);
-                  if (
-                      !matchesSearch(name, input) ||
-                      seenSuggestions.has(normalizedName)
-                  )
-                      return false;
-                  seenSuggestions.add(normalizedName);
-                  return true;
-              });
-    // Saved, curated and Nutrition Lab results together, closest first, so
-    // "Pumpkin, raw" comes before a curated "Pumpkin seeds".
-    const suggestions: IngredientSuggestion[] = rankByCloseness(
+    // My Foods, curated and everyday foods, found at once and with typos
+    // forgiven; then Nutrition Lab's, all closest first. Everything is added
+    // by name here, and gets its nutrition then.
+    const localMatches: IngredientSuggestion[] = findFoods(
         [
-            ...matchingIngredients.slice(0, 6),
+            ...savedIngredients.map(({ ingredientId, name }) => ({
+                key: `saved:${ingredientId}`,
+                name,
+            })),
+            ...commonSearchIngredients.map(({ name }) => ({
+                key: `common:${normalizeIngredientName(name)}`,
+                name,
+            })),
+            ...EVERYDAY_FOODS.map((name) => ({
+                key: `everyday:${name}`,
+                name,
+            })),
+        ],
+        normalizedInput,
+        ({ name }) => name,
+        8,
+    );
+    const localNames = new Set(localMatches.map(({ name }) => foodKey(name)));
+    const suggestions = rankByCloseness<IngredientSuggestion>(
+        [
+            ...localMatches,
             ...nutritionLabFoods
-                // Nutrition Lab already matched and ranked these for what was
-                // typed (word order, plurals, typos), so only drop duplicates.
-                .filter((food) => {
-                    const key = normalizeIngredientName(food.name);
-                    if (seenSuggestions.has(key)) return false;
-                    seenSuggestions.add(key);
-                    return true;
-                })
+                // Nutrition Lab already matched these for what was typed
+                // (word order, plurals, typos), so only drop duplicates.
+                .filter(({ name }) => !localNames.has(foodKey(name)))
                 .slice(0, 6)
                 .map((food) => ({
                     key: `nutrition-lab:${food.fdcId}`,
@@ -149,8 +140,9 @@ function IngredientInput({
                     nutrition: ingredientDraftFromFoodSearch(food),
                 })),
         ],
-        input,
+        normalizedInput,
         ({ name }) => name,
+        ({ nutrition }) => !nutrition,
     );
 
     const exactMatch = suggestions.find(

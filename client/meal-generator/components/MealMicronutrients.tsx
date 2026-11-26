@@ -135,9 +135,18 @@ export default function MealMicronutrients({
     perServing?: boolean;
     onNutritionFound?: (enrichments: RecipeNutritionEnrichment[]) => void;
 }) {
-    const { data, loading, failed, retry } = useMicronutrientLookup(
+    const { data, loading, failed, unmatched, retry } = useMicronutrientLookup(
         ingredients.filter(({ weight }) => weight > 0),
     );
+    const unmatchedNames = [
+        ...new Set(
+            ingredients
+                .map(({ name }) => name)
+                .filter((name) =>
+                    unmatched.includes(micronutrientLookupKey(name)),
+                ),
+        ),
+    ];
     const lastReported = useRef('');
     useEffect(() => {
         if (!onNutritionFound) return;
@@ -276,6 +285,11 @@ export default function MealMicronutrients({
                     <button type="button" onClick={retry}>
                         Try again
                     </button>
+                </p>
+            )}
+            {unmatchedNames.length > 0 && (
+                <p className="ingredient-details-note" role="status">
+                    No matching food found for {unmatchedNames.join(', ')}.
                 </p>
             )}
             <MicronutrientList

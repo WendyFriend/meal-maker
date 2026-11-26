@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { withTypedAmount, type TypedAmount } from './utils/pieces';
 import type { Recipe } from '../shared/types/recipe';
 import type {
     GenerateMealResponse,
@@ -434,7 +435,11 @@ export default function RecipeDetail({
         }));
     }
 
-    function commitIngredient(name: string, selected?: IngredientInfo) {
+    function commitIngredient(
+        name: string,
+        selected?: IngredientInfo,
+        amount?: TypedAmount,
+    ) {
         const trimmed = name.trim();
         if (!addingRef.current || cancelAddIntent.current || !trimmed) return;
         const source = selected ??
@@ -443,7 +448,11 @@ export default function RecipeDetail({
                 mealRef.current.ingredients,
                 savedIngredientsByName,
             ) ?? { name: trimmed };
-        const addedIngredient = toMealIngredient(source);
+        // "2 walnuts" or "10g walnuts": the amount comes with the name.
+        const addedIngredient = withTypedAmount(
+            toMealIngredient(source),
+            amount,
+        );
         const editVersion = ingredientEditVersion.current;
         const addedIndex = mealRef.current.ingredients.length;
         updateMeal((current) => ({
@@ -784,10 +793,16 @@ export default function RecipeDetail({
                                                     savedIngredients
                                                 }
                                                 onChange={setIngredientName}
-                                                onCommit={(name, source) => {
+                                                onCommit={(
+                                                    name,
+                                                    source,
+                                                    _submitted,
+                                                    amount,
+                                                ) => {
                                                     commitIngredient(
                                                         name,
                                                         source,
+                                                        amount,
                                                     );
                                                 }}
                                                 onOpenSheet={() => {}}

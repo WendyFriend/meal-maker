@@ -118,7 +118,7 @@ it('shows the photos full screen to make another the cover or remove one', async
     ).toEqual(photos.photoUrls);
     expect(viewer).toHaveTextContent('1 of 2');
     // Every photo at the bottom, the shown one marked.
-    const thumbs = viewer.querySelectorAll('.photo-viewer-thumb');
+    const thumbs = viewer.querySelectorAll('.photo-strip-thumb');
     expect([...thumbs].map((thumb) => thumb.ariaLabel)).toEqual([
         'Photo 1, cover',
         'Photo 2',
@@ -213,7 +213,7 @@ it('reorders the photos from the thumbnail strip, keeping the cover', async () =
     });
 });
 
-it('adds, edits and clears an optional caption in place', async () => {
+it('adds, edits and clears an optional caption in the caption editor', async () => {
     const user = userEvent.setup();
     const actions = { add: vi.fn(), change: vi.fn(async () => undefined) };
     const url = 'https://photos/a.jpg';
@@ -232,15 +232,11 @@ it('adds, edits and clears an optional caption in place', async () => {
     // Optional: just a quiet prompt until one is written.
     await user.click(button('Add a caption'));
     const field = () =>
-        document.querySelector<HTMLTextAreaElement>(
-            '.photo-viewer-caption-field',
-        );
-    // The field is where the caption shows; what's below hides meanwhile.
+        document.querySelector<HTMLTextAreaElement>('.photo-caption-field');
+    // As Instagram's: the photo small beside the field, over the viewer.
     expect(field()).toHaveFocus();
-    expect(field()!.closest('.photo-viewer-caption')).not.toBeNull();
-    expect(document.querySelector('.photo-viewer-bottom')).toHaveAttribute(
-        'data-editing',
-    );
+    const editor = field()!.closest('.photo-caption-editor')!;
+    expect(editor.querySelector('img')).toHaveAttribute('src', url);
     await user.type(field()!, 'Sunday brunch{Enter}');
     expect(actions.change).toHaveBeenLastCalledWith({
         photoUrl: url,
@@ -248,9 +244,7 @@ it('adds, edits and clears an optional caption in place', async () => {
         photoCaptions: { [url]: 'Sunday brunch' },
     });
     expect(field()).toBeNull();
-    expect(document.querySelector('.photo-viewer-bottom')).not.toHaveAttribute(
-        'data-editing',
-    );
+    expect(document.querySelector('.photo-caption-editor')).toBeNull();
     expect(document.querySelector('dialog.photo-viewer')).not.toBeNull();
 
     rerender(
@@ -268,9 +262,15 @@ it('adds, edits and clears an optional caption in place', async () => {
     expect(
         document.querySelector('.photo-viewer-caption-text'),
     ).toHaveTextContent('Sunday brunch');
-    // Esc cancels without closing the viewer.
+    // Esc leaves an unchanged caption, without closing the viewer.
+    await user.click(button('Edit caption: Sunday brunch'));
+    await user.keyboard('{Escape}');
+    expect(field()).toBeNull();
+    // A changed one is asked about first.
     await user.click(button('Edit caption: Sunday brunch'));
     await user.keyboard('{Backspace}{Escape}');
+    expect(field()).toHaveValue('Sunday brunc');
+    await user.click(screen.getByText('Discard Changes'));
     expect(actions.change).toHaveBeenCalledTimes(1);
     expect(field()).toBeNull();
     expect(document.querySelector('dialog.photo-viewer')).not.toBeNull();
@@ -285,7 +285,7 @@ it('adds, edits and clears an optional caption in place', async () => {
     });
 });
 
-it('starts a new line on Return on touch screens, and saves on a tap elsewhere', async () => {
+it('keeps the caption open on a tap elsewhere, with Return a new line on touch screens', async () => {
     const matchMedia = window.matchMedia;
     window.matchMedia = ((query: string) => ({
         matches: query === '(pointer: coarse)',
@@ -310,14 +310,21 @@ it('starts a new line on Return on touch screens, and saves on a tap elsewhere',
         );
         await user.click(button('Add a caption'));
         const field = document.querySelector<HTMLTextAreaElement>(
-            '.photo-viewer-caption-field',
+            '.photo-caption-field',
         )!;
         expect(field).toHaveAttribute('enterkeyhint', 'enter');
         await user.type(field, 'Sunday brunch{Enter}with the buns');
         expect(actions.change).not.toHaveBeenCalled();
         expect(field).toHaveValue('Sunday brunch\nwith the buns');
-        // A tap elsewhere (the photo) saves, without closing the viewer.
-        await user.click(document.querySelector('.photo-viewer-track')!);
+        // A tap elsewhere only puts the keyboard away; nothing is lost.
+        await user.click(document.querySelector('.photo-caption-photo')!);
+        expect(field).not.toHaveFocus();
+        expect(field).toBeInTheDocument();
+        expect(actions.change).not.toHaveBeenCalled();
+        // A tap on the space around the caption goes on typing.
+        await user.click(document.querySelector('.photo-caption-body')!);
+        expect(field).toHaveFocus();
+        await user.click(button('Save caption'));
         expect(actions.change).toHaveBeenLastCalledWith({
             photoUrl: url,
             photoUrls: [url],
@@ -347,19 +354,19 @@ it('saves with ✓ and cancels with ✕ in the top bar while writing a caption',
     );
     const viewer = document.querySelector('dialog.photo-viewer')!;
     const field = () =>
-        document.querySelector<HTMLTextAreaElement>(
-            '.photo-viewer-caption-field',
-        );
+        document.querySelector<HTMLTextAreaElement>('.photo-caption-field');
 
     await user.click(button('Add a caption'));
     // ✕ "Add Caption" ✓ replace the count and the close button.
-    expect(viewer.querySelector('.photo-viewer-edit-header')).toHaveTextContent(
+    expect(viewer.querySelector('.photo-caption-header')).toHaveTextContent(
         'Add Caption',
     );
     expect(button('Close')).toBeUndefined();
     expect(viewer).not.toHaveTextContent('1 of 2');
     await user.type(field()!, 'Brunch');
     await user.click(button('Cancel caption'));
+    expect(field()).not.toBeNull();
+    await user.click(screen.getByText('Discard Changes'));
     expect(actions.change).not.toHaveBeenCalled();
     expect(field()).toBeNull();
     expect(button('Close')).toBeDefined();

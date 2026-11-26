@@ -13,6 +13,7 @@ beforeEach(() => {
         data: {},
         loading: false,
         failed: [],
+        unmatched: [],
         retry: vi.fn(),
     });
 });
@@ -80,6 +81,7 @@ it('shows saved nutrient values while missing values are still loading', () => {
         data: {},
         loading: true,
         failed: [],
+        unmatched: [],
         retry: vi.fn(),
     });
     render(
@@ -106,6 +108,7 @@ it('reports newly found nutrients for a saved recipe without replacing its value
         },
         loading: false,
         failed: [],
+        unmatched: [],
         retry: vi.fn(),
     });
     const onNutritionFound = vi.fn();
@@ -137,6 +140,7 @@ it('keeps explicitly unavailable saved nutrients unavailable after another looku
         data: { rice: { name: 'Rice', ironPer100g: 5 } },
         loading: false,
         failed: [],
+        unmatched: [],
         retry: vi.fn(),
     });
     render(
@@ -205,6 +209,7 @@ it('includes lookup values in a partial total and treats measured zero as availa
         },
         loading: false,
         failed: [],
+        unmatched: [],
         retry: vi.fn(),
     });
     render(

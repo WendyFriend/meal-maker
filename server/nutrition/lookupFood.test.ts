@@ -227,6 +227,30 @@ describe('lookupFoodNutrition cache', () => {
         expect(resolves).toHaveLength(1);
     });
 
+    it('looks again for micronutrients that could not be fetched', async () => {
+        let busy = true;
+        vi.stubGlobal(
+            'fetch',
+            vi.fn<typeof fetch>(async (url) =>
+                String(url).endsWith('/foods/resolve')
+                    ? jsonResponse({ results: [{ term: 'rice', food: rice }] })
+                    : busy
+                      ? jsonResponse({ error: { code: 'RATE_LIMITED' } }, 429)
+                      : jsonResponse({
+                            fdcId: rice.fdcId,
+                            description: rice.description,
+                            nutrientsPer100g: [{ nbr: '303', amount: 0.8 }],
+                        }),
+            ),
+        );
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const first = await lookupFoodNutrition('rice');
+        expect(first.caloriesPer100g).toBe(365);
+        expect(first.ironPer100g).toBeUndefined();
+        busy = false;
+        expect((await lookupFoodNutrition('rice')).ironPer100g).toBe(0.8);
+    });
+
     it('never caches failures', async () => {
         const fetchMock = vi
             .fn()

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import CloseIcon from './CloseIcon';
 import LoadingSpinner from './LoadingSpinner';
-import Popover from './Popover';
+import ConfirmPopover from './ConfirmPopover';
 import './CollectionSelection.css';
 
 export function SelectionToggle({
@@ -146,7 +146,7 @@ export function SelectionActions({
                     )}
                 </button>
             ))}
-            <Popover
+            <ConfirmPopover
                 trigger={
                     <svg viewBox="0 0 24 24" aria-hidden="true">
                         <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7" />
@@ -157,23 +157,11 @@ export function SelectionActions({
                 triggerTitle="Delete"
                 triggerDisabled={busy || count === 0}
                 label={`${deleteLabel}?`}
-                panelClassName="collection-delete-confirm"
                 width={240}
-            >
-                {(close) => (
-                    <button
-                        type="button"
-                        className="collection-delete-confirm-button"
-                        aria-label={`Confirm ${deleteLabel.toLowerCase()}`}
-                        onClick={() => {
-                            close();
-                            onDelete();
-                        }}
-                    >
-                        {deleteLabel}
-                    </button>
-                )}
-            </Popover>
+                action={deleteLabel}
+                actionLabel={`Confirm ${deleteLabel.toLowerCase()}`}
+                onConfirm={onDelete}
+            />
             <SelectionToggle
                 selecting
                 disabled={busy}

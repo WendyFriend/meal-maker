@@ -28,7 +28,9 @@ export function usePrefetchIngredientNutrition(name: string, enabled: boolean) {
             return;
         const timer = window.setTimeout(() => {
             // A failed prefetch is retried when the name is committed.
-            void getIngredientNutrition(trimmed).catch(() => undefined);
+            void getIngredientNutrition(trimmed, { retry: false }).catch(
+                () => undefined,
+            );
         }, PREFETCH_DELAY_MS);
         return () => window.clearTimeout(timer);
     }, [name, enabled]);

@@ -54,5 +54,9 @@ export function fromSheet(
             name: rename ? corrected.name : original.name,
         }),
         weight: original.weight,
+        // Still counted the same way ("2 pc").
+        ...(original.pieceWeight !== undefined && {
+            pieceWeight: original.pieceWeight,
+        }),
     };
 }

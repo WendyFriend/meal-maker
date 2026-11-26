@@ -7,6 +7,7 @@ import {
 } from 'react';
 import type { PhotoSet } from '../../shared/types/types';
 import { photoList, preparePhoto } from '../services/photoService';
+import { isTouchScreen } from '../utils/touch';
 import { ActionSheetIcon, type ActionSheetSymbol } from './ActionSheet';
 import ActionToast from './ActionToast';
 import LoadingSpinner from './LoadingSpinner';
@@ -56,9 +57,7 @@ export default function PhotoPicker({
     const [viewing, setViewing] = useState(false);
     const [failed, setFailed] = useState<{ key: number; message: string }>();
     const [broken, setBroken] = useState<string>();
-    const [canTake] = useState(
-        () => window.matchMedia?.('(pointer: coarse)').matches ?? false,
-    );
+    const [canTake] = useState(isTouchScreen);
     useEffect(
         () => () => {
             if (preview) URL.revokeObjectURL(preview);
@@ -73,6 +72,7 @@ export default function PhotoPicker({
             ? shownSet.photoUrl
             : list[0];
     const shown = cover ?? preview;
+    const captions = shownSet.photoCaptions;
 
     /** A new key each time, so a repeated failure shows its toast again. */
     function fail(message: string) {
@@ -108,8 +108,6 @@ export default function PhotoPicker({
             setPreview(undefined);
         }
     }
-
-    const captions = shownSet.photoCaptions;
 
     /** A set to save, keeping the captions (if any) unless replaced. */
     function setOf(
@@ -186,18 +184,9 @@ export default function PhotoPicker({
         id: 'take' | 'choose';
         text: string;
         symbol: ActionSheetSymbol;
-    }[] = [
-        ...(canTake
-            ? [
-                  {
-                      id: 'take' as const,
-                      text: 'Take Photo',
-                      symbol: 'camera' as const,
-                  },
-              ]
-            : []),
-        { id: 'choose', text: 'Choose Photos', symbol: 'photo' },
-    ];
+    }[] = [{ id: 'choose', text: 'Choose Photos', symbol: 'photo' }];
+    if (canTake)
+        choices.unshift({ id: 'take', text: 'Take Photo', symbol: 'camera' });
     const image = shown && (
         <img
             className="meal-ingredient-thumbnail meal-ingredient-thumbnail-photo photo-picker-image"
@@ -252,10 +241,9 @@ export default function PhotoPicker({
                                 type="button"
                                 onClick={() => {
                                     close();
-                                    (id === 'take'
-                                        ? takeRef
-                                        : chooseRef
-                                    ).current?.click();
+                                    const input =
+                                        id === 'take' ? takeRef : chooseRef;
+                                    input.current?.click();
                                 }}
                             >
                                 <ActionSheetIcon symbol={symbol} />

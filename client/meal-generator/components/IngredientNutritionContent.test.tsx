@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { MICRONUTRIENTS } from '../../../shared/micronutrients';
 import IngredientNutritionContent from './IngredientNutritionContent';
@@ -168,4 +168,56 @@ it('shows a recipe food per serving beside per 100 g, without a food lookup', ()
     expect(screen.getByText('3 mg')).toBeInTheDocument();
     expect(container.querySelector('img')).toBeNull();
     expect(fetch).not.toHaveBeenCalled();
+});
+
+it('says when no food matches, with nothing to try again', async () => {
+    vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => new Response('{}', { status: 404 })),
+    );
+    render(
+        <IngredientNutritionContent
+            ingredient={{ name: 'Unmatched food' }}
+            variant="sheet"
+        />,
+    );
+    expect(await screen.findAllByText('No matching food found.')).toHaveLength(
+        1,
+    );
+    expect(
+        screen.queryByRole('button', { name: 'Try again' }),
+    ).not.toBeInTheDocument();
+});
+
+it('offers another try when nutrition could not be loaded', async () => {
+    const fetch = vi
+        .fn()
+        .mockResolvedValueOnce(new Response('{}', { status: 502 }))
+        .mockResolvedValue(
+            new Response(
+                JSON.stringify({
+                    name: 'Oats',
+                    caloriesPer100g: 380,
+                    proteinPer100g: 13,
+                    carbohydratePer100g: 67,
+                    fatPer100g: 7,
+                    ironPer100g: 4,
+                }),
+            ),
+        );
+    vi.stubGlobal('fetch', fetch);
+    render(
+        <IngredientNutritionContent
+            ingredient={{ name: 'Retry oats' }}
+            variant="sheet"
+        />,
+    );
+    expect(
+        await screen.findByText(/Nutrition unavailable right now/),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('380')).toBeInTheDocument();
+    expect(
+        screen.queryByText(/Nutrition unavailable right now/),
+    ).not.toBeInTheDocument();
 });

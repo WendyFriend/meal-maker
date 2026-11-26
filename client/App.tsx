@@ -42,6 +42,7 @@ import {
 } from './services/recipeService';
 import { photoList, uploadPhoto } from './services/photoService';
 import { resetKeyboardRoom } from './utils/revealAboveKeyboard';
+import { animate, MOTION } from './utils/motion';
 import MealMakerForm from './meal-generator/components/MealMakerForm';
 import { MealMakerIntro } from './meal-generator/components/MealMakerIntro';
 import './meal-generator/MealMaker.css';
@@ -378,6 +379,19 @@ function App() {
                           '.ingredients-add-button',
                       );
             trigger?.focus({ preventScroll: true });
+        }
+        // Sub-pages slide (page-transition-left / -right); any other page
+        // change, such as a tab, fades in. Opacity only: a transform here
+        // would break fixed and sticky children.
+        if (
+            previousPage.current !== currentPage &&
+            !scroller?.matches('.page-transition-left, .page-transition-right')
+        ) {
+            animate(
+                scroller?.querySelector('.page-content'),
+                [{ opacity: 0.35 }, { opacity: 1 }],
+                { duration: MOTION.fade, easing: 'ease-out' },
+            );
         }
         previousPage.current = currentPage;
     }, [currentPage, selectedSavedIngredientId]);

@@ -9,6 +9,13 @@
     color: var(--text-h-strong);
     text-align: center;
     box-shadow: var(--shadow-lg);
+    animation: motion-fade-in var(--motion-fade) ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .coming-soon-dialog {
+        animation: none;
+    }
 }
 
 .coming-soon-dialog::backdrop {
