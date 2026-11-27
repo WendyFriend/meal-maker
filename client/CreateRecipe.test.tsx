@@ -69,17 +69,13 @@ it('adds editable ingredient rows, previews nutrition, and saves from the two-ta
     expect(
         screen.queryByRole('group', { name: 'Meal nutrition summary' }),
     ).not.toBeInTheDocument();
-    expect(
-        screen.queryByRole('combobox', { name: 'Ingredient 1' }),
-    ).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Add ingredient' }));
+    // As on My Diary: the name field is ready (not focused, so the recipe's
+    // name comes first), and the ＋ waits until it is used.
     const row = screen.getByRole('combobox', { name: 'Ingredient 1' });
-    expect(row).toHaveFocus();
+    expect(row).not.toHaveFocus();
     expect(
-        screen.getByRole('spinbutton', {
-            name: 'Ingredient 1 weight in grams',
-        }),
-    ).toBeInTheDocument();
+        screen.queryByRole('button', { name: 'Add ingredient' }),
+    ).not.toBeInTheDocument();
 
     await user.type(
         screen.getByRole('textbox', { name: 'Recipe name' }),
@@ -92,11 +88,8 @@ it('adds editable ingredient rows, previews nutrition, and saves from the two-ta
         within(suggestions).getByRole('option', { name: 'Tofu, saved' }),
     );
     const ingredientName = screen.getByRole('button', {
-        name: 'View Tofu nutrition',
+        name: 'Open Tofu nutrition',
     });
-    expect(
-        screen.queryByRole('meter', { name: 'Tofu calorie contribution' }),
-    ).not.toBeInTheDocument();
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
     expect(screen.queryByText(/Nutrition per 100 g/)).not.toBeInTheDocument();
     await user.click(ingredientName);
@@ -110,7 +103,7 @@ it('adds editable ingredient rows, previews nutrition, and saves from the two-ta
         ).not.toBeInTheDocument(),
     );
     const weight = screen.getByRole('spinbutton', {
-        name: 'Ingredient 1 weight in grams',
+        name: 'Tofu weight in grams',
     });
     await user.clear(weight);
     await user.type(weight, '150');
@@ -122,11 +115,12 @@ it('adds editable ingredient rows, previews nutrition, and saves from the two-ta
 
     await user.click(screen.getByRole('tab', { name: 'Steps' }));
     await user.type(
-        screen.getByRole('textbox', { name: 'Instructions' }),
-        'Cook the tofu.',
+        screen.getByRole('textbox', { name: 'New step' }),
+        'Cook the tofu.{Enter}Serve.',
     );
     fireEvent.submit(document.getElementById('create-recipe-form')!);
 
+    await waitFor(() => expect(save).toHaveBeenCalled());
     expect(save).toHaveBeenCalledWith({
         recipeName: 'Tofu bowl',
         ingredients: [
@@ -140,7 +134,7 @@ it('adds editable ingredient rows, previews nutrition, and saves from the two-ta
                 fiberPer100g: 1,
             }),
         ],
-        instructions: ['Cook the tofu.'],
+        instructions: ['Cook the tofu.', 'Serve.'],
         servings: 1,
     });
 });
@@ -168,13 +162,13 @@ it('saves a recipe without instructions', async () => {
         screen.getByRole('textbox', { name: 'Recipe name' }),
         'Tofu bowl',
     );
-    await user.click(screen.getByRole('button', { name: 'Add ingredient' }));
     await user.type(
         screen.getByRole('combobox', { name: 'Ingredient 1' }),
         'Tofu{Enter}',
     );
     fireEvent.submit(document.getElementById('create-recipe-form')!);
 
+    await waitFor(() => expect(save).toHaveBeenCalled());
     expect(save).toHaveBeenCalledWith(
         expect.objectContaining({
             recipeName: 'Tofu bowl',
@@ -223,9 +217,6 @@ it.each(['create', 'edit'])(
             />,
         );
 
-        await user.click(
-            screen.getByRole('button', { name: 'Add ingredient' }),
-        );
         await user.type(
             screen.getByRole('combobox', { name: 'Ingredient 1' }),
             'purple yam',
@@ -244,7 +235,7 @@ it.each(['create', 'edit'])(
         await user.click(option);
         expect(
             screen.getByRole('button', {
-                name: 'View Purple yam, cooked nutrition',
+                name: 'Open Purple yam, cooked nutrition',
             }),
         ).toBeInTheDocument();
         expect(
@@ -279,7 +270,6 @@ it('shows Nutrition Lab matches in any word order, with the typed name first', a
     );
     const user = userEvent.setup();
     render(<CreateRecipe savedIngredients={[]} onSave={vi.fn()} />);
-    await user.click(screen.getByRole('button', { name: 'Add ingredient' }));
     await user.type(
         screen.getByRole('combobox', { name: 'Ingredient 1' }),
         'forzen green peas',
@@ -302,7 +292,6 @@ it('lets a recipe use an ingredient that is absent from Nutrition Lab', async ()
     );
     const user = userEvent.setup();
     render(<CreateRecipe savedIngredients={[]} onSave={vi.fn()} />);
-    await user.click(screen.getByRole('button', { name: 'Add ingredient' }));
     await user.type(
         screen.getByRole('combobox', { name: 'Ingredient 1' }),
         'Moonbean',
@@ -314,7 +303,7 @@ it('lets a recipe use an ingredient that is absent from Nutrition Lab', async ()
         screen.getByRole('option', { name: 'Enter Moonbean manually' }),
     );
     await user.click(
-        screen.getByRole('button', { name: /View Moonbean nutrition/ }),
+        screen.getByRole('button', { name: /Open Moonbean nutrition/ }),
     );
     expect(
         screen.getByRole('button', { name: 'Doesn’t look right?' }),
@@ -352,13 +341,12 @@ it('lets a recipe use an ingredient that is absent from Nutrition Lab', async ()
 it('supports keyboard selection from ingredient suggestions', async () => {
     const user = userEvent.setup();
     render(<CreateRecipe savedIngredients={[]} onSave={vi.fn()} />);
-    await user.click(screen.getByRole('button', { name: 'Add ingredient' }));
     const input = screen.getByRole('combobox', { name: 'Ingredient 1' });
     await user.type(input, 'spin');
     expect(screen.getByRole('listbox')).toBeInTheDocument();
     await user.keyboard('{ArrowDown}{Enter}');
     expect(
-        screen.getByRole('button', { name: 'View Spinach nutrition' }),
+        screen.getByRole('button', { name: 'Open Spinach nutrition' }),
     ).toBeInTheDocument();
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
 });
@@ -367,11 +355,10 @@ it('commits an ingredient with Return without submitting the recipe', async () =
     const user = userEvent.setup();
     const save = vi.fn();
     render(<CreateRecipe savedIngredients={[]} onSave={save} />);
-    await user.click(screen.getByRole('button', { name: 'Add ingredient' }));
     const input = screen.getByRole('combobox', { name: 'Ingredient 1' });
     await user.type(input, 'Spinach{Enter}');
     expect(
-        screen.getByRole('button', { name: 'View Spinach nutrition' }),
+        screen.getByRole('button', { name: 'Open Spinach nutrition' }),
     ).toBeInTheDocument();
     expect(save).not.toHaveBeenCalled();
 });
@@ -390,7 +377,6 @@ it('uses cached nutrition on Enter without waiting for another lookup', async ()
     const lookup = vi.spyOn(micronutrientService, 'getIngredientNutrition');
     const user = userEvent.setup();
     render(<CreateRecipe savedIngredients={[]} onSave={vi.fn()} />);
-    await user.click(screen.getByRole('button', { name: 'Add ingredient' }));
     await user.type(
         screen.getByRole('combobox', { name: 'Ingredient 1' }),
         'cached rice{Enter}',
@@ -433,8 +419,9 @@ it.each(['create', 'edit'])(
             />,
         );
         if (mode === 'create') {
-            await user.click(
-                screen.getByRole('button', { name: 'Add ingredient' }),
+            await user.type(
+                screen.getByRole('combobox', { name: 'Ingredient 1' }),
+                'Spinach{Enter}',
             );
         }
 
@@ -467,7 +454,7 @@ it.each(['create', 'edit'])(
         await user.click(remove);
         await waitFor(() =>
             expect(
-                container.querySelector('.create-recipe-row'),
+                container.querySelector('.journal-ingredient-edit-row'),
             ).not.toBeInTheDocument(),
         );
     },
@@ -490,13 +477,12 @@ it('updates the recipe nutrition preview from the ingredient sheet', async () =>
             onSave={vi.fn()}
         />,
     );
-    await user.click(screen.getByRole('button', { name: 'Add ingredient' }));
     await user.type(
         screen.getByRole('combobox', { name: 'Ingredient 1' }),
         'Tofu{Enter}',
     );
     await user.click(
-        screen.getByRole('button', { name: 'View Tofu nutrition' }),
+        screen.getByRole('button', { name: 'Open Tofu nutrition' }),
     );
     await user.click(
         screen.getByRole('button', { name: 'Doesn’t look right?' }),
@@ -540,14 +526,13 @@ it('renames an ingredient from its sheet title', async () => {
             onSave={vi.fn()}
         />,
     );
-    await user.click(screen.getByRole('button', { name: 'Add ingredient' }));
     await user.type(
         screen.getByRole('combobox', { name: 'Ingredient 1' }),
         'To',
     );
     await user.click(screen.getByRole('option', { name: 'Tofu, saved' }));
     await user.click(
-        screen.getByRole('button', { name: 'View Tofu nutrition' }),
+        screen.getByRole('button', { name: 'Open Tofu nutrition' }),
     );
     const sheet = screen.getByRole('dialog', { name: 'Ingredient nutrition' });
     await user.click(
@@ -565,6 +550,98 @@ it('renames an ingredient from its sheet title', async () => {
         }),
     ).toBeInTheDocument();
     expect(
-        screen.getByRole('button', { name: 'View Silken tofu nutrition' }),
+        screen.getByRole('button', { name: 'Open Silken tofu nutrition' }),
     ).toBeInTheDocument();
+});
+
+it('enters ingredients as on My Diary: name, weight, next name', async () => {
+    vi.spyOn(
+        micronutrientService,
+        'getCachedIngredientNutrition',
+    ).mockReturnValue({
+        name: 'Walnuts',
+        caloriesPer100g: 654,
+        proteinPer100g: 15,
+        carbohydratePer100g: 14,
+        fatPer100g: 65,
+    });
+    const user = userEvent.setup();
+    render(<CreateRecipe savedIngredients={[]} onSave={vi.fn()} />);
+    await user.type(
+        screen.getByRole('combobox', { name: 'Ingredient 1' }),
+        '2 walnuts{Enter}',
+    );
+    // Counted in pieces, the amount focused so typing replaces it.
+    const pieces = screen.getByRole('spinbutton', {
+        name: 'Walnuts pieces',
+    });
+    expect(pieces).toHaveFocus();
+    expect(pieces).toHaveValue(2);
+    await user.keyboard('{Enter}');
+    expect(
+        screen.getByRole('combobox', { name: 'Ingredient 2' }),
+    ).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(
+        screen.queryByRole('combobox', { name: 'Ingredient 2' }),
+    ).not.toBeInTheDocument();
+    // The unit switches to grams, keeping the weight.
+    await user.click(screen.getByRole('button', { name: /switch to grams/ }));
+    expect(
+        screen.getByRole('spinbutton', { name: 'Walnuts weight in grams' }),
+    ).toBeInTheDocument();
+    // Tapping the name corrects it in place.
+    await user.click(screen.getByRole('button', { name: 'Rename Walnuts' }));
+    expect(screen.getByRole('combobox', { name: 'Ingredient 1' })).toHaveValue(
+        'Walnuts',
+    );
+});
+
+it('adds seasonings one per line and saves them', async () => {
+    const user = userEvent.setup();
+    const save = vi.fn().mockResolvedValue(undefined);
+    render(
+        <CreateRecipe
+            savedIngredients={[
+                {
+                    ingredientId: 'tofu-1',
+                    name: 'Tofu',
+                    caloriesPer100g: 130,
+                    proteinPer100g: 15,
+                    carbohydratePer100g: 5,
+                    fatPer100g: 4,
+                },
+            ]}
+            onSave={save}
+        />,
+    );
+    await user.type(
+        screen.getByRole('textbox', { name: 'Recipe name' }),
+        'Tofu bowl',
+    );
+    await user.type(
+        screen.getByRole('combobox', { name: 'Ingredient 1' }),
+        'Tofu{Enter}',
+    );
+    const section = screen.getByRole('region', { name: 'Seasonings' });
+    const add = within(section).getByRole('textbox', { name: 'Add seasoning' });
+    // Enter adds it and stays for the next; a comma splits names.
+    await user.type(add, 'cumin{Enter}smoked paprika, thyme,');
+    expect(add).toHaveFocus();
+    // A common one, a tap away.
+    await user.click(within(section).getByRole('button', { name: 'Add Salt' }));
+    await user.click(
+        within(section).getByRole('button', { name: 'Remove Thyme' }),
+    );
+    // Still typed when saving: added too.
+    await user.type(add, 'black pepper');
+    fireEvent.submit(document.getElementById('create-recipe-form')!);
+
+    await waitFor(() => expect(save).toHaveBeenCalled());
+    expect(save.mock.calls[0][0].seasonings).toEqual([
+        { name: 'Cumin' },
+        { name: 'Smoked paprika' },
+        { name: 'Salt' },
+        { name: 'Black pepper' },
+    ]);
 });

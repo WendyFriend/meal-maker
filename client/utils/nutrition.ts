@@ -28,6 +28,37 @@ export function totalNutrition(ingredients: MealIngredient[]) {
     );
 }
 
+type MacroGrams = { carbohydrate: number; protein: number; fat: number };
+
+/** Each macro's share of the calories (4, 4 and 9 kcal per gram), 0 to 1. */
+export function macroShares({ carbohydrate, protein, fat }: MacroGrams) {
+    const kcal = {
+        carbohydrate: carbohydrate * 4,
+        protein: protein * 4,
+        fat: fat * 9,
+    };
+    const total = kcal.carbohydrate + kcal.protein + kcal.fat;
+    return {
+        carbohydrate: total > 0 ? kcal.carbohydrate / total : 0,
+        protein: total > 0 ? kcal.protein / total : 0,
+        fat: total > 0 ? kcal.fat / total : 0,
+    };
+}
+
+/** The same shares in percent, as the overview's macro bar takes them. */
+export function macroPercentagesOf(totals: MacroGrams) {
+    const shares = macroShares(totals);
+    return {
+        carbohydrate: shares.carbohydrate * 100,
+        protein: shares.protein * 100,
+        fat: shares.fat * 100,
+    };
+}
+
+export function macroPercentages(ingredients: MealIngredient[]) {
+    return macroPercentagesOf(totalNutrition(ingredients));
+}
+
 export function totalFiber(ingredients: MealIngredient[]) {
     const included = ingredients.filter(({ weight }) => weight > 0);
     const known = included.filter(

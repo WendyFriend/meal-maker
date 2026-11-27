@@ -1,5 +1,5 @@
+import { flushSync } from 'react-dom';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { withTypedAmount, type TypedAmount } from './utils/pieces';
 import type { Recipe } from '../shared/types/recipe';
 import type {
     GenerateMealResponse,
@@ -7,22 +7,12 @@ import type {
     MealIngredient,
     UserIngredient,
 } from '../shared/types/types';
-import CloseIcon from './components/CloseIcon';
 import { CancelButton, ConfirmButton } from './components/ConfirmCancelButtons';
 import { IngredientSectionActions } from './components/IngredientSection';
 import { useIngredientSectionSave } from './hooks/useIngredientSectionSave';
 import { useUndoToast } from './hooks/useUndoToast';
 import { useSaveOnLeave } from './hooks/useSaveOnLeave';
-import { RecipeIngredientNameInput } from './CreateRecipe';
 import MealResult from './meal-generator/components/MealResult';
-import IngredientThumbnail from './meal-generator/components/IngredientThumbnail';
-import IngredientCalorieContribution from './meal-generator/components/IngredientCalorieContribution';
-import { findCommonQuickAddIngredient } from './meal-generator/components/commonQuickAddIngredients';
-import { normalizeIngredientName } from './utils/Ingredient';
-import {
-    getCachedIngredientNutrition,
-    getIngredientNutrition,
-} from './services/micronutrientService';
 import { fillRecipeNutrition } from './services/recipeService';
 import {
     fillMissingRecipeNutrition,
@@ -35,21 +25,18 @@ import RecipeServings from './components/RecipeServings';
 import PhotoPicker, { type PhotoActions } from './components/PhotoPicker';
 import { useCalorieBars } from './settings';
 import defaultMealPhoto from './assets/default-meal-photo.jpg';
+import IngredientListEditor, {
+    type IngredientListEditorHandle,
+} from './components/IngredientListEditor';
+import RecipeSeasonings, {
+    type RecipeSeasoningsHandle,
+} from './components/RecipeSeasonings';
 import './RecipeDetail.css';
-import AddRowButton from './components/AddRowButton';
+import { toMeal } from './utils/recipeMeal';
+import { savedSteps, stepsOf } from './utils/recipeSteps';
 
-type EditSection = 'name' | 'ingredients' | 'steps';
+type EditSection = 'name' | 'ingredients' | 'seasonings' | 'steps';
 const EMPTY_SAVED_INGREDIENTS: UserIngredient[] = [];
-
-function toMeal(recipe: Recipe): GenerateMealResponse {
-    return {
-        mealName: recipe.recipeName,
-        ingredients: recipe.ingredients.map((ingredient) => ({
-            ...ingredient,
-        })),
-        instructions: [...recipe.instructions],
-    };
-}
 
 function sameIngredients(
     first: GenerateMealResponse['ingredients'],
@@ -86,20 +73,6 @@ function completeIngredient(
     );
 }
 
-function toMealIngredient(source: IngredientInfo): MealIngredient {
-    return completeIngredient(source)
-        ? { ...source, weight: 100 }
-        : {
-              ...source,
-              weight: 100,
-              caloriesPer100g: source.caloriesPer100g ?? 0,
-              proteinPer100g: source.proteinPer100g ?? 0,
-              carbohydratePer100g: source.carbohydratePer100g ?? 0,
-              fatPer100g: source.fatPer100g ?? 0,
-              nutritionUnavailable: true,
-          };
-}
-
 function withResolvedNutrition(
     ingredient: MealIngredient,
     nutrition: IngredientInfo,
@@ -115,50 +88,18 @@ function withResolvedNutrition(
     return resolved;
 }
 
-function matchingMealIngredient(
-    name: string,
-    ingredients: MealIngredient[],
-): MealIngredient | undefined {
-    const normalized = normalizeIngredientName(name);
-    if (!normalized) return undefined;
-    return ingredients.find(
-        (ingredient) =>
-            !ingredient.nutritionUnavailable &&
-            [ingredient.name, ingredient.resolvedName].some(
-                (candidate) =>
-                    candidate &&
-                    normalizeIngredientName(candidate) === normalized,
-            ),
-    );
-}
-
-function findIngredientSource(
-    name: string,
-    ingredients: MealIngredient[],
-    savedIngredientsByName: ReadonlyMap<string, UserIngredient>,
-): IngredientInfo | undefined {
-    const known =
-        matchingMealIngredient(name, ingredients) ??
-        savedIngredientsByName.get(normalizeIngredientName(name)) ??
-        findCommonQuickAddIngredient(name);
-    if (known) return known;
-    const cached = getCachedIngredientNutrition(name);
-    return cached
-        ? {
-              ...cached,
-              name,
-              resolvedName: cached.resolvedName ?? cached.name,
-          }
-        : undefined;
-}
-
 function recipeInput(meal: GenerateMealResponse) {
+    const steps = savedSteps(stepsOf(meal.instructions, meal.stepPhotos));
     return {
         recipeName: meal.mealName.trim(),
         ingredients: meal.ingredients,
-        instructions: meal.instructions
-            .map((step) => step.trim())
-            .filter(Boolean),
+        instructions: steps.instructions,
+        // Only what the recipe has had, so removing the last one clears it.
+        ...((steps.stepPhotos ?? meal.stepPhotos) && {
+            stepPhotos: steps.stepPhotos ?? [],
+        }),
+        ...(meal.notes !== undefined && { notes: meal.notes.trim() }),
+        ...(meal.seasonings && { seasonings: meal.seasonings }),
     };
 }
 
@@ -170,20 +111,32 @@ function sectionIsUnchanged(
     if (section === 'name') return input.recipeName === original.mealName;
     if (section === 'ingredients')
         return sameIngredients(input.ingredients, original.ingredients);
+    if (section === 'seasonings')
+        return (
+            JSON.stringify(input.seasonings ?? []) ===
+            JSON.stringify(original.seasonings ?? [])
+        );
+    const before = recipeInput(original);
     return (
         JSON.stringify(input.instructions) ===
-        JSON.stringify(original.instructions)
+            JSON.stringify(before.instructions) &&
+        JSON.stringify(input.stepPhotos ?? []) ===
+            JSON.stringify(before.stepPhotos ?? []) &&
+        (input.notes ?? '') === (before.notes ?? '')
     );
 }
 
 function SectionActions({
     section,
     saving,
+    uploading = false,
     onSave,
     onCancel,
 }: {
     section: EditSection;
     saving: boolean;
+    /** A step photo is still uploading: ✓ waits for it. */
+    uploading?: boolean;
     onSave: () => void;
     onCancel: () => void;
 }) {
@@ -203,8 +156,8 @@ function SectionActions({
                         : `Save ${section} changes`
                 }
                 title={saving ? 'Saving changes' : 'Save changes'}
-                busy={saving}
-                disabled={saving}
+                busy={saving || uploading}
+                disabled={saving || uploading}
                 onClick={onSave}
             />
         </div>
@@ -260,12 +213,8 @@ export default function RecipeDetail({
     const [section, setSection] = useState<EditSection | null>(
         startInEditMode ? 'ingredients' : null,
     );
-    const [addingIngredient, setAddingIngredient] = useState(false);
-    const [ingredientName, setIngredientName] = useState('');
-    const [nutritionLookingUpIndices, setNutritionLookingUpIndices] = useState<
-        Set<number>
-    >(() => new Set());
     const [saving, setSaving] = useState(false);
+    const [uploadingStepPhotos, setUploadingStepPhotos] = useState(false);
     const [error, setError] = useState('');
     const [journalEntryId, setJournalEntryId] = useState<string | null>(null);
     const [resetVersion, setResetVersion] = useState(0);
@@ -274,33 +223,9 @@ export default function RecipeDetail({
     const removalUndo = useUndoToast();
     const pending = useRef(false);
     const mealRef = useRef(meal);
-    const addingRef = useRef(false);
-    const cancelAddIntent = useRef(false);
-    const ingredientEditVersion = useRef(0);
-    const nextIngredientLookupId = useRef(0);
-    const pendingIngredientLookups = useRef(
-        new Map<number, { index: number; name: string }>(),
-    );
+    const listEditor = useRef<IngredientListEditorHandle>(null);
+    const seasoningsField = useRef<RecipeSeasoningsHandle>(null);
     const nutritionFoundDuringSave = useRef<RecipeNutritionEnrichment[]>([]);
-    const savedIngredientsByName = useMemo(() => {
-        const byName = new Map<string, UserIngredient>();
-        for (const ingredient of savedIngredients) {
-            const name = normalizeIngredientName(ingredient.name);
-            if (!byName.has(name)) byName.set(name, ingredient);
-        }
-        return byName;
-    }, [savedIngredients]);
-    const previewIngredient = addingIngredient
-        ? findIngredientSource(
-              ingredientName,
-              meal.ingredients,
-              savedIngredientsByName,
-          )
-        : undefined;
-    const previewCalories =
-        previewIngredient && Number.isFinite(previewIngredient.caloriesPer100g)
-            ? previewIngredient.caloriesPer100g
-            : undefined;
     const ingredientCalorieScale = useMemo(
         () => calorieScale(originalMeal.ingredients),
         [originalMeal.ingredients],
@@ -315,23 +240,6 @@ export default function RecipeDetail({
             typeof next === 'function' ? next(mealRef.current) : next;
         mealRef.current = updated;
         setMeal(updated);
-    }
-
-    function resetIngredientComposer() {
-        addingRef.current = false;
-        cancelAddIntent.current = false;
-        setAddingIngredient(false);
-        setIngredientName('');
-    }
-
-    function publishIngredientLookups() {
-        setNutritionLookingUpIndices(
-            new Set(
-                [...pendingIngredientLookups.current.values()].map(
-                    ({ index }) => index,
-                ),
-            ),
-        );
     }
 
     function applyResolvedNutrition(
@@ -384,115 +292,26 @@ export default function RecipeDetail({
         }
     }
 
-    function discardIngredientLookups() {
-        ingredientEditVersion.current += 1;
-        pendingIngredientLookups.current.clear();
-        publishIngredientLookups();
-    }
-
-    function removeIngredient(index: number) {
-        let lookupsChanged = false;
-        for (const [id, lookup] of pendingIngredientLookups.current) {
-            if (lookup.index === index) {
-                pendingIngredientLookups.current.delete(id);
-                lookupsChanged = true;
-            } else if (lookup.index > index) {
-                lookup.index -= 1;
-                lookupsChanged = true;
-            }
-        }
-        if (lookupsChanged) publishIngredientLookups();
-        const removed = mealRef.current.ingredients[index];
-        updateMeal((current) => ({
-            ...current,
-            ingredients: current.ingredients.filter(
-                (_, itemIndex) => itemIndex !== index,
-            ),
-        }));
-        if (removed)
-            removalUndo.show('Ingredient removed.', () =>
-                restoreIngredient(removed, index),
-            );
-    }
-
-    function restoreIngredient(ingredient: MealIngredient, index: number) {
-        const at = Math.min(index, mealRef.current.ingredients.length);
-        let lookupsChanged = false;
-        for (const lookup of pendingIngredientLookups.current.values()) {
-            if (lookup.index >= at) {
-                lookup.index += 1;
-                lookupsChanged = true;
-            }
-        }
-        if (lookupsChanged) publishIngredientLookups();
-        updateMeal((current) => ({
-            ...current,
-            ingredients: [
-                ...current.ingredients.slice(0, at),
-                ingredient,
-                ...current.ingredients.slice(at),
-            ],
-        }));
-    }
-
-    function commitIngredient(
-        name: string,
-        selected?: IngredientInfo,
-        amount?: TypedAmount,
-    ) {
-        const trimmed = name.trim();
-        if (!addingRef.current || cancelAddIntent.current || !trimmed) return;
-        const source = selected ??
-            findIngredientSource(
-                trimmed,
-                mealRef.current.ingredients,
-                savedIngredientsByName,
-            ) ?? { name: trimmed };
-        // "2 walnuts" or "10g walnuts": the amount comes with the name.
-        const addedIngredient = withTypedAmount(
-            toMealIngredient(source),
-            amount,
+    /** A row swiped away while editing: Undo puts it back where it was. */
+    function ingredientRemoved(ingredient: MealIngredient, index: number) {
+        removalUndo.show('Ingredient removed.', () =>
+            updateMeal((current) => {
+                const at = Math.min(index, current.ingredients.length);
+                return {
+                    ...current,
+                    ingredients: [
+                        ...current.ingredients.slice(0, at),
+                        ingredient,
+                        ...current.ingredients.slice(at),
+                    ],
+                };
+            }),
         );
-        const editVersion = ingredientEditVersion.current;
-        const addedIndex = mealRef.current.ingredients.length;
-        updateMeal((current) => ({
-            ...current,
-            ingredients: [...current.ingredients, addedIngredient],
-        }));
-        if (addedIngredient.nutritionUnavailable) {
-            const lookupId = ++nextIngredientLookupId.current;
-            pendingIngredientLookups.current.set(lookupId, {
-                index: addedIndex,
-                name: addedIngredient.name,
-            });
-            publishIngredientLookups();
-            void getIngredientNutrition(trimmed)
-                .then((nutrition) => {
-                    if (ingredientEditVersion.current !== editVersion) return;
-                    const lookup =
-                        pendingIngredientLookups.current.get(lookupId);
-                    if (!lookup) return;
-                    applyResolvedNutrition(
-                        lookup.index,
-                        nutrition,
-                        lookup.name,
-                    );
-                })
-                .catch(() => {})
-                .finally(() => {
-                    if (pendingIngredientLookups.current.delete(lookupId))
-                        publishIngredientLookups();
-                });
-        }
-        resetIngredientComposer();
-        setError('');
     }
 
     function startSection(next: EditSection) {
         if (pending.current) return;
         removalUndo.dismiss();
-        discardIngredientLookups();
-        resetIngredientComposer();
         updateMeal(originalMeal);
         setSection(next);
         setError('');
@@ -501,8 +320,6 @@ export default function RecipeDetail({
     function cancelSection() {
         if (pending.current) return;
         removalUndo.dismiss();
-        discardIngredientLookups();
-        resetIngredientComposer();
         dismissKeyboard();
         updateMeal(originalMeal);
         setSection(null);
@@ -512,11 +329,17 @@ export default function RecipeDetail({
     }
 
     async function saveSection() {
-        if (pending.current || !section) return;
+        if (pending.current || !section || uploadingStepPhotos) return;
         removalUndo.dismiss();
-        if (section === 'ingredients' && addingRef.current) {
-            if (ingredientName.trim()) commitIngredient(ingredientName);
-            else resetIngredientComposer();
+        if (section === 'ingredients' && listEditor.current) {
+            // A name still in its field counts, and lookups under way finish.
+            const ingredients = await listEditor.current.settle();
+            updateMeal((current) => ({ ...current, ingredients }));
+        }
+        if (section === 'seasonings' && seasoningsField.current) {
+            // A name still in the new row counts; emptied rows go.
+            const seasonings = seasoningsField.current.settle();
+            updateMeal((current) => ({ ...current, seasonings }));
         }
         const current = mealRef.current;
         const input = recipeInput(current);
@@ -530,10 +353,8 @@ export default function RecipeDetail({
         }
         if (sectionIsUnchanged(section, input, originalMeal)) {
             dismissKeyboard();
-            discardIngredientLookups();
             updateMeal(originalMeal);
             setSection(null);
-            resetIngredientComposer();
             setError('');
             if (section === 'ingredients')
                 setResetVersion((version) => version + 1);
@@ -542,8 +363,6 @@ export default function RecipeDetail({
 
         dismissKeyboard();
         pending.current = true;
-        // Keep the pending indicator until its request settles, even after saving.
-        ingredientEditVersion.current += 1;
         setSaving(true);
         setError('');
         const savedSection = section;
@@ -571,7 +390,6 @@ export default function RecipeDetail({
             savedServings.current = recipeServings(updated.servings);
 
             setSection(null);
-            resetIngredientComposer();
             if (savedSection === 'ingredients') {
                 setResetVersion((version) => version + 1);
             }
@@ -629,6 +447,14 @@ export default function RecipeDetail({
     // hiding the app saves the name like ✓; only ✕ or Esc cancels.
     const rootRef = useRef<HTMLDivElement>(null);
     const showCalorieBars = useCalorieBars();
+    // Seasonings too: a tap outside them saves like ✓.
+    useSaveOnLeave({
+        active: section === 'seasonings',
+        containers: () => [
+            rootRef.current?.querySelector('.recipe-seasonings'),
+        ],
+        onLeave: () => void saveSection(),
+    });
     useSaveOnLeave({
         active: editingName,
         containers: () => [
@@ -651,6 +477,7 @@ export default function RecipeDetail({
         <SectionActions
             section={section}
             saving={saving}
+            uploading={uploadingStepPhotos}
             onSave={saveSection}
             onCancel={cancelSection}
         />
@@ -762,90 +589,80 @@ export default function RecipeDetail({
                         ) : undefined
                     }
                     ingredientEditing={section === 'ingredients'}
-                    nutritionLookingUpIndices={nutritionLookingUpIndices}
                     ingredientFeedback={ingredientFeedback}
-                    onRemoveIngredient={
-                        section === 'ingredients' ? removeIngredient : undefined
-                    }
                     onIngredientNutritionResolved={applyResolvedNutrition}
                     onNutritionFound={saveFoundNutrition}
-                    ingredientComposer={
-                        section === 'ingredients' ? (
-                            <>
-                                {addingIngredient && (
-                                    <div className="recipe-detail-new-ingredient meal-ingredient">
-                                        <IngredientThumbnail
-                                            name={
-                                                ingredientName || 'Ingredient'
-                                            }
+                    // Shown, edited and added to exactly as on My Diary.
+                    ingredientList={
+                        <>
+                            <IngredientListEditor
+                                ref={listEditor}
+                                ingredients={meal.ingredients}
+                                editing={section === 'ingredients'}
+                                onStartEditing={() =>
+                                    startSection('ingredients')
+                                }
+                                disabled={
+                                    saving ||
+                                    (section !== null &&
+                                        section !== 'ingredients')
+                                }
+                                onChange={(update) =>
+                                    updateMeal((current) => ({
+                                        ...current,
+                                        ingredients: update(
+                                            current.ingredients,
+                                        ),
+                                    }))
+                                }
+                                onRemove={ingredientRemoved}
+                                savedIngredients={savedIngredients}
+                                calorieScale={ingredientCalorieScale}
+                            />
+                        </>
+                    }
+                    // Plan meals keep ingredients only.
+                    afterIngredients={
+                        !planMeal && (
+                            <RecipeSeasonings
+                                ref={seasoningsField}
+                                seasonings={meal.seasonings ?? []}
+                                editing={section === 'seasonings'}
+                                disabled={saving}
+                                onStartEditing={
+                                    section
+                                        ? undefined
+                                        : () => startSection('seasonings')
+                                }
+                                onChange={(update) =>
+                                    updateMeal((current) => ({
+                                        ...current,
+                                        seasonings: update(
+                                            current.seasonings ?? [],
+                                        ),
+                                    }))
+                                }
+                                headerAction={
+                                    section === 'seasonings' ? (
+                                        actions
+                                    ) : !section ? (
+                                        <IngredientSectionActions
+                                            editing={false}
+                                            editLabel="Edit seasonings"
+                                            onEdit={() => {
+                                                flushSync(() =>
+                                                    startSection('seasonings'),
+                                                );
+                                                // Straight to typing the next
+                                                // one (within the tap, so the
+                                                // keyboard opens).
+                                                seasoningsField.current?.focusNew();
+                                            }}
                                         />
-                                        <div className="recipe-detail-new-ingredient-main">
-                                            <RecipeIngredientNameInput
-                                                value={ingredientName}
-                                                index={meal.ingredients.length}
-                                                focusInput={(node) => {
-                                                    if (node && !ingredientName)
-                                                        node.focus({
-                                                            preventScroll: true,
-                                                        });
-                                                }}
-                                                savedIngredients={
-                                                    savedIngredients
-                                                }
-                                                onChange={setIngredientName}
-                                                onCommit={(
-                                                    name,
-                                                    source,
-                                                    _submitted,
-                                                    amount,
-                                                ) => {
-                                                    commitIngredient(
-                                                        name,
-                                                        source,
-                                                        amount,
-                                                    );
-                                                }}
-                                                onOpenSheet={() => {}}
-                                            />
-                                            <IngredientCalorieContribution
-                                                name={
-                                                    ingredientName.trim() ||
-                                                    'Ingredient'
-                                                }
-                                                calories={previewCalories}
-                                                scale={ingredientCalorieScale}
-                                            />
-                                        </div>
-                                        <button
-                                            type="button"
-                                            className="recipe-detail-new-ingredient-cancel"
-                                            aria-label="Cancel adding ingredient"
-                                            onPointerDown={() => {
-                                                cancelAddIntent.current = true;
-                                            }}
-                                            onPointerUp={() => {
-                                                cancelAddIntent.current = false;
-                                            }}
-                                            onPointerCancel={() => {
-                                                cancelAddIntent.current = false;
-                                            }}
-                                            onClick={() =>
-                                                resetIngredientComposer()
-                                            }
-                                        >
-                                            <CloseIcon />
-                                        </button>
-                                    </div>
-                                )}
-                                <AddRowButton
-                                    label="Add ingredient"
-                                    onClick={() => {
-                                        addingRef.current = true;
-                                        setAddingIngredient(true);
-                                    }}
-                                />
-                            </>
-                        ) : undefined
+                                    ) : undefined
+                                }
+                            />
+                        )
                     }
                     onStepsEdit={
                         section || planMeal
@@ -857,13 +674,32 @@ export default function RecipeDetail({
                         section === 'steps'
                             ? {
                                   editing: true,
-                                  canReset: false,
-                                  onReset: () => {},
-                                  onChange: (value) =>
-                                      updateMeal((current) => ({
-                                          ...current,
-                                          instructions: value.split('\n'),
-                                      })),
+                                  onChange: (update) =>
+                                      updateMeal((current) => {
+                                          const steps = update(
+                                              stepsOf(
+                                                  current.instructions,
+                                                  current.stepPhotos,
+                                              ),
+                                          );
+                                          const stepPhotos = steps.map(
+                                              ({ photos }) => photos,
+                                          );
+                                          return {
+                                              ...current,
+                                              instructions: steps.map(
+                                                  ({ text }) => text,
+                                              ),
+                                              // Only once a step has had a
+                                              // photo, so text edits never
+                                              // write the photo column.
+                                              ...((current.stepPhotos ||
+                                                  stepPhotos.some(
+                                                      (photos) => photos.length,
+                                                  )) && { stepPhotos }),
+                                          };
+                                      }),
+                                  onUploadingChange: setUploadingStepPhotos,
                                   disabled: saving,
                               }
                             : undefined

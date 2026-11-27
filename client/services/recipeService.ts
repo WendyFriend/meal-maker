@@ -2,6 +2,7 @@ import { supabase } from '../lib/supabase';
 import type { Recipe } from '../../shared/types/recipe';
 import type { MealIngredient, PhotoSet } from '../../shared/types/types';
 import { photoColumns, photosOf } from './photoService';
+import { savedSeasonings, seasoningsOf } from '../utils/seasonings';
 import type { RecipeNutritionEnrichment } from '../utils/recipeNutrition';
 
 export type RecipeRow = {
@@ -14,6 +15,9 @@ export type RecipeRow = {
     photo_url?: string | null;
     photo_urls?: string[] | null;
     photo_captions?: Record<string, string> | null;
+    notes?: string | null;
+    step_photos?: string[][] | null;
+    seasonings?: unknown;
     created_at: string;
     updated_at: string;
 };
@@ -27,7 +31,28 @@ export type RecipeInput = Pick<
     | 'photoUrl'
     | 'photoUrls'
     | 'photoCaptions'
+    | 'notes'
+    | 'stepPhotos'
+    | 'seasonings'
 >;
+
+/**
+ * Notes, step photos and seasonings, only when known: a recipe that never
+ * had them doesn't write the columns, and an emptied one clears them.
+ */
+function stepColumns({ notes, stepPhotos, seasonings }: RecipeInput) {
+    return {
+        ...(seasonings !== undefined && {
+            seasonings: seasonings.length ? savedSeasonings(seasonings) : null,
+        }),
+        ...(notes !== undefined && { notes: notes.trim() || null }),
+        ...(stepPhotos !== undefined && {
+            step_photos: stepPhotos.some((photos) => photos.length)
+                ? stepPhotos
+                : null,
+        }),
+    };
+}
 
 export async function saveRecipe(recipe: RecipeInput) {
     const { data, error } = await supabase
@@ -42,6 +67,7 @@ export async function saveRecipe(recipe: RecipeInput) {
             ...(recipe.photoCaptions && {
                 photo_captions: recipe.photoCaptions,
             }),
+            ...stepColumns(recipe),
         })
         .select()
         .single();
@@ -77,6 +103,7 @@ export async function updateRecipe(
             ingredients: recipe.ingredients,
             instructions: recipe.instructions,
             servings: recipe.servings ?? 1,
+            ...stepColumns(recipe),
             updated_at: new Date().toISOString(),
         })
         .eq('id', id)
@@ -148,5 +175,12 @@ export function toRecipe(row: RecipeRow): Recipe {
         instructions: row.instructions,
         servings: row.servings ?? 1,
         ...photosOf(row),
+        ...(row.notes && { notes: row.notes }),
+        ...(row.step_photos?.some((photos) => photos.length) && {
+            stepPhotos: row.step_photos,
+        }),
+        ...(seasoningsOf(row.seasonings).length && {
+            seasonings: seasoningsOf(row.seasonings),
+        }),
     };
 }

@@ -2,6 +2,7 @@ import {
     calorieScale,
     hasUnavailableNutrition,
     knownNutritionIngredients,
+    macroPercentagesOf,
     totalFiber,
     totalNutrition,
 } from '../../utils/nutrition';
@@ -70,6 +71,11 @@ type MealResultProps = {
     ingredientFeedback?: IngredientSectionFeedback;
     stepsActions?: ReactNode;
     ingredientComposer?: ReactNode;
+    /** Replaces the ingredient rows (and composer) entirely, e.g. with
+     *  My Diary's list on Recipe Detail. */
+    ingredientList?: ReactNode;
+    /** A section after the ingredients (Recipe Detail's Seasonings). */
+    afterIngredients?: ReactNode;
     onRemoveIngredient?: (index: number) => void;
     showIngredientChevron?: boolean | 'space';
     nutritionLookingUpIndices?: ReadonlySet<number>;
@@ -131,6 +137,8 @@ export default function MealResult({
     ingredientFeedback,
     stepsActions,
     ingredientComposer,
+    ingredientList,
+    afterIngredients,
     onRemoveIngredient,
     showIngredientChevron = true,
     nutritionLookingUpIndices,
@@ -218,34 +226,10 @@ export default function MealResult({
     // The name field grows with its text, wrapping exactly like the heading.
     useAutoGrowTextarea(nameInputRef, editingName, meal.mealName);
 
-    const macroCalories = useMemo(
-        () => ({
-            carbohydrate: nutrition.carbohydrate * 4,
-            protein: nutrition.protein * 4,
-            fat: nutrition.fat * 9,
-        }),
+    const macroPercentages = useMemo(
+        () => macroPercentagesOf(nutrition),
         [nutrition],
     );
-
-    const macroCaloriesTotal =
-        macroCalories.carbohydrate + macroCalories.protein + macroCalories.fat;
-
-    const macroPercentages = useMemo(() => {
-        if (macroCaloriesTotal <= 0) {
-            return {
-                carbohydrate: 0,
-                protein: 0,
-                fat: 0,
-            };
-        }
-
-        return {
-            carbohydrate:
-                (macroCalories.carbohydrate / macroCaloriesTotal) * 100,
-            protein: (macroCalories.protein / macroCaloriesTotal) * 100,
-            fat: (macroCalories.fat / macroCaloriesTotal) * 100,
-        };
-    }, [macroCalories, macroCaloriesTotal]);
 
     // Freeze the comparison scale for this meal so editing one weight cannot
     // resize another ingredient's bar. Leave headroom for portion adjustments.
@@ -573,91 +557,110 @@ export default function MealResult({
                         </>
                     }
                 >
-                    <div className="ingredient-list">
-                        {meal.ingredients.map((ingredient, index) => (
-                            <SwipeableIngredientRow
-                                key={`${renameKeys.keyName(index, ingredient.name)}-${index}-${showWeightControls}`}
-                                name={ingredient.name}
-                                enabled={
-                                    showWeightControls ||
-                                    Boolean(onRemoveIngredient)
-                                }
-                                open={openSwipeIndex === index}
-                                onOpen={() => setOpenSwipeIndex(index)}
-                                onClose={() => setOpenSwipeIndex(null)}
-                                onRemove={() => removeIngredientAt(index)}
-                                menuDelete={Boolean(onRemoveIngredient)}
-                            >
-                                <IngredientSectionRow
-                                    ingredient={ingredient}
-                                    calorieScale={ingredientCalorieScale}
-                                    showChevron={showIngredientChevron}
-                                    nutritionLookingUp={nutritionLookingUpIndices?.has(
-                                        index,
-                                    )}
-                                    onNutritionResolved={
-                                        onIngredientNutritionResolved
-                                            ? (resolved) =>
-                                                  onIngredientNutritionResolved(
-                                                      index,
-                                                      resolved,
-                                                  )
-                                            : undefined
-                                    }
-                                    onSaveNutrition={
-                                        editableIngredientNutrition
-                                            ? (corrected, save) =>
-                                                  saveSheetNutrition(
-                                                      index,
-                                                      corrected,
-                                                      save,
-                                                  )
-                                            : undefined
-                                    }
-                                    onRenameNutrition={
-                                        editableIngredientNutrition
-                                            ? (renamed, save) =>
-                                                  saveSheetNutrition(
-                                                      index,
-                                                      renamed,
-                                                      save,
-                                                      true,
-                                                  )
-                                            : undefined
-                                    }
-                                    onStarAuthRequired={
-                                        onIngredientStarAuthRequired
-                                    }
-                                    weightControls={
-                                        showWeightControls
-                                            ? {
-                                                  value:
-                                                      weightDrafts[index] ??
-                                                      String(
-                                                          amountOf(ingredient),
-                                                      ),
-                                                  onChange: (text) =>
-                                                      handleWeightInputChange(
-                                                          index,
-                                                          text,
-                                                      ),
-                                                  onBlur: () =>
-                                                      handleWeightInputBlur(
-                                                          index,
-                                                      ),
-                                                  onDecrease: () =>
-                                                      adjustWeight(index, -1),
-                                                  onIncrease: () =>
-                                                      adjustWeight(index, 1),
-                                              }
-                                            : undefined
-                                    }
-                                />
-                            </SwipeableIngredientRow>
-                        ))}
-                    </div>
-                    {ingredientComposer}
+                    {ingredientList ?? (
+                        <>
+                            <div className="ingredient-list">
+                                {meal.ingredients.map((ingredient, index) => (
+                                    <SwipeableIngredientRow
+                                        key={`${renameKeys.keyName(index, ingredient.name)}-${index}-${showWeightControls}`}
+                                        name={ingredient.name}
+                                        enabled={
+                                            showWeightControls ||
+                                            Boolean(onRemoveIngredient)
+                                        }
+                                        open={openSwipeIndex === index}
+                                        onOpen={() => setOpenSwipeIndex(index)}
+                                        onClose={() => setOpenSwipeIndex(null)}
+                                        onRemove={() =>
+                                            removeIngredientAt(index)
+                                        }
+                                        menuDelete={Boolean(onRemoveIngredient)}
+                                    >
+                                        <IngredientSectionRow
+                                            ingredient={ingredient}
+                                            calorieScale={
+                                                ingredientCalorieScale
+                                            }
+                                            showChevron={showIngredientChevron}
+                                            nutritionLookingUp={nutritionLookingUpIndices?.has(
+                                                index,
+                                            )}
+                                            onNutritionResolved={
+                                                onIngredientNutritionResolved
+                                                    ? (resolved) =>
+                                                          onIngredientNutritionResolved(
+                                                              index,
+                                                              resolved,
+                                                          )
+                                                    : undefined
+                                            }
+                                            onSaveNutrition={
+                                                editableIngredientNutrition
+                                                    ? (corrected, save) =>
+                                                          saveSheetNutrition(
+                                                              index,
+                                                              corrected,
+                                                              save,
+                                                          )
+                                                    : undefined
+                                            }
+                                            onRenameNutrition={
+                                                editableIngredientNutrition
+                                                    ? (renamed, save) =>
+                                                          saveSheetNutrition(
+                                                              index,
+                                                              renamed,
+                                                              save,
+                                                              true,
+                                                          )
+                                                    : undefined
+                                            }
+                                            onStarAuthRequired={
+                                                onIngredientStarAuthRequired
+                                            }
+                                            weightControls={
+                                                showWeightControls
+                                                    ? {
+                                                          value:
+                                                              weightDrafts[
+                                                                  index
+                                                              ] ??
+                                                              String(
+                                                                  amountOf(
+                                                                      ingredient,
+                                                                  ),
+                                                              ),
+                                                          onChange: (text) =>
+                                                              handleWeightInputChange(
+                                                                  index,
+                                                                  text,
+                                                              ),
+                                                          onBlur: () =>
+                                                              handleWeightInputBlur(
+                                                                  index,
+                                                              ),
+                                                          onDecrease: () =>
+                                                              adjustWeight(
+                                                                  index,
+                                                                  -1,
+                                                              ),
+                                                          onIncrease: () =>
+                                                              adjustWeight(
+                                                                  index,
+                                                                  1,
+                                                              ),
+                                                      }
+                                                    : undefined
+                                            }
+                                        />
+                                    </SwipeableIngredientRow>
+                                ))}
+                            </div>
+                            {ingredientComposer}
+                        </>
+                    )}
                 </IngredientSection>
+                {afterIngredients}
             </DetailTabPanel>
 
             <DetailTabPanel
@@ -687,7 +690,9 @@ export default function MealResult({
             >
                 <MealInstructions
                     instructions={meal.instructions}
+                    stepPhotos={meal.stepPhotos}
                     editor={instructionEditor}
+                    onStartEditing={stepsActions ? undefined : onStepsEdit}
                     headerAction={
                         stepsActions ??
                         (onStepsEdit && (

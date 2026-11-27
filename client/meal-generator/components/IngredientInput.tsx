@@ -14,6 +14,7 @@ import FavouriteIngredientsSheet from './FavouriteIngredientsSheet';
 import IngredientPhotoScan from './IngredientPhotoScan';
 import SavedMark from '../../components/SavedMark';
 import { revealAboveKeyboard } from '../../utils/revealAboveKeyboard';
+import { isPhone } from '../../utils/touch';
 import './IngredientInput.css';
 import './MealFormField.css';
 import { EVERYDAY_FOODS } from '../../utils/everydayFoods';
@@ -52,8 +53,7 @@ type IngredientInputProps = {
  * chips below it stay in view while typing.
  */
 function moveFieldUp(field: HTMLInputElement) {
-    if (window.matchMedia?.('(pointer: coarse) and (max-width: 640px)').matches)
-        revealAboveKeyboard(field, 0, 'top');
+    if (isPhone()) revealAboveKeyboard(field, 0, 'top');
 }
 
 function IngredientInput({

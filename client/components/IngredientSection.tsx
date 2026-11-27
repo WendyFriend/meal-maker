@@ -30,7 +30,7 @@ export function IngredientSectionActions({
                 type="button"
                 className="edit-icon-button ingredient-section-edit-button"
                 aria-label={editLabel}
-                title="Edit ingredients"
+                title={editLabel}
                 disabled={disabled}
                 onClick={onEdit}
             >

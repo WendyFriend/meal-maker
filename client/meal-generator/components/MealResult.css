@@ -32,7 +32,7 @@
 .meal-ingredient,
 .ingredient-info,
 .ingredient-name,
-.meal-instructions li {
+.recipe-step {
     text-align: left;
 }
 
@@ -494,66 +494,7 @@ button.ingredient-name-button:focus-visible {
    ========================= */
 
 .meal-instructions {
-    /* margin-bottom: var(--space-10); */
     padding-bottom: var(--space-10);
-    /* border-bottom: 1px solid rgb(170 170 170 / 45%); */
-}
-
-.meal-instructions h3 {
-    margin-bottom: var(--space-4);
-}
-
-.meal-instructions ol {
-    display: flex;
-    flex-direction: column;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    counter-reset: instruction;
-}
-
-.meal-instructions li {
-    position: relative;
-    display: grid;
-    grid-template-columns: 28px minmax(0, 1fr);
-    gap: var(--space-3);
-    padding: var(--space-4) 0;
-
-    color: var(--text);
-    font-size: var(--font-size-md);
-    line-height: var(--line-height-normal);
-
-    border-bottom: 1px solid rgb(170 170 170 / 25%);
-    counter-increment: instruction;
-}
-
-.meal-instructions li:first-child {
-    padding-top: var(--space-2);
-}
-
-.meal-instructions li:last-child {
-    padding-bottom: var(--space-2);
-    border-bottom: none;
-}
-
-.meal-instructions li::before {
-    content: counter(instruction);
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    width: 24px;
-    height: 24px;
-    margin-top: 1px;
-
-    border-radius: 50%;
-    background: var(--accent-bg);
-    color: var(--accent);
-
-    font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-semibold);
-    line-height: 1;
 }
 
 /* =========================
@@ -733,9 +674,10 @@ button.ingredient-name-button:focus-visible {
     margin-bottom: 24px;
 }
 
+/* The steppers' circles (not a tappable read-only weight). */
 .meal-result-panel
     .ingredient-weight-control
-    button:not(.ingredient-unit-toggle) {
+    button:not(.ingredient-unit-toggle, .ingredient-weight-edit) {
     border: 0;
     border-radius: 50%;
     background: var(--surface);

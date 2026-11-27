@@ -300,6 +300,9 @@ export default function MyMeals({
                 photoUrl: recipe.photoUrl,
                 photoUrls: recipe.photoUrls,
                 photoCaptions: recipe.photoCaptions,
+                notes: recipe.notes,
+                stepPhotos: recipe.stepPhotos,
+                seasonings: recipe.seasonings,
             };
         });
         const copies: Recipe[] = [];

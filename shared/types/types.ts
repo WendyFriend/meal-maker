@@ -3,6 +3,7 @@ import type {
     MicronutrientValues,
 } from '../micronutrients.js';
 import type { Diet } from '../diets.js';
+import type { Seasoning } from './recipe.js';
 
 export type IngredientInfo = MicronutrientValues & {
     preparationTips?: string[];
@@ -88,6 +89,10 @@ export type GenerateMealResponse = {
     mealName: string;
     ingredients: MealIngredient[];
     instructions: string[];
+    /** A saved recipe's notes and step photos (see `Recipe`). */
+    notes?: string;
+    stepPhotos?: string[][];
+    seasonings?: Seasoning[];
 };
 
 export type UnresolvedIngredient = {

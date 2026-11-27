@@ -646,21 +646,12 @@ it('adds and saves an ingredient when the section tick is tapped while its name 
     );
 });
 
-it('shows a calorie track while adding an ingredient and keeps it after commit', async () => {
+it('shows a calorie track for an added ingredient', async () => {
     const { user } = setup();
     await user.click(screen.getByRole('button', { name: 'Edit ingredients' }));
     await user.click(screen.getByRole('button', { name: 'Add ingredient' }));
-    expect(
-        screen.getByRole('meter', { name: 'Ingredient calorie contribution' }),
-    ).toHaveAttribute('aria-valuetext', 'Calories unavailable');
-
     const input = screen.getByRole('combobox', { name: 'Ingredient 2' });
-    await user.type(input, 'Broccoli');
-    expect(
-        screen.getByRole('meter', { name: 'Broccoli calorie contribution' }),
-    ).toHaveAttribute('aria-valuetext', '34 kcal');
-
-    await user.keyboard('{Enter}');
+    await user.type(input, 'Broccoli{Enter}');
     expect(
         screen.getByRole('meter', { name: 'Broccoli calorie contribution' }),
     ).toHaveAttribute('aria-valuetext', '34 kcal');
@@ -671,12 +662,7 @@ it('reuses nutrition from an existing recipe ingredient when its name is entered
     await user.click(screen.getByRole('button', { name: 'Edit ingredients' }));
     await user.click(screen.getByRole('button', { name: 'Add ingredient' }));
     const input = screen.getByRole('combobox', { name: 'Ingredient 2' });
-    await user.type(input, 'tofu');
-    expect(
-        screen.getByRole('meter', { name: 'tofu calorie contribution' }),
-    ).toHaveAttribute('aria-valuetext', '130 kcal');
-
-    await user.keyboard('{Enter}');
+    await user.type(input, 'tofu{Enter}');
     expect(
         screen.getAllByRole('meter', {
             name: 'Tofu calorie contribution',
@@ -920,7 +906,7 @@ it('keeps a pending nutrition lookup with its ingredient when another row is rem
     ).toHaveAttribute('aria-valuetext', '111 kcal');
 });
 
-it('keeps the nutrition warning hidden while a saved ingredient lookup is pending', async () => {
+it('keeps the nutrition warning hidden while an added ingredient lookup is pending', async () => {
     let rejectLookup!: (reason?: unknown) => void;
     vi.spyOn(micronutrientService, 'getIngredientNutrition').mockReturnValue(
         new Promise((_, reject) => {
@@ -935,18 +921,19 @@ it('keeps the nutrition warning hidden while a saved ingredient lookup is pendin
         'unknown grain',
     );
     await user.keyboard('{Enter}');
-    await user.click(
-        screen.getByRole('button', { name: 'Save ingredients changes' }),
-    );
-    await waitFor(() => expect(save).toHaveBeenCalledOnce());
-
     expect(
         screen.queryByRole('button', {
             name: 'Nutrition unavailable for unknown grain',
         }),
     ).not.toBeInTheDocument();
+    // Saving waits (briefly) for the lookup under way.
+    await user.click(
+        screen.getByRole('button', { name: 'Save ingredients changes' }),
+    );
+    expect(save).not.toHaveBeenCalled();
 
     await act(async () => rejectLookup(new Error('No nutrition found')));
+    await waitFor(() => expect(save).toHaveBeenCalledOnce());
     expect(
         screen.getByRole('button', {
             name: 'Nutrition unavailable for unknown grain',
@@ -1021,8 +1008,7 @@ it('edits steps separately and allows them to be cleared', async () => {
     const { user, save } = setup();
     await user.click(screen.getByRole('tab', { name: 'Steps' }));
     await user.click(screen.getByRole('button', { name: 'Edit steps' }));
-    const instructions = screen.getByRole('textbox', { name: 'Instructions' });
-    await user.clear(instructions);
+    await user.clear(screen.getByRole('textbox', { name: 'Step 1' }));
     await user.click(
         screen.getByRole('button', { name: 'Save steps changes' }),
     );
@@ -1031,9 +1017,11 @@ it('edits steps separately and allows them to be cleared', async () => {
             expect.objectContaining({ instructions: [] }),
         ),
     );
+    // Cleared, it offers the first step again.
     expect(
-        within(screen.getByRole('tabpanel', { name: 'Steps' })).getByText(
-            'No steps added.',
+        within(screen.getByRole('tabpanel', { name: 'Steps' })).getByRole(
+            'button',
+            { name: 'Describe this step' },
         ),
     ).toBeInTheDocument();
 });
@@ -1319,4 +1307,51 @@ it('renames a My Diary meal from the same header controls', async () => {
     expect(
         await screen.findByRole('heading', { name: 'Tuesday tofu bowl' }),
     ).toBeInTheDocument();
+});
+
+it('shows seasonings one per line and edits them in their own section', async () => {
+    const save = vi.fn(async (value: Recipe) => value);
+    render(
+        <RecipeDetailPage
+            recipe={{ ...recipe, seasonings: [{ name: 'Salt' }] }}
+            onSave={save}
+        />,
+    );
+    const user = userEvent.setup();
+    const section = screen.getByRole('region', { name: 'Seasonings' });
+    expect(within(section).getByText('Salt')).toBeInTheDocument();
+    expect(within(section).queryByRole('textbox')).not.toBeInTheDocument();
+
+    await user.click(
+        within(section).getByRole('button', { name: 'Edit seasonings' }),
+    );
+    await user.type(
+        within(section).getByRole('textbox', { name: 'Add seasoning' }),
+        'paprika',
+    );
+    // A tap outside saves, like ✓.
+    await user.click(document.body);
+    await waitFor(() => expect(save).toHaveBeenCalledOnce());
+    expect(save.mock.calls[0][0].seasonings).toEqual([
+        { name: 'Salt' },
+        { name: 'Paprika' },
+    ]);
+});
+
+it('offers to add seasonings when a recipe has none', async () => {
+    const save = vi.fn(async (value: Recipe) => value);
+    render(<RecipeDetailPage recipe={recipe} onSave={save} />);
+    const user = userEvent.setup();
+    await user.click(
+        screen.getByRole('button', { name: 'Salt, pepper, spices…' }),
+    );
+    expect(
+        screen.getByRole('textbox', { name: 'Add seasoning' }),
+    ).toHaveFocus();
+    await user.keyboard('salt{Enter}');
+    await user.click(
+        screen.getByRole('button', { name: 'Save seasonings changes' }),
+    );
+    await waitFor(() => expect(save).toHaveBeenCalledOnce());
+    expect(save.mock.calls[0][0].seasonings).toEqual([{ name: 'Salt' }]);
 });

@@ -1,37 +1,268 @@
-.meal-instruction-group h4 {
-    margin: 0 0 var(--space-2);
-    color: var(--text-h);
-    font-size: 14px;
-    font-weight: 650;
+/* Steps, as in a cookbook app: a "Step N" label, the step's photo big on
+   top, then its text in ink, with space between steps instead of lines.
+   Editing keeps that order: a step without a photo shows a big tile to
+   add one, and the text becomes the same type on a hairline underline. */
+.recipe-steps {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    margin: 0;
+    padding: 0;
+    list-style: none;
 }
+
+.recipe-step {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-width: 0;
+    color: var(--text-h);
+    font-size: var(--font-size-md);
+    line-height: var(--line-height-normal);
+}
+
+.recipe-step-number {
+    color: var(--text-h);
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-semibold);
+    font-variant-numeric: tabular-nums;
+}
+
+.recipe-step-text {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+/* One photo across the column, more two to a row; 4:3, never taller. */
+.recipe-step-photos,
+.recipe-step-photo-add {
+    /* Big on a phone, not a wall of photo on a wide screen. */
+    max-width: 560px;
+}
+
+.recipe-step-photos {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(var(--columns, 1), minmax(0, 1fr));
+    gap: var(--space-2);
+}
+
+.recipe-step-photos[data-count='2'] {
+    --columns: 2;
+}
+
+.recipe-step-photo {
+    position: relative;
+    display: block;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--border-hairline);
+}
+
+.recipe-step-photo-view {
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: zoom-in;
+}
+
+.recipe-step-photo-view img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.recipe-step-photo-view:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+}
+
+.recipe-step-photo-busy {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background: rgb(255 255 255 / 45%);
+}
+
+/* Adding another: a coral camera badge on the last photo's corner. */
+.recipe-step-photo-badge {
+    position: absolute;
+    right: var(--space-3);
+    bottom: var(--space-3);
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 2px 8px rgb(0 0 0 / 18%);
+    color: #fff;
+    cursor: pointer;
+}
+
+.recipe-step-photo-badge svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linejoin: round;
+    stroke-width: 1.7;
+}
+
+.recipe-step-photo-badge:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+/* Adding a photo: a soft tile the size of one, with a quiet invitation. */
+.recipe-step-photo-add {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
+    aspect-ratio: 4 / 3;
+    padding: var(--space-4);
+    border: 0;
+    border-radius: var(--radius-lg);
+    background: var(--surface-muted);
+    color: var(--text-muted);
+    font: inherit;
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-normal);
+    text-align: center;
+    cursor: pointer;
+    transition: background-color var(--motion-fade) var(--motion-ease);
+}
+
+.recipe-step-photo-add-title {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--accent);
+    font-weight: var(--font-weight-semibold);
+}
+
+.recipe-step-photo-add svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linejoin: round;
+    stroke-width: 1.7;
+}
+
+.recipe-step-photo-add:active:not(:disabled) {
+    background: color-mix(in srgb, var(--accent) 10%, var(--surface-muted));
+}
+
+.recipe-step-photo-add:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+/* A small ✕ inside the photo's corner, with a full tap area. */
+.recipe-step-photo-remove {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+}
+
+.recipe-step-photo-remove svg {
+    width: 22px;
+    height: 22px;
+    padding: 5px;
+    border-radius: 50%;
+    background: rgb(0 0 0 / 55%);
+    fill: none;
+    stroke: #fff;
+    stroke-linecap: round;
+    stroke-width: 2.4;
+}
+
+.recipe-step-photo-remove:focus-visible {
+    outline: none;
+}
+
+.recipe-step-photo-remove:focus-visible svg {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+
+/* The field is the text itself, with a hairline under it (drawn inside,
+   so it adds no height). */
+.recipe-step-field {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: inset 0 -1px var(--border-hairline);
+    color: inherit;
+    font: inherit;
+    line-height: inherit;
+    resize: none;
+    caret-color: var(--accent);
+}
+
+.recipe-step-field:focus {
+    outline: none;
+    box-shadow: inset 0 -1px var(--accent);
+}
+
+.recipe-step-field::placeholder {
+    color: var(--text-muted);
+    opacity: 0.7;
+}
+
+/* The row where the next step goes: its label is quieter until used. */
+.recipe-step-new .recipe-step-number {
+    color: var(--text-muted);
+}
+
+/* With no steps yet, the view shows the first card: its line is a button
+   that starts editing, in the field's exact place and type. */
+.recipe-step-start {
+    color: var(--text-muted);
+    text-align: left;
+    cursor: text;
+}
+
+.recipe-step-start:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
 .meal-instructions-empty {
     margin: 0;
     color: var(--text-muted);
-    font-size: 14px;
+    font-size: var(--font-size-sm);
 }
-.meal-instructions-edit-label {
-    display: block;
-    margin-bottom: 8px;
-    color: var(--text-muted);
-    font-size: 14px;
-}
-.meal-instructions-editor {
-    box-sizing: border-box;
-    width: 100%;
-    min-height: 200px;
-    padding: 14px;
-    border: 1px solid var(--border);
-    border-radius: 9px;
-    background: var(--surface);
-    color: var(--text-h);
-    font: inherit;
-    font-size: 16px;
-    line-height: 1.65;
-    resize: vertical;
-}
-.meal-instructions-editor:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
+
+@media (prefers-reduced-motion: reduce) {
+    .recipe-step-photo-add {
+        transition: none;
+    }
 }
 
 .meal-instructions .meal-section-header h3 {

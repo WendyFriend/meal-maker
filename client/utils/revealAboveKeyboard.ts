@@ -34,6 +34,13 @@ const TOP_SLACK = 64;
  * context instead of sitting hard under the header.
  */
 const TOP_CONTEXT = 144;
+/**
+ * A gentle move (`gentle: true`) eases in over this long instead of setting
+ * off at full speed, and settles more slowly: for a field revealed as an
+ * editor opens, where the whole page glides up.
+ */
+const GENTLE_START_MS = 280;
+const GENTLE_EASE_MS = 150;
 let pendingRelease: ReturnType<typeof setTimeout> | undefined;
 let stopListening: (() => void) | undefined;
 
@@ -134,6 +141,7 @@ export function revealAboveKeyboard(
     field: HTMLElement,
     roomBelow = ROOM_BELOW,
     align: 'nearest' | 'top' = 'nearest',
+    { gentle = false }: { gentle?: boolean } = {},
 ) {
     clearTimeout(pendingRelease);
     stopRelease();
@@ -221,7 +229,16 @@ export function revealAboveKeyboard(
         const now = performance.now();
         const elapsed = lastStep ? Math.min(48, now - lastStep) : 16;
         lastStep = now;
-        const step = distance * (1 - Math.exp(-elapsed / EASE_MS));
+        // A gentle move starts slowly (smoothstep), then eases out.
+        const ramp = gentle
+            ? Math.min(1, (now - started) / GENTLE_START_MS)
+            : 1;
+        const step =
+            distance *
+            (1 - Math.exp(-elapsed / (gentle ? GENTLE_EASE_MS : EASE_MS))) *
+            ramp *
+            ramp *
+            (3 - 2 * ramp);
         scroller.scrollBy?.({
             top: Math.abs(step) < 1 ? Math.sign(distance) : Math.round(step),
         });
