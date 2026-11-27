@@ -70,3 +70,9 @@
         transition: none;
     }
 }
+
+/* Room for a short tab's content, so switching tabs can always bring the
+   tab bar up under the header (set by scrollToTabs). */
+.detail-tab-panel:not([hidden]) {
+    min-height: var(--detail-panel-min, 0);
+}

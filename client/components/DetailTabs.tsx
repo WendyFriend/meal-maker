@@ -1,4 +1,5 @@
 import { useRef, type CSSProperties, type ReactNode } from 'react';
+import { scrollToTabs } from '../utils/pageScroll';
 import './DetailTabs.css';
 
 export type DetailTab<T extends string> = { id: T; label: string };
@@ -28,8 +29,16 @@ export function DetailTabs<T extends string>({
     className?: string;
 }) {
     const buttons = useRef(new Map<T, HTMLButtonElement>());
+    const tablist = useRef<HTMLDivElement>(null);
+    const change = (id: T) => {
+        if (id === active) return;
+        // The new tab's content comes into view, the tabs on top.
+        scrollToTabs(tablist.current);
+        onChange(id);
+    };
     return (
         <div
+            ref={tablist}
             className={`detail-tabs ${className}`.trim()}
             role="tablist"
             aria-label={ariaLabel}
@@ -51,7 +60,7 @@ export function DetailTabs<T extends string>({
                         : undefined;
                 if (!next) return;
                 event.preventDefault();
-                onChange(next.id);
+                change(next.id);
                 buttons.current.get(next.id)?.focus();
             }}
         >
@@ -70,7 +79,7 @@ export function DetailTabs<T extends string>({
                         aria-controls={ids.panel}
                         aria-selected={active === id}
                         tabIndex={active === id ? 0 : -1}
-                        onClick={() => onChange(id)}
+                        onClick={() => change(id)}
                     >
                         {label}
                     </button>
