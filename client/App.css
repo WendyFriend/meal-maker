@@ -562,6 +562,7 @@ body:has(.pull-refresh-active:not([hidden])) {
 }
 
 .page-header-save,
+.page-header-share,
 .page-header-confirm {
     margin-left: auto;
     order: 2;

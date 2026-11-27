@@ -370,7 +370,6 @@ it('shows a new recipe on My Recipes without reloading the list', async () => {
         screen.getByRole('textbox', { name: 'Recipe name' }),
         'Lentil soup',
     );
-    await user.click(screen.getByRole('button', { name: 'Add ingredient' }));
     await user.type(
         screen.getByRole('combobox', { name: 'Ingredient 1' }),
         'Lentils{Enter}',
@@ -400,7 +399,7 @@ it('opens Create Recipe from My Meals and returns to the list', async () => {
         screen.getByRole('textbox', { name: 'Recipe name' }),
     ).toBeInTheDocument();
     expect(
-        screen.getByRole('button', { name: 'Add ingredient' }),
+        screen.getByRole('combobox', { name: 'Ingredient 1' }),
     ).toBeInTheDocument();
     await user.click(
         screen.getByRole('button', { name: 'Cancel creating recipe' }),
@@ -584,6 +583,46 @@ it('opens a My Diary meal as a recipe page and returns to My Diary', async () =>
     expect(
         await screen.findByRole('heading', { name: 'My Diary' }),
     ).toBeInTheDocument();
+});
+
+it('opens My Diary where it was left after scrolling down a meal page', async () => {
+    const user = userEvent.setup();
+    vi.mocked(getJournalEntries).mockResolvedValue([
+        {
+            id: 'plan-1',
+            eatenAt: new Date().toISOString(),
+            mealName: 'Lentil bowl',
+            ingredients: [],
+        },
+    ]);
+    render(<App />);
+    await user.click(
+        within(screen.getByRole('navigation', { name: 'Main tabs' })).getByRole(
+            'button',
+            { name: 'Diary' },
+        ),
+    );
+    fireEvent.contextMenu(
+        (
+            await screen.findByRole('button', { name: 'Meal 1, Lentil bowl' })
+        ).closest('.journal-meal-row')!,
+    );
+    await user.click(screen.getByRole('menuitem', { name: 'View Details' }));
+    await screen.findByRole('heading', { name: 'Lentil bowl' });
+
+    // Scrolled to the end, with room kept for a keyboard while editing.
+    const scroller = document.querySelector<HTMLElement>('.page-transition')!;
+    scroller.scrollTop = 1200;
+    document.documentElement.style.setProperty('--keyboard-inset', '320px');
+    await user.click(screen.getByRole('button', { name: 'Back' }));
+
+    expect(
+        await screen.findByRole('heading', { name: 'My Diary' }),
+    ).toBeInTheDocument();
+    expect(scroller.scrollTop).toBe(0);
+    expect(
+        document.documentElement.style.getPropertyValue('--keyboard-inset'),
+    ).toBe('0px');
 });
 
 it('still opens My Foods from the old My Ingredients address', async () => {

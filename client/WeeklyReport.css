@@ -1,0 +1,419 @@
+/* Weekly Report: a week of My Diary at a glance, Apple Health style. The
+   card leads with the daily average (or a tapped day), then one stacked bar
+   per day in My Diary's macro colours, then the average macros. */
+.weekly-report {
+    --macro-carbohydrate: #7f9fbd;
+    --macro-protein: #f4796c;
+    --macro-fat: #d4a85f;
+    --macro-fiber: #70a94c;
+
+    padding-top: 24px;
+    padding-bottom: calc(48px + env(safe-area-inset-bottom));
+}
+
+.weekly-report [data-macro='carbohydrate'] {
+    --macro: var(--macro-carbohydrate);
+}
+
+.weekly-report [data-macro='protein'] {
+    --macro: var(--macro-protein);
+}
+
+.weekly-report [data-macro='fat'] {
+    --macro: var(--macro-fat);
+}
+
+.weekly-report [data-macro='fiber'] {
+    --macro: var(--macro-fiber);
+}
+
+/* The week, like My Diary's date pill: ‹ This week ›. */
+.weekly-report-week {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    margin-bottom: var(--space-5);
+    padding: 2px;
+    border: 1px solid var(--border-hairline);
+    border-radius: 999px;
+    background: rgb(255 255 255 / 78%);
+}
+
+.weekly-report-week > span {
+    flex: 1;
+    color: var(--deep-green);
+    font-weight: var(--font-weight-semibold);
+    text-align: center;
+}
+
+.weekly-report-week > button {
+    display: grid;
+    flex: 0 0 44px;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 9px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--deep-green);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.weekly-report-week > button:active:not(:disabled) {
+    background: var(--surface-muted);
+}
+
+.weekly-report-week > button:disabled {
+    opacity: 0.3;
+    cursor: default;
+}
+
+.weekly-report-week svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.weekly-report-status {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-3);
+    padding: 64px 0;
+    color: var(--text-muted);
+}
+
+.weekly-report-status p {
+    margin: 0;
+}
+
+.weekly-report-retry {
+    padding: 8px 16px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text-h);
+    font: inherit;
+    cursor: pointer;
+}
+
+.weekly-report-content {
+    animation: motion-content-in var(--motion-fade) var(--motion-ease);
+}
+
+.weekly-report-card {
+    padding: var(--space-5) var(--space-5) var(--space-4);
+    border: 1px solid rgb(36 69 65 / 7%);
+    border-radius: 16px;
+    background: rgb(255 255 255 / 78%);
+    box-shadow: 0 3px 12px rgb(54 44 31 / 4%);
+}
+
+.weekly-report-summary p {
+    margin: 0;
+}
+
+.weekly-report-eyebrow {
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.weekly-report-total {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    margin-top: 2px;
+    color: var(--deep-green);
+}
+
+.weekly-report-total strong {
+    font-size: 40px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+}
+
+.weekly-report-total span {
+    color: var(--text-muted);
+    font-size: var(--font-size-md);
+}
+
+.weekly-report-note {
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+}
+
+/* The chart: gridlines with their values on the right (as Apple Health),
+   the average as a labelled dashed line, and a bar per day. */
+.weekly-report-chart {
+    --chart-height: 180px;
+    --label-column: 44px;
+
+    position: relative;
+    margin-top: var(--space-5);
+}
+
+.weekly-report-grid {
+    position: absolute;
+    inset: 0 0 auto;
+    height: var(--chart-height);
+    pointer-events: none;
+}
+
+.weekly-report-grid > span {
+    position: absolute;
+    right: 0;
+    left: 0;
+    padding-left: calc(100% - var(--label-column) + 6px);
+    border-bottom: 1px solid var(--border-hairline);
+    color: var(--text-muted);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    transform: translateY(50%);
+}
+
+.weekly-report-grid > span:not(.weekly-report-average) {
+    border-bottom-style: solid;
+    transform: none;
+}
+
+/* Values sit just above their line. */
+.weekly-report-grid > span:not(.weekly-report-average) {
+    padding-bottom: 3px;
+}
+
+.weekly-report-grid > .weekly-report-average {
+    z-index: 2;
+    border-bottom: 1.5px dashed var(--deep-green);
+    color: var(--deep-green);
+    font-weight: var(--font-weight-semibold);
+    padding-bottom: 3px;
+    transform: none;
+}
+
+.weekly-report-bars {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    margin-right: var(--label-column);
+}
+
+.weekly-report-day {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text-muted);
+    font: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.weekly-report-day:disabled {
+    cursor: default;
+}
+
+.weekly-report-column {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    width: 100%;
+    height: var(--chart-height);
+}
+
+/* Carbs at the bottom, then protein, then fat, as My Diary's bar reads
+   left to right. */
+.weekly-report-bar {
+    display: flex;
+    flex-direction: column-reverse;
+    width: min(62%, 30px);
+    min-height: 0;
+    overflow: hidden;
+    border-radius: 7px 7px 3px 3px;
+    transform-origin: bottom;
+    animation: weekly-report-grow var(--motion-screen) var(--motion-ease) both;
+    transition: opacity var(--motion-fade) var(--motion-ease);
+}
+
+.weekly-report-bar > span {
+    flex-basis: 0;
+    min-height: 0;
+    background: linear-gradient(
+        120deg,
+        color-mix(in srgb, var(--macro) 87%, white),
+        var(--macro)
+    );
+}
+
+/* A thin seam between the macros. */
+.weekly-report-bar > span + span {
+    box-shadow: 0 1px 0 rgb(255 255 255 / 70%);
+}
+
+.weekly-report-chart[data-selecting]
+    .weekly-report-day:not([data-selected])
+    .weekly-report-bar {
+    opacity: 0.35;
+}
+
+.weekly-report-day-name {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+}
+
+.weekly-report-day[data-today] .weekly-report-day-name {
+    color: var(--coral);
+}
+
+.weekly-report-day[data-selected] .weekly-report-day-name {
+    background: var(--deep-green);
+    color: #fff;
+}
+
+.weekly-report-day:focus-visible {
+    outline: none;
+}
+
+.weekly-report-day:focus-visible .weekly-report-day-name {
+    outline: 2px solid var(--coral);
+    outline-offset: 2px;
+}
+
+.weekly-report-legend {
+    display: flex;
+    justify-content: center;
+    gap: var(--space-4);
+    margin: var(--space-4) 0 0;
+    padding: 0;
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+    list-style: none;
+}
+
+.weekly-report-legend li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.weekly-report-legend li::before {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--macro);
+    content: '';
+}
+
+/* The macros: grams, share of the calories, and a thin bar each. */
+.weekly-report-macros {
+    margin-top: var(--space-6);
+}
+
+.weekly-report-macros h2 {
+    margin: 0 0 var(--space-2) 4px;
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+    text-transform: uppercase;
+}
+
+.weekly-report-macros ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.weekly-report-macros li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto 44px;
+    align-items: baseline;
+    column-gap: var(--space-3);
+    padding: 12px 4px;
+    color: var(--text-h);
+}
+
+.weekly-report-macros li + li {
+    border-top: 1px solid var(--border-hairline);
+}
+
+.weekly-report-macro-name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.weekly-report-macro-name::before {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--macro);
+    content: '';
+}
+
+.weekly-report-macro-value {
+    font-weight: var(--font-weight-semibold);
+    font-variant-numeric: tabular-nums;
+}
+
+.weekly-report-macro-share {
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.weekly-report-macro-track {
+    grid-column: 1 / -1;
+    height: 4px;
+    margin-top: 8px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--surface-muted);
+}
+
+.weekly-report-macro-track > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--macro);
+    transition: width var(--motion-screen) var(--motion-ease);
+}
+
+@keyframes weekly-report-grow {
+    from {
+        transform: scaleY(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .weekly-report-content,
+    .weekly-report-bar {
+        animation: none;
+    }
+
+    .weekly-report-bar,
+    .weekly-report-macro-track > span {
+        transition: none;
+    }
+}

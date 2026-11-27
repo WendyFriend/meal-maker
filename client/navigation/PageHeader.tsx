@@ -1,4 +1,4 @@
-import type { Ref } from 'react';
+import type { ReactNode, Ref } from 'react';
 import Brand from '../components/Brand';
 import EditIcon from '../components/EditIcon';
 import {
@@ -35,6 +35,8 @@ type PageHeaderProps = {
     menuOpen: boolean;
     menuButtonRef: Ref<HTMLButtonElement>;
     showMenu?: boolean;
+    /** The right of a sub-page's header, e.g. a recipe's Share. */
+    trailing?: ReactNode;
 };
 
 export default function PageHeader({
@@ -49,6 +51,7 @@ export default function PageHeader({
     menuOpen,
     menuButtonRef,
     showMenu = true,
+    trailing,
 }: PageHeaderProps) {
     const config = pageConfig[currentPage];
     // Editing a My Diary meal confirms from the header, like an iOS
@@ -231,7 +234,8 @@ export default function PageHeader({
                     </button>
                 ) : config.type !== 'main' &&
                   currentPage !== 'recipe-detail' &&
-                  currentPage !== 'plan-meal-detail' ? (
+                  currentPage !== 'plan-meal-detail' &&
+                  currentPage !== 'weekly-report' ? (
                     <div className="page-header-actions">
                         <button
                             type="button"
@@ -241,7 +245,9 @@ export default function PageHeader({
                             Log out
                         </button>
                     </div>
-                ) : null}
+                ) : (
+                    (trailing ?? null)
+                )}
             </div>
         </header>
     );

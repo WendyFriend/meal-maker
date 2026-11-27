@@ -1,4 +1,6 @@
 import PageHeader, { type HeaderEditActions } from './navigation/PageHeader';
+import ShareButton from './components/ShareButton';
+import WeeklyReport from './WeeklyReport';
 import NavigationPanel from './navigation/NavigationPanel';
 import BottomNavigation from './navigation/BottomNavigation';
 import {
@@ -42,6 +44,7 @@ import {
 } from './services/recipeService';
 import { photoList, uploadPhoto } from './services/photoService';
 import { resetKeyboardRoom } from './utils/revealAboveKeyboard';
+import { PAGE_SCROLLER, pageScroller } from './utils/pageScroll';
 import { animate, MOTION } from './utils/motion';
 import MealMakerForm from './meal-generator/components/MealMakerForm';
 import { MealMakerIntro } from './meal-generator/components/MealMakerIntro';
@@ -188,7 +191,7 @@ function App() {
         const record = (event: Event) => {
             if (
                 event.target instanceof HTMLElement &&
-                event.target.matches('.page-transition')
+                event.target.matches(PAGE_SCROLLER)
             )
                 tabScroll.current[scrollOwner.current] = event.target.scrollTop;
         };
@@ -331,19 +334,28 @@ function App() {
         subPageParent[currentPage] === 'my-recipes';
 
     useLayoutEffect(() => {
-        const scroller =
-            document.querySelector<HTMLElement>('.page-transition');
+        const scroller = pageScroller();
         scrollOwner.current = currentPage;
-        const switchedTab =
+        // Arriving at a main tab: from another tab, from another tab's
+        // sub-page, or Back from its own (a recipe → My Recipes). All pages
+        // share one scroller, so the tab opens where it was left (the top the
+        // first time), with no keyboard room kept from the page before.
+        // Meal Maker keeps its form scroll and My Foods its own restore below.
+        const previousTab =
+            pageConfig[previousPage.current].type === 'main'
+                ? previousPage.current
+                : subPageParent[previousPage.current];
+        const arrivedAtTab =
             previousPage.current !== currentPage &&
-            pageConfig[previousPage.current].type === 'main' &&
-            pageConfig[currentPage].type === 'main';
-        if (switchedTab) {
-            // All tabs share one scroller: each opens where it was left (the
-            // top the first time), with no keyboard room from the last one.
-            resetKeyboardRoom();
-        }
-        if (switchedTab && scroller && currentPage !== 'meal-maker') {
+            pageConfig[currentPage].type === 'main' &&
+            previousTab !== undefined;
+        const switchedTab = arrivedAtTab && previousTab !== currentPage;
+        const restoresTab =
+            arrivedAtTab &&
+            currentPage !== 'meal-maker' &&
+            (switchedTab || currentPage !== 'my-ingredients');
+        if (switchedTab || restoresTab) resetKeyboardRoom();
+        if (restoresTab && scroller) {
             scroller.scrollTop = tabScroll.current[currentPage] ?? 0;
         } else if (scroller && currentPage === 'meal-photo') {
             scroller.scrollTop = 0;
@@ -518,8 +530,7 @@ function App() {
     }
 
     function openSavedIngredient(ingredient: UserIngredient, edit = false) {
-        ingredientListScroll.current =
-            document.querySelector('.page-transition')?.scrollTop ?? 0;
+        ingredientListScroll.current = pageScroller()?.scrollTop ?? 0;
         pendingIngredientEdit.current = edit;
         setIngredientEditor({ editing: false, saving: false });
         setSelectedSavedIngredientId(ingredient.ingredientId);
@@ -810,8 +821,7 @@ function App() {
     }
 
     function openMealPhoto(id: string) {
-        mealMakerScroll.current =
-            document.querySelector('.page-transition')?.scrollTop ?? 0;
+        mealMakerScroll.current = pageScroller()?.scrollTop ?? 0;
         setOpenPhotoId(id);
         navigateToPage('meal-photo');
     }
@@ -1265,7 +1275,8 @@ function App() {
                         currentPage === 'recipe-detail' ||
                         currentPage === 'plan-meal-detail' ||
                         currentPage === 'create-recipe' ||
-                        currentPage === 'meal-photo'
+                        currentPage === 'meal-photo' ||
+                        currentPage === 'weekly-report'
                     }
                     editActions={
                         currentPage === 'my-journal' && diaryEditActions
@@ -1283,6 +1294,17 @@ function App() {
                               recipeNameEditor
                               ? { ...recipeNameEditor, subject: 'meal' }
                               : undefined
+                    }
+                    trailing={
+                        currentPage === 'recipe-detail' &&
+                        selectedRecipe?.id ? (
+                            <ShareButton
+                                className="page-header-share"
+                                target={{ recipeId: selectedRecipe.id }}
+                                title={selectedRecipe.recipeName}
+                                label="Share recipe"
+                            />
+                        ) : undefined
                     }
                     onBack={() => {
                         const parent = subPageParent[currentPage];
@@ -1406,8 +1428,13 @@ function App() {
                                 key={`profile-${user.id}`}
                                 onSignOut={handleSignOut}
                                 onAccountDeleted={handleAccountDeleted}
+                                onOpenWeeklyReport={() =>
+                                    navigateToPage('weekly-report')
+                                }
                             />
                         )}
+
+                        {currentPage === 'weekly-report' && <WeeklyReport />}
 
                         {(isRecipesPage || hasVisitedRecipes) && (
                             <MyMeals

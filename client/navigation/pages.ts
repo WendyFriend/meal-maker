@@ -59,6 +59,7 @@ export const pageConfig = {
     },
     // A Meal Maker photo with the foods found in it.
     'meal-photo': { type: 'sub', title: 'Photo' },
+    'weekly-report': { type: 'sub', title: 'Weekly Report' },
     // A My Diary meal shown as a recipe; it may not exist in My Recipes.
     'plan-meal-detail': {
         type: 'sub',
@@ -98,4 +99,5 @@ export const subPageParent: Partial<Record<Page, Page>> = {
     'create-recipe': 'my-recipes',
     'plan-meal-detail': 'my-journal',
     'meal-photo': 'meal-maker',
+    'weekly-report': 'profile',
 };

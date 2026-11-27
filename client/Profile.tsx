@@ -20,9 +20,11 @@ import './Profile.css';
 export default function Profile({
     onSignOut,
     onAccountDeleted,
+    onOpenWeeklyReport,
 }: {
     onSignOut: () => void;
     onAccountDeleted: () => void;
+    onOpenWeeklyReport?: () => void;
 }) {
     const { user } = useAuth();
     const [error, setError] = useState('');
@@ -62,6 +64,36 @@ export default function Profile({
                 </span>
                 <p className="profile-email">{email}</p>
             </div>
+
+            {onOpenWeeklyReport && (
+                <section
+                    className="profile-settings profile-insights"
+                    aria-labelledby="profile-insights-title"
+                >
+                    <h2 id="profile-insights-title">Insights</h2>
+                    <button
+                        type="button"
+                        className="profile-switch-row profile-link-row"
+                        onClick={onOpenWeeklyReport}
+                    >
+                        <span className="profile-link-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24">
+                                <path d="M5 19V11M10 19V6M15 19v-9M20 19V4" />
+                            </svg>
+                        </span>
+                        <span className="profile-link-label">
+                            Weekly Report
+                        </span>
+                        <svg
+                            className="profile-link-chevron"
+                            viewBox="0 0 24 24"
+                            aria-hidden="true"
+                        >
+                            <path d="m10 6 6 6-6 6" />
+                        </svg>
+                    </button>
+                </section>
+            )}
 
             <section
                 className="profile-settings"
