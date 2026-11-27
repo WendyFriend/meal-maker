@@ -1,0 +1,107 @@
+/* A shared recipe or day (/s/<id>): the app's look, nothing to edit, and a
+   quiet way to try Meal Maker for people without it. */
+.shared-app .page-header-inner {
+    justify-content: space-between;
+}
+
+.shared-brand-link {
+    color: inherit;
+    text-decoration: none;
+}
+
+.shared-try {
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: var(--coral);
+    color: #fff;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.shared-try:focus-visible,
+.shared-footer-try:focus-visible,
+.shared-retry:focus-visible {
+    outline: 2px solid var(--coral);
+    outline-offset: 2px;
+}
+
+.shared-content {
+    padding-top: var(--space-6);
+    padding-bottom: calc(var(--space-12) + env(safe-area-inset-bottom));
+    animation: motion-fade-in var(--motion-fade) var(--motion-ease);
+}
+
+/* A shared recipe's photo starts under the header, as on Recipe Detail,
+   and a shared day's title where My Diary's is (it brings its own room). */
+.shared-content:has(.shared-recipe [data-has-photo]),
+.shared-content:has(.shared-day) {
+    padding-top: 0;
+}
+
+.shared-status {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-2);
+    padding: 20svh var(--space-4) 0;
+    color: var(--text-muted);
+    text-align: center;
+}
+
+.shared-status h1 {
+    margin: 0;
+    color: var(--text-h);
+    font-size: var(--font-size-lg);
+}
+
+.shared-status p {
+    margin: 0;
+}
+
+.shared-retry {
+    margin-top: var(--space-3);
+    padding: 8px 16px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text-h);
+    font: inherit;
+    cursor: pointer;
+}
+
+.shared-footer {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-3);
+    margin-top: var(--space-12);
+    padding-top: var(--space-6);
+    border-top: 1px solid var(--border-hairline);
+    color: var(--text-muted);
+    font-size: var(--font-size-sm);
+    text-align: center;
+}
+
+.shared-footer p {
+    max-width: 32ch;
+    margin: 0;
+}
+
+.shared-footer strong {
+    color: var(--text-h);
+}
+
+.shared-footer-try {
+    padding: 10px 20px;
+    border-radius: 999px;
+    background: var(--coral);
+    color: #fff;
+    font-weight: var(--font-weight-semibold);
+    text-decoration: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .shared-content {
+        animation: none;
+    }
+}

@@ -17,16 +17,18 @@ import { contextMenuPosition } from './components/contextMenuPosition';
 import SwipeableCollectionRow from './components/SwipeableCollectionRow';
 import MealMicronutrients from './meal-generator/components/MealMicronutrients';
 import NutritionOverview from './meal-generator/components/NutritionOverview';
-import { localDateValue } from './journal/nutrition';
+import { addDays, displayDay, localDateValue } from './journal/nutrition';
 import { subscribeJournalChanges } from './journal/changes';
 import PlanCalendar from './journal/PlanCalendar';
 import JournalMealIngredients from './journal/JournalMealIngredients';
 import { combineFoods } from './journal/foodList';
+import DiaryViewTabs, { type DiaryView } from './journal/DiaryViewTabs';
 import IngredientSectionRow from './components/IngredientSectionRow';
 import {
     calorieScale,
     hasUnavailableNutrition,
     knownNutritionIngredients,
+    macroPercentages,
     totalFiber,
     totalNutrition,
 } from './utils/nutrition';
@@ -39,6 +41,7 @@ import {
     updateJournalEntryName,
 } from './services/journalService';
 import { MissingJournalEntryError } from './services/journalErrors';
+import ShareButton from './components/ShareButton';
 import PullRefreshIndicator from './components/PullRefreshIndicator';
 import { usePullToRefresh } from './hooks/usePullToRefresh';
 import { useUndoableDelete } from './hooks/useUndoableDelete';
@@ -57,34 +60,6 @@ import { useCalorieBars } from './settings';
 import './components/SavedCollection.css';
 import './MyJournal.css';
 
-function displayDay(day: string) {
-    const [year, month, date] = day.split('-').map(Number);
-    return new Date(year, month - 1, date).toLocaleDateString('en-AU', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-    });
-}
-
-function shiftDay(day: string, offset: number) {
-    const [year, month, date] = day.split('-').map(Number);
-    return localDateValue(new Date(year, month - 1, date + offset));
-}
-
-function macroPercentages(ingredients: JournalEntry['ingredients']) {
-    const totals = totalNutrition(ingredients);
-    const carbohydrate = totals.carbohydrate * 4;
-    const protein = totals.protein * 4;
-    const fat = totals.fat * 9;
-    const total = carbohydrate + protein + fat;
-    return {
-        carbohydrate: total > 0 ? (carbohydrate / total) * 100 : 0,
-        protein: total > 0 ? (protein / total) * 100 : 0,
-        fat: total > 0 ? (fat / total) * 100 : 0,
-    };
-}
-
-/** Move Up, Move Down and Delete, with a separator. */
 /** A meal menu's height: 44px items plus Delete's divider. */
 function mealMenuHeight(items: number) {
     return items * 44 + 19;
@@ -156,7 +131,7 @@ export default function MyJournal({
     const [day, setDay] = useState(() => localDateValue());
     const [calendarOpen, setCalendarOpen] = useState(false);
     const [attempt, setAttempt] = useState(0);
-    const [view, setView] = useState<'meals' | 'foods' | 'nutrients'>('meals');
+    const [view, setView] = useState<DiaryView>('meals');
     const [expandedEntryIds, setExpandedEntryIds] = useState<string[]>([]);
     // Meals whose ingredients are being edited show a calmer header.
     const [editingEntryIds, setEditingEntryIds] = useState<ReadonlySet<string>>(
@@ -331,9 +306,6 @@ export default function MyJournal({
             );
         },
     });
-    const mealsTabRef = useRef<HTMLButtonElement>(null);
-    const foodsTabRef = useRef<HTMLButtonElement>(null);
-    const nutrientsTabRef = useRef<HTMLButtonElement>(null);
     const [refreshing, setRefreshing] = useState(false);
     const refreshingRef = useRef(false);
     const requestIdRef = useRef(0);
@@ -964,30 +936,45 @@ export default function MyJournal({
                         bar: always in the same place, never hidden while a
                         meal is edited, and away from the meals. Tapping it
                         mid-edit saves that edit first (save on leave). */}
-                    <button
-                        type="button"
-                        className="journal-add-meal-button"
-                        aria-label="Add meal"
-                        title="Add meal"
-                        disabled={
-                            !current ||
-                            Boolean(current.error) ||
-                            Boolean(shownNewMeal) ||
-                            Boolean(liftedId)
-                        }
-                        onClick={openAddMeal}
-                    >
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M12 4.5v15M4.5 12h15" />
-                        </svg>
-                    </button>
+                    <div className="journal-title-actions">
+                        {/* A link to this day anyone can open, no account
+                        needed: what was eaten, as it is now. */}
+                        <ShareButton
+                            target={{ day }}
+                            title={`My Diary, ${displayDay(day)}`}
+                            label="Share this day"
+                            disabled={
+                                !current ||
+                                Boolean(current.error) ||
+                                entries.length === 0 ||
+                                Boolean(liftedId)
+                            }
+                        />
+                        <button
+                            type="button"
+                            className="journal-add-meal-button"
+                            aria-label="Add meal"
+                            title="Add meal"
+                            disabled={
+                                !current ||
+                                Boolean(current.error) ||
+                                Boolean(shownNewMeal) ||
+                                Boolean(liftedId)
+                            }
+                            onClick={openAddMeal}
+                        >
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M12 4.5v15M4.5 12h15" />
+                            </svg>
+                        </button>
+                    </div>
                 </div>
                 <div className="journal-date-row">
                     <button
                         type="button"
                         aria-label="Previous day"
                         disabled={Boolean(liftedId)}
-                        onClick={() => selectDay(shiftDay(day, -1))}
+                        onClick={() => selectDay(addDays(day, -1))}
                     >
                         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                             <path d="m14 6-6 6 6 6" />
@@ -1016,7 +1003,7 @@ export default function MyJournal({
                         type="button"
                         aria-label="Next day"
                         disabled={Boolean(liftedId)}
-                        onClick={() => selectDay(shiftDay(day, 1))}
+                        onClick={() => selectDay(addDays(day, 1))}
                     >
                         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                             <path d="m10 6 6 6-6 6" />
@@ -1072,77 +1059,11 @@ export default function MyJournal({
                         partial={dailyNutritionPartial}
                         empty={ingredients.length === 0}
                     />
-                    <div
-                        className="journal-view-tabs"
-                        role="tablist"
-                        aria-label="Diary views"
-                        onKeyDown={(event) => {
-                            const views = [
-                                'meals',
-                                'foods',
-                                'nutrients',
-                            ] as const;
-                            const currentIndex = views.indexOf(view);
-                            const next =
-                                event.key === 'ArrowRight'
-                                    ? views[(currentIndex + 1) % views.length]
-                                    : event.key === 'ArrowLeft'
-                                      ? views[
-                                            (currentIndex + views.length - 1) %
-                                                views.length
-                                        ]
-                                      : event.key === 'End'
-                                        ? 'nutrients'
-                                        : event.key === 'Home'
-                                          ? 'meals'
-                                          : null;
-                            if (!next) return;
-                            event.preventDefault();
-                            setView(next);
-                            ({
-                                meals: mealsTabRef,
-                                foods: foodsTabRef,
-                                nutrients: nutrientsTabRef,
-                            })[next].current?.focus();
-                        }}
-                    >
-                        <button
-                            ref={mealsTabRef}
-                            type="button"
-                            role="tab"
-                            id="journal-meals-tab"
-                            aria-controls="journal-meals-panel"
-                            aria-selected={view === 'meals'}
-                            tabIndex={view === 'meals' ? 0 : -1}
-                            onClick={() => setView('meals')}
-                        >
-                            Meals
-                        </button>
-                        <button
-                            ref={foodsTabRef}
-                            type="button"
-                            role="tab"
-                            id="journal-foods-tab"
-                            aria-controls="journal-foods-panel"
-                            aria-selected={view === 'foods'}
-                            tabIndex={view === 'foods' ? 0 : -1}
-                            onClick={() => setView('foods')}
-                        >
-                            Food List
-                        </button>
-                        <button
-                            ref={nutrientsTabRef}
-                            type="button"
-                            role="tab"
-                            id="journal-nutrients-tab"
-                            aria-controls="journal-nutrients-panel"
-                            aria-selected={view === 'nutrients'}
-                            tabIndex={view === 'nutrients' ? 0 : -1}
-                            onClick={() => setView('nutrients')}
-                        >
-                            Key nutrients
-                        </button>
-                    </div>
+                    <DiaryViewTabs
+                        view={view}
+                        onChange={setView}
+                        idPrefix="journal"
+                    />
                     <div
                         id="journal-meals-panel"
                         role="tabpanel"

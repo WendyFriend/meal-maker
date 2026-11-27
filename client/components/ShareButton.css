@@ -1,0 +1,49 @@
+/* A plain coral share symbol with a 44px target, like the title icons. */
+.share-button {
+    display: grid;
+    flex: 0 0 44px;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 10px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--coral);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+        background-color 160ms ease,
+        transform 160ms ease;
+}
+
+.share-button svg {
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.share-button:active:not(:disabled) {
+    background: var(--surface-muted);
+    transform: scale(0.92);
+}
+
+.share-button:focus-visible {
+    outline: 2px solid var(--coral);
+    outline-offset: 2px;
+}
+
+.share-button:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .share-button {
+        transition: none;
+    }
+}

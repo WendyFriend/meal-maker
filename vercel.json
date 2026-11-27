@@ -23,6 +23,7 @@
         { "source": "/my-foods", "destination": "/index.html" },
         { "source": "/my-ingredients", "destination": "/index.html" },
         { "source": "/profile", "destination": "/index.html" },
-        { "source": "/settings", "destination": "/index.html" }
+        { "source": "/settings", "destination": "/index.html" },
+        { "source": "/s/:id", "destination": "/index.html" }
     ]
 }

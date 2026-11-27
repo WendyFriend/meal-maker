@@ -46,7 +46,8 @@ export default function PhotoPicker({
     label: string;
     className?: string;
     disabled?: boolean;
-    actions: PhotoActions;
+    /** Without it, read-only (a shared recipe): the photos open to view. */
+    actions?: PhotoActions;
 }) {
     const takeRef = useRef<HTMLInputElement>(null);
     const chooseRef = useRef<HTMLInputElement>(null);
@@ -96,7 +97,7 @@ export default function PhotoPicker({
         // The first photo shows at once; more join the set once saved.
         if (!cover) setPreview(URL.createObjectURL(prepared[0]));
         try {
-            await actions.add(prepared);
+            await actions?.add(prepared);
         } catch {
             fail(
                 prepared.length > 1
@@ -127,7 +128,7 @@ export default function PhotoPicker({
         setPending(next);
         if (!photoList(next).length) setViewing(false);
         try {
-            await actions.change(next);
+            await actions?.change(next);
         } catch {
             fail(message);
         } finally {
@@ -295,10 +296,14 @@ export default function PhotoPicker({
                             </span>
                         )}
                     </button>
-                    {busy ? spinner : menu}
+                    {busy ? spinner : actions && menu}
                 </span>
-            ) : (
+            ) : actions ? (
                 menu
+            ) : (
+                <span className={`photo-picker ${className}`.trim()}>
+                    {placeholder}
+                </span>
             )}
             {viewing && list.length > 0 && (
                 <PhotoViewer
@@ -307,11 +312,11 @@ export default function PhotoPicker({
                     startAt={Math.max(0, list.indexOf(cover ?? ''))}
                     label={`${label[0].toUpperCase()}${label.slice(1)} photo`}
                     busy={busy}
-                    onMakeCover={makeCover}
-                    onRemove={remove}
-                    onReorder={reorder}
+                    onMakeCover={actions && makeCover}
+                    onRemove={actions && remove}
+                    onReorder={actions && reorder}
                     captions={captions}
-                    onCaption={caption}
+                    onCaption={actions && caption}
                     onClose={() => setViewing(false)}
                 />
             )}

@@ -5,14 +5,23 @@ import { Analytics } from '@vercel/analytics/react';
 import './index.css';
 import App from './App.tsx';
 import { AuthProvider } from './auth/AuthContext';
+import SharedPage from './SharedPage';
+import { shareIdFromPath } from './services/shareService';
 
 registerSW({ immediate: true });
 
+const sharedId = shareIdFromPath(window.location.pathname);
+
 createRoot(document.getElementById('root')!).render(
     <StrictMode>
-        <AuthProvider>
-            <App />
-        </AuthProvider>
+        {sharedId ? (
+            // A shared recipe or day: for anyone, no account or sign-in.
+            <SharedPage id={sharedId} />
+        ) : (
+            <AuthProvider>
+                <App />
+            </AuthProvider>
+        )}
         <Analytics />
     </StrictMode>,
 );

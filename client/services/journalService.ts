@@ -7,14 +7,14 @@ import { localDayBounds } from '../journal/nutrition';
 import { notifyJournalChanged } from '../journal/changes';
 import { MissingJournalEntryError } from './journalErrors';
 
-type JournalRow = {
+export type JournalRow = {
     id: string;
     eaten_at: string;
     meal_name: string;
     ingredients: JournalEntry['ingredients'];
     plan_position?: number | null;
 };
-function toEntry(row: JournalRow): JournalEntry {
+export function toEntry(row: JournalRow): JournalEntry {
     return {
         id: row.id,
         eatenAt: row.eaten_at,
@@ -23,6 +23,21 @@ function toEntry(row: JournalRow): JournalEntry {
         planPosition: row.plan_position ?? undefined,
     };
 }
+/** Every meal eaten from `start` up to (not including) `end`, oldest first. */
+export async function getJournalEntriesBetween(
+    start: string,
+    end: string,
+): Promise<JournalEntry[]> {
+    const { data, error } = await supabase
+        .from('journal_entries')
+        .select('*')
+        .gte('eaten_at', start)
+        .lt('eaten_at', end)
+        .order('eaten_at');
+    if (error) throw error;
+    return (data as JournalRow[]).map(toEntry);
+}
+
 export async function getJournalEntries(day: string): Promise<JournalEntry[]> {
     const { start, end } = localDayBounds(day);
     const { data, error } = await supabase

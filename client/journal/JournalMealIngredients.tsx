@@ -14,6 +14,7 @@ import type {
     UserIngredient,
 } from '../../shared/types/types';
 import CloseIcon from '../components/CloseIcon';
+import MealTotal from './MealTotal';
 import IngredientSection, {
     IngredientSectionActions,
 } from '../components/IngredientSection';
@@ -44,17 +45,8 @@ import {
     getCachedIngredientNutrition,
     getIngredientNutrition,
 } from '../services/micronutrientService';
-import {
-    calorieScale,
-    hasUnavailableNutrition,
-    knownNutritionIngredients,
-    totalNutrition,
-} from '../utils/nutrition';
+import { calorieScale } from '../utils/nutrition';
 import '../meal-generator/components/MealResult.css';
-
-function amount(value: number) {
-    return Number(value.toFixed(1));
-}
 
 function withResolvedNutrition(
     ingredient: MealIngredient,
@@ -238,9 +230,6 @@ export default function JournalMealIngredients({
     const ingredients = editing || saving ? draft : entryIngredients;
     // Entering a name or weight: extra controls step aside until done.
     const keyboardUp = editing && (adding || typing);
-    const knownIngredients = knownNutritionIngredients(ingredients);
-    const totals = totalNutrition(knownIngredients);
-    const incompleteNutrition = hasUnavailableNutrition(ingredients);
     const ingredientCalorieScale = calorieScale(ingredients);
 
     function updateDraft(
@@ -1191,34 +1180,7 @@ export default function JournalMealIngredients({
             {/* A new meal has nothing to total yet, and while typing the
                 total steps aside; it returns, updated, with the keyboard. */}
             {ingredients.length > 0 && !keyboardUp && (
-                <div
-                    className="journal-meal-total"
-                    role="group"
-                    aria-label="Meal total"
-                >
-                    {knownIngredients.length ? (
-                        <>
-                            <span className="journal-meal-total-line">
-                                <strong>Total:</strong>{' '}
-                                {amount(totals.calories)}
-                                {' kcal · '}
-                                {amount(totals.protein)}
-                                {' g protein · '}
-                                {amount(totals.carbohydrate)}
-                                {' g carbs · '}
-                                {amount(totals.fat)} g fat
-                            </span>
-                            {incompleteNutrition && (
-                                <small>
-                                    Based on ingredients with available
-                                    nutrition data
-                                </small>
-                            )}
-                        </>
-                    ) : (
-                        'Nutrition unavailable for some ingredients.'
-                    )}
-                </div>
+                <MealTotal ingredients={ingredients} />
             )}
             {/* Outside the card, so Undo still works if the meal collapses. */}
             {discardUndo.undoToast &&

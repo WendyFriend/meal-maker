@@ -1,6 +1,6 @@
 import type { JournalEntry } from '../../shared/types/journal';
 import type { MealIngredient } from '../../shared/types/types';
-import { localDateValue, localDayBounds } from './nutrition';
+import { dateOfDay, localDateValue, localDayBounds } from './nutrition';
 
 /**
  * A time on `day` after every meal already planned, so a new meal is listed
@@ -29,11 +29,9 @@ export function nextPlanTime(
 
 /** "Sunday lentils": the plan day's weekday and the first ingredient. */
 export function defaultMealName(day: string, ingredients: MealIngredient[]) {
-    const [year, month, date] = day.split('-').map(Number);
-    const weekday = new Date(year, month - 1, date).toLocaleDateString(
-        'en-AU',
-        { weekday: 'long' },
-    );
+    const weekday = dateOfDay(day).toLocaleDateString('en-AU', {
+        weekday: 'long',
+    });
     // "Rice, cooked" reads as "rice".
     const food = ingredients[0]?.name.split(',')[0].trim().toLowerCase();
     return food ? `${weekday} ${food}` : `${weekday} meal`;
