@@ -192,8 +192,14 @@ function App() {
             if (
                 event.target instanceof HTMLElement &&
                 event.target.matches(PAGE_SCROLLER)
-            )
+            ) {
                 tabScroll.current[scrollOwner.current] = event.target.scrollTop;
+                // A sub-page's bar shows its divider only once scrolled.
+                event.target.parentElement?.toggleAttribute(
+                    'data-scrolled',
+                    event.target.scrollTop > 0,
+                );
+            }
         };
         document.addEventListener('scroll', record, {
             capture: true,

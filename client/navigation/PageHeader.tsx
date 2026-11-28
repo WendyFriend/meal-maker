@@ -5,7 +5,7 @@ import {
     CancelButton,
     ConfirmButton,
 } from '../components/ConfirmCancelButtons';
-import { pageConfig, type Page } from './pages';
+import { pageConfig, subPageParent, tabLabels, type Page } from './pages';
 
 /** Header ✕ / ✓ for an edit that is not a form (e.g. a My Diary meal). */
 export type HeaderEditActions = {
@@ -54,13 +54,20 @@ export default function PageHeader({
     trailing,
 }: PageHeaderProps) {
     const config = pageConfig[currentPage];
+    // Main tabs with their own large title (not Discover): on phones the
+    // title starts the page, as in Apple's apps, so the brand bar goes and
+    // an edit bar floats over the top instead of pushing the page down.
+    const titledTab = config.type === 'main' && currentPage !== 'meal-maker';
+    // Sub-pages go back to a tab; phones name it beside the ‹, as iOS does.
+    const parent = subPageParent[currentPage];
+    const backLabel = parent && tabLabels[parent];
     // Editing a My Diary meal confirms from the header, like an iOS
     // navigation bar in edit mode, leaving the meal itself uncluttered.
     // The header is part of the edit, so tapping it never saves on leave.
     if (editActions) {
         return (
             <header
-                className="page-header page-header-create-recipe page-header-name-edit"
+                className={`page-header page-header-create-recipe page-header-name-edit${titledTab ? ' page-header-overlay' : ''}`}
                 data-part-of-edit=""
             >
                 <div className="page-header-inner">
@@ -160,7 +167,7 @@ export default function PageHeader({
     }
     return (
         <header
-            className={`page-header ${themed ? 'page-header-meal-maker' : ''}`}
+            className={`page-header ${themed ? 'page-header-meal-maker' : ''}${titledTab && !editor && !onEdit ? ' page-header-titled-tab' : ''}${config.type === 'sub' ? ' page-header-sub' : ''}`}
         >
             <div className="page-header-inner">
                 {editor ? (
@@ -180,7 +187,15 @@ export default function PageHeader({
                             onClick={onBack}
                             aria-label="Back"
                         >
-                            ‹
+                            <span aria-hidden="true">‹</span>
+                            {backLabel && (
+                                <span
+                                    className="page-header-back-label"
+                                    aria-hidden="true"
+                                >
+                                    {backLabel}
+                                </span>
+                            )}
                         </button>
                     )
                 )}

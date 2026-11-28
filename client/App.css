@@ -133,6 +133,11 @@
     line-height: 1;
 }
 
+/* Only phones name the tab a sub-page goes back to. */
+.page-header-back-label {
+    display: none;
+}
+
 .page-header-menu:hover,
 .page-header-back:hover {
     background: var(--accent-bg);
@@ -308,6 +313,87 @@ body:has(.pull-refresh-active:not([hidden])) {
 }
 
 @media (max-width: 640px) {
+    /* Diary, Recipes, Foods and Profile start with their own large title
+       (see PageHeader), so the brand bar would only take room. */
+    .app:has(> .bottom-navigation) > .page-header-titled-tab {
+        display: none;
+    }
+
+    /* Sub-pages get an iOS navigation bar: "‹ Recipes" on the left, their
+       actions on the right, no brand, and a divider only once the page is
+       scrolled (data-scrolled, set by App), so at rest it reads as part of
+       the page. */
+    .app > .page-header-sub {
+        border-bottom-color: transparent;
+        background: transparent;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+        transition:
+            border-color var(--motion-fade) var(--motion-ease),
+            background-color var(--motion-fade) var(--motion-ease);
+    }
+
+    /* One background under the bar and the page, so at rest they meet with
+       no seam (two gradients sized differently would show one). */
+    .app:has(> .page-header-sub) > .page-transition {
+        background: transparent;
+    }
+
+    .app[data-scrolled] > .page-header-sub {
+        border-bottom-color: var(--border);
+        background: var(--app-chrome-bg);
+        -webkit-backdrop-filter: blur(12px);
+        backdrop-filter: blur(12px);
+    }
+
+    .page-header-sub .page-header-inner {
+        padding-inline: 6px 14px;
+    }
+
+    .page-header-sub .page-header-brand {
+        display: none;
+    }
+
+    .page-header-sub .page-header-back {
+        gap: 2px;
+        width: auto;
+        min-width: 44px;
+        height: 44px;
+        margin-right: auto;
+        padding: 0 8px 0 4px;
+        color: var(--coral);
+    }
+
+    .page-header-sub .page-header-back:hover {
+        background: transparent;
+    }
+
+    .page-header-sub .page-header-back > span:first-child {
+        margin-top: -3px;
+        font-size: 34px;
+        font-weight: 300;
+    }
+
+    .page-header-sub .page-header-back-label {
+        display: inline;
+        font-size: 17px;
+        font-weight: 500;
+    }
+
+    /* Their edit bar (✕ Edit Meal ✓) floats over the top, so the page and
+       its focused field never move. */
+    .app:has(> .bottom-navigation) > .page-header-overlay {
+        position: fixed;
+        inset: 0 0 auto;
+        animation: motion-fade-in var(--motion-fade) var(--motion-ease) both;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .app:has(> .bottom-navigation) > .page-header-overlay {
+            animation: none;
+        }
+    }
+
     .app > .page-transition {
         scrollbar-width: none;
     }

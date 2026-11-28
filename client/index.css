@@ -123,7 +123,8 @@
 
 @media (max-width: 640px) {
     :root {
-        --header-height: 52px;
+        /* An iOS navigation bar's height. */
+        --header-height: 44px;
     }
 }
 

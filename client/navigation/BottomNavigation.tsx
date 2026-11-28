@@ -1,13 +1,15 @@
-import type { Page } from './pages';
+import { tabLabels, type MainPage, type Page } from './pages';
 import './BottomNavigation.css';
 
-const tabs: { page: Page; label: string }[] = [
-    { page: 'meal-maker', label: 'Discover' },
-    { page: 'my-journal', label: 'Diary' },
-    { page: 'my-recipes', label: 'Recipes' },
-    { page: 'my-ingredients', label: 'Foods' },
-    { page: 'profile', label: 'Profile' },
-];
+const tabs = (
+    [
+        'meal-maker',
+        'my-journal',
+        'my-recipes',
+        'my-ingredients',
+        'profile',
+    ] as const
+).map((page: MainPage) => ({ page, label: tabLabels[page] }));
 
 function TabIcon({ page, active }: { page: Page; active: boolean }) {
     if (page === 'meal-maker')

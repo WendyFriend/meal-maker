@@ -92,7 +92,16 @@ export const navigationItems: {
  * (swipe from the left edge, Android back button) returns to the parent
  * page instead of leaving the app.
  */
-export const subPageParent: Partial<Record<Page, Page>> = {
+/** The bottom tabs' short names (also a sub-page's back label on phones). */
+export const tabLabels: Record<MainPage, string> = {
+    'meal-maker': 'Discover',
+    'my-journal': 'Diary',
+    'my-recipes': 'Recipes',
+    'my-ingredients': 'Foods',
+    profile: 'Profile',
+};
+
+export const subPageParent: Partial<Record<Page, MainPage>> = {
     'add-ingredient': 'my-ingredients',
     'ingredient-detail': 'my-ingredients',
     'recipe-detail': 'my-recipes',
