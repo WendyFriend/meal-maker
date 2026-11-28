@@ -63,6 +63,17 @@ it('shows a shared day to anyone, with nothing to edit', async () => {
     );
 });
 
+it('keeps shared pages out of search results', () => {
+    vi.mocked(getShared).mockReturnValue(new Promise(() => {}));
+    const { unmount } = render(<SharedPage id="share-1" />);
+    expect(document.head.querySelector('meta[name="robots"]')).toHaveAttribute(
+        'content',
+        'noindex, nofollow',
+    );
+    unmount();
+    expect(document.head.querySelector('meta[name="robots"]')).toBeNull();
+});
+
 it('says when a link is no longer there', async () => {
     vi.mocked(getShared).mockResolvedValue(null);
     render(<SharedPage id="gone" />);

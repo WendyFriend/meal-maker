@@ -41,6 +41,16 @@ export default function SharedPage({ id }: { id: string }) {
         };
     }, [id, attempt]);
 
+    // Shared recipes and days stay out of search results (vercel.json also
+    // sends X-Robots-Tag for /s/).
+    useEffect(() => {
+        const robots = document.createElement('meta');
+        robots.name = 'robots';
+        robots.content = 'noindex, nofollow';
+        document.head.append(robots);
+        return () => robots.remove();
+    }, []);
+
     useEffect(() => {
         if (state.status !== 'ready') return;
         const { shared } = state;
