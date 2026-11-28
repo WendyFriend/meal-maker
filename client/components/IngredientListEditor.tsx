@@ -15,6 +15,7 @@ import type {
 } from '../../shared/types/types';
 import { RecipeIngredientNameInput } from '../CreateRecipe';
 import { useSheetRenameKeys } from '../hooks/useSheetRenameKeys';
+import { useTappedRecently } from '../hooks/useTappedRecently';
 import { IngredientCollectionContext } from '../ingredients/IngredientCollectionContext';
 import IngredientThumbnail from '../meal-generator/components/IngredientThumbnail';
 import SwipeableIngredientRow from '../meal-generator/components/SwipeableIngredientRow';
@@ -141,6 +142,7 @@ const IngredientListEditor = forwardRef<
     );
     const cancelAddIntent = useRef(false);
     const focusOnOpen = useRef(false);
+    const tappedRecently = useTappedRecently();
     const contentRef = useRef<HTMLDivElement>(null);
     const renameKeys = useSheetRenameKeys();
     const ingredientCollection = useContext(IngredientCollectionContext);
@@ -523,8 +525,37 @@ const IngredientListEditor = forwardRef<
                     !(next instanceof Element) ||
                     !next.matches('input, textarea') ||
                     !event.currentTarget.contains(next)
-                )
+                ) {
                     setTyping(false);
+                    // A phone's number pad has no Enter: its "next" key (→|)
+                    // jumps from a weight to the page's next field. With no
+                    // tap behind it, go on to the next ingredient instead.
+                    if (
+                        editing &&
+                        next instanceof Element &&
+                        next.matches('input, textarea') &&
+                        event.target.matches('input[type="number"]') &&
+                        !tappedRecently()
+                    ) {
+                        window.addEventListener(
+                            'focusin',
+                            (focus) => {
+                                if (focus.target !== next) return;
+                                focus.stopPropagation();
+                                openComposer();
+                            },
+                            { capture: true, once: true },
+                        );
+                        return;
+                    }
+                    // Done entering: an empty name field gives way to the ＋.
+                    if (
+                        addingRef.current &&
+                        !ingredientName.trim() &&
+                        listRef.current.length
+                    )
+                        closeComposer();
+                }
             }}
         >
             <ul

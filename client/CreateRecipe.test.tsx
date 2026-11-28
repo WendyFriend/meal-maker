@@ -1,5 +1,6 @@
 import { fixMenuOption } from './test/fixMenu';
 import {
+    act,
     fireEvent,
     render,
     screen,
@@ -577,6 +578,17 @@ it('enters ingredients as on My Diary: name, weight, next name', async () => {
     });
     expect(pieces).toHaveFocus();
     expect(pieces).toHaveValue(2);
+    // No empty name field under it while the weight is typed, but a number
+    // pad's "next" (no Enter; focus moves on with no tap) opens one rather
+    // than jumping past the list to Seasonings.
+    expect(
+        screen.queryByRole('combobox', { name: 'Ingredient 2' }),
+    ).not.toBeInTheDocument();
+    act(() => screen.getByRole('textbox', { name: 'Add seasoning' }).focus());
+    expect(
+        screen.getByRole('combobox', { name: 'Ingredient 2' }),
+    ).toHaveFocus();
+    act(() => pieces.focus());
     await user.keyboard('{Enter}');
     expect(
         screen.getByRole('combobox', { name: 'Ingredient 2' }),
@@ -595,6 +607,28 @@ it('enters ingredients as on My Diary: name, weight, next name', async () => {
     expect(screen.getByRole('combobox', { name: 'Ingredient 1' })).toHaveValue(
         'Walnuts',
     );
+});
+
+it('shows the small ＋ under the list once done adding, as on My Diary', async () => {
+    const user = userEvent.setup();
+    render(<CreateRecipe savedIngredients={[]} onSave={vi.fn()} />);
+    // A new recipe starts with the name field and no ＋.
+    expect(
+        screen.queryByRole('button', { name: 'Add ingredient' }),
+    ).not.toBeInTheDocument();
+    await user.type(
+        screen.getByRole('combobox', { name: 'Ingredient 1' }),
+        'oats{Enter}',
+    );
+    // Leaving the list puts the empty name field away for the ＋.
+    await user.click(screen.getByRole('textbox', { name: 'Recipe name' }));
+    expect(
+        screen.queryByRole('combobox', { name: 'Ingredient 2' }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Add ingredient' }));
+    expect(
+        screen.getByRole('combobox', { name: 'Ingredient 2' }),
+    ).toHaveFocus();
 });
 
 it('adds seasonings one per line and saves them', async () => {
