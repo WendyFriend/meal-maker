@@ -1233,6 +1233,29 @@ it('saves ingredient weight edits of a My Diary meal through onSave', async () =
     ]);
 });
 
+it('saves ingredient edits on a tap outside the list, like ✓', async () => {
+    const save = vi.fn(async (value: Recipe) => value);
+    const user = userEvent.setup();
+    render(<RecipeDetailPage recipe={recipe} onSave={save} />);
+    await user.click(screen.getByRole('button', { name: 'Edit ingredients' }));
+    const weight = screen.getByRole('spinbutton', {
+        name: 'Tofu weight in grams',
+    });
+    await user.clear(weight);
+    await user.type(weight, '150');
+    // Taps inside the list keep editing.
+    await user.click(screen.getByRole('region', { name: 'Ingredients' }));
+    expect(save).not.toHaveBeenCalled();
+    await user.click(document.body);
+    await waitFor(() => expect(save).toHaveBeenCalledOnce());
+    expect(save.mock.calls[0][0].ingredients).toEqual([
+        expect.objectContaining({ name: 'Tofu', weight: 150 }),
+    ]);
+    expect(
+        screen.queryByRole('spinbutton', { name: 'Tofu weight in grams' }),
+    ).not.toBeInTheDocument();
+});
+
 it('edits a long name in a full-width field confirmed from the header', async () => {
     const { user, save } = setup();
     await user.click(

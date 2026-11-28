@@ -217,7 +217,6 @@ export default function RecipeDetail({
     const [uploadingStepPhotos, setUploadingStepPhotos] = useState(false);
     const [error, setError] = useState('');
     const [journalEntryId, setJournalEntryId] = useState<string | null>(null);
-    const [resetVersion, setResetVersion] = useState(0);
     const ingredientFeedback = useIngredientSectionSave();
     // Removing an ingredient only edits the draft, so Undo puts it back.
     const removalUndo = useUndoToast();
@@ -324,8 +323,6 @@ export default function RecipeDetail({
         updateMeal(originalMeal);
         setSection(null);
         setError('');
-        if (section === 'ingredients')
-            setResetVersion((current) => current + 1);
     }
 
     async function saveSection() {
@@ -356,8 +353,6 @@ export default function RecipeDetail({
             updateMeal(originalMeal);
             setSection(null);
             setError('');
-            if (section === 'ingredients')
-                setResetVersion((version) => version + 1);
             return;
         }
 
@@ -389,10 +384,8 @@ export default function RecipeDetail({
             updateMeal(enriched);
             savedServings.current = recipeServings(updated.servings);
 
+            // Updated in place: remounting the recipe made it flash.
             setSection(null);
-            if (savedSection === 'ingredients') {
-                setResetVersion((version) => version + 1);
-            }
         } catch {
             if (savedSection === 'ingredients') setSection(savedSection);
             setError(
@@ -447,7 +440,17 @@ export default function RecipeDetail({
     // hiding the app saves the name like ✓; only ✕ or Esc cancels.
     const rootRef = useRef<HTMLDivElement>(null);
     const showCalorieBars = useCalorieBars();
-    // Seasonings too: a tap outside them saves like ✓.
+    // Ingredients and seasonings too: a tap outside them saves like ✓, as
+    // on My Diary (their sheets, menus and Undo toasts are part of it).
+    useSaveOnLeave({
+        active: section === 'ingredients',
+        // Servings sit with the ingredients (and save on their own).
+        containers: () => [
+            rootRef.current?.querySelector('.recipe-servings'),
+            rootRef.current?.querySelector('.meal-ingredients'),
+        ],
+        onLeave: () => void saveSection(),
+    });
     useSaveOnLeave({
         active: section === 'seasonings',
         containers: () => [
@@ -514,7 +517,6 @@ export default function RecipeDetail({
             )}
             <div aria-busy={saving} inert={saving}>
                 <MealResult
-                    key={resetVersion}
                     summaryVariant="card"
                     meal={meal}
                     originalMeal={originalMeal}

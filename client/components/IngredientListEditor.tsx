@@ -156,6 +156,20 @@ const IngredientListEditor = forwardRef<
         };
     }, []);
 
+    // Leaving edit mode (✓, ✕ or a tap outside) clears what was being
+    // typed, so the list is reused in place rather than remounted.
+    useLayoutEffect(() => {
+        if (editing) return;
+        addingRef.current = false;
+        renamingRef.current = null;
+        setAdding(false);
+        setRenaming(null);
+        setIngredientName('');
+        setWeightDrafts({});
+        setTyping(false);
+        setOpenSwipeIndex(null);
+    }, [editing]);
+
     function update(next: (current: MealIngredient[]) => MealIngredient[]) {
         listRef.current = next(listRef.current);
         onChange(next);
