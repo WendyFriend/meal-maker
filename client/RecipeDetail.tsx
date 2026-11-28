@@ -22,9 +22,9 @@ import { calorieScale } from './utils/nutrition';
 import { dismissKeyboard } from './utils/revealAboveKeyboard';
 import { recipeServings } from './utils/servings';
 import RecipeServings from './components/RecipeServings';
-import PhotoPicker, { type PhotoActions } from './components/PhotoPicker';
+import type { PhotoActions } from './components/PhotoPicker';
+import RecipePhotoPicker from './components/RecipePhotoPicker';
 import { useCalorieBars } from './settings';
-import defaultMealPhoto from './assets/default-meal-photo.jpg';
 import IngredientListEditor, {
     type IngredientListEditorHandle,
 } from './components/IngredientListEditor';
@@ -525,17 +525,8 @@ export default function RecipeDetail({
                     servings={servings}
                     photo={
                         photoActions && (
-                            <PhotoPicker
-                                className="meal-result-photo"
-                                label="recipe"
+                            <RecipePhotoPicker
                                 photos={recipe}
-                                placeholder={
-                                    <img
-                                        className="meal-ingredient-thumbnail meal-ingredient-thumbnail-photo"
-                                        src={defaultMealPhoto}
-                                        alt=""
-                                    />
-                                }
                                 actions={photoActions}
                             />
                         )

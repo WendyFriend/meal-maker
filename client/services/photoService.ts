@@ -118,6 +118,21 @@ export function photosOf(row: {
 
 // To Do: make a function to convert Recipe to RecipeRow
 
+/** Uploads new photos and adds them to a set; the first is the cover if none. */
+export async function withNewPhotos(
+    current: PhotoSet,
+    photos: Blob[],
+): Promise<PhotoSet> {
+    const urls = await Promise.all(photos.map(uploadPhoto));
+    return {
+        photoUrl: current.photoUrl ?? urls[0],
+        photoUrls: [...photoList(current), ...urls],
+        ...(current.photoCaptions
+            ? { photoCaptions: current.photoCaptions }
+            : {}),
+    };
+}
+
 /** Every photo of a set, the cover included. */
 export function photoList({ photoUrl, photoUrls }: PhotoSet) {
     if (photoUrls?.length) return photoUrls;

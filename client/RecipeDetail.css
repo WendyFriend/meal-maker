@@ -8,8 +8,10 @@
     padding-top: var(--space-3);
 }
 
-/* Keep the summary and tabs anchored when the name tap target is disabled. */
-.recipe-detail .meal-result-header {
+/* Keep the summary and tabs anchored when the name tap target is disabled.
+   Create Recipe's header is the same, so a new recipe looks as it will. */
+.recipe-detail .meal-result-header,
+.create-recipe .create-recipe-header {
     min-height: 56px;
     margin-bottom: var(--space-2);
     padding-block: var(--space-1);
@@ -126,7 +128,8 @@
 /* The user's own photo is a hero above the name, like recipe apps: the full
    width, tap to see it full screen, the badge (inside the corner) to change
    it. Without one, the small tile above stays to add one. */
-.recipe-detail .meal-result-header:has(.meal-result-photo[data-has-photo]) {
+:is(.recipe-detail, .create-recipe)
+    .meal-result-header:has(.meal-result-photo[data-has-photo]) {
     flex-wrap: wrap;
 }
 

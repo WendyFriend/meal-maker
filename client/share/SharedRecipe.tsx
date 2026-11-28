@@ -1,8 +1,7 @@
 import type { Recipe } from '../../shared/types/recipe';
 import type { UserIngredient } from '../../shared/types/types';
-import defaultMealPhoto from '../assets/default-meal-photo.jpg';
 import IngredientListEditor from '../components/IngredientListEditor';
-import PhotoPicker from '../components/PhotoPicker';
+import RecipePhotoPicker from '../components/RecipePhotoPicker';
 import RecipeSeasonings from '../components/RecipeSeasonings';
 import MealResult from '../meal-generator/components/MealResult';
 import { photoList } from '../services/photoService';
@@ -32,18 +31,7 @@ export default function SharedRecipe({ recipe }: { recipe: Recipe }) {
                 servings={servings}
                 photo={
                     photoList(recipe).length > 0 && (
-                        <PhotoPicker
-                            className="meal-result-photo"
-                            label="recipe"
-                            photos={recipe}
-                            placeholder={
-                                <img
-                                    className="meal-ingredient-thumbnail meal-ingredient-thumbnail-photo"
-                                    src={defaultMealPhoto}
-                                    alt=""
-                                />
-                            }
-                        />
+                        <RecipePhotoPicker photos={recipe} />
                     )
                 }
                 ingredientList={

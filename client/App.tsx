@@ -42,7 +42,7 @@ import {
     setRecipePhotos,
     updateRecipe,
 } from './services/recipeService';
-import { photoList, uploadPhoto } from './services/photoService';
+import { withNewPhotos } from './services/photoService';
 import { resetKeyboardRoom } from './utils/revealAboveKeyboard';
 import { PAGE_SCROLLER, pageScroller } from './utils/pageScroll';
 import { animate, MOTION } from './utils/motion';
@@ -565,18 +565,6 @@ function App() {
                     : userIngredient,
             ),
         );
-    }
-
-    /** Uploads new photos and adds them; the first is the cover if none. */
-    async function withNewPhotos(current: PhotoSet, photos: Blob[]) {
-        const urls = await Promise.all(photos.map(uploadPhoto));
-        return {
-            photoUrl: current.photoUrl ?? urls[0],
-            photoUrls: [...photoList(current), ...urls],
-            ...(current.photoCaptions
-                ? { photoCaptions: current.photoCaptions }
-                : {}),
-        };
     }
 
     /** Saves a saved food's photos and shows them. */

@@ -49,7 +49,7 @@ it('adds editable ingredient rows, previews nutrition, and saves from the two-ta
     );
 
     expect(
-        screen.getByRole('img', { name: 'Default recipe image' }),
+        screen.getByRole('button', { name: /add recipe photo/i }),
     ).toBeInTheDocument();
     // Same layout as Recipe Detail: overview above the section tabs.
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([

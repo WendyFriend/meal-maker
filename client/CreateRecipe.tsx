@@ -4,6 +4,7 @@ import { useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import type {
     IngredientInfo,
     MealIngredient,
+    PhotoSet,
     UserIngredient,
 } from '../shared/types/types';
 import type { RecipeInput } from './services/recipeService';
@@ -45,23 +46,11 @@ import IngredientListEditor, {
 import RecipeSeasonings, {
     type RecipeSeasoningsHandle,
 } from './components/RecipeSeasonings';
+import type { PhotoActions } from './components/PhotoPicker';
+import RecipePhotoPicker from './components/RecipePhotoPicker';
+import { withNewPhotos } from './services/photoService';
+import { useAutoGrowTextarea } from './hooks/useAutoGrowTextarea';
 import './CreateRecipe.css';
-
-function RecipeImagePlaceholder() {
-    return (
-        <div
-            className="create-recipe-photo"
-            role="img"
-            aria-label="Default recipe image"
-        >
-            <svg viewBox="0 0 96 96" fill="none" aria-hidden="true">
-                <path d="M18 43h60c0 22-13 37-30 37S18 65 18 43Z" />
-                <path d="M13 43h70M25 78h46M28 42c-9-11 0-22 12-19 3-11 17-12 22-1 10-5 20 4 16 14" />
-                <path d="M60 35c1-13 9-19 24-22-1 13-8 21-21 25M60 35l20-18M56 68c8-2 13-6 16-13" />
-            </svg>
-        </div>
-    );
-}
 
 const commonSuggestions = [
     ...Object.values(commonQuickAddIngredients).flat(),
@@ -418,6 +407,26 @@ export default function CreateRecipe({
     onCancel?: () => void;
 }) {
     const [name, setName] = useState(initialRecipe?.recipeName ?? '');
+    const nameField = useRef<HTMLTextAreaElement>(null);
+    useAutoGrowTextarea(nameField, true, name);
+    // Photos upload as they are picked and are saved with the recipe.
+    const [photos, setPhotos] = useState<PhotoSet>(() => ({
+        photoUrl: initialRecipe?.photoUrl,
+        photoUrls: initialRecipe?.photoUrls,
+        photoCaptions: initialRecipe?.photoCaptions,
+    }));
+    const [uploadingPhotos, setUploadingPhotos] = useState(0);
+    const photoActions: PhotoActions = {
+        add: async (picked) => {
+            setUploadingPhotos((count) => count + 1);
+            try {
+                setPhotos(await withNewPhotos(photos, picked));
+            } finally {
+                setUploadingPhotos((count) => count - 1);
+            }
+        },
+        change: async (next) => setPhotos(next),
+    };
     const [ingredients, setIngredients] = useState<MealIngredient[]>(
         () => initialRecipe?.ingredients ?? [],
     );
@@ -481,6 +490,10 @@ export default function CreateRecipe({
             setError('Enter a recipe name.');
             return;
         }
+        if (uploadingPhotos) {
+            setError('A photo is still uploading. Try again in a moment.');
+            return;
+        }
         if (uploadingStepPhotos) {
             setActiveTab('steps');
             setError('A photo is still uploading. Try again in a moment.');
@@ -501,6 +514,7 @@ export default function CreateRecipe({
             await onSave({
                 recipeName: name.trim(),
                 ingredients: saved,
+                ...photos,
                 ...(savedSeasonings.length && { seasonings: savedSeasonings }),
                 ...savedSteps(steps),
                 // Notes are no longer shown; any a copied recipe had stay.
@@ -525,21 +539,43 @@ export default function CreateRecipe({
             aria-busy={saving}
         >
             <fieldset disabled={saving} className="create-recipe-fields">
-                <div className="create-recipe-hero">
-                    <RecipeImagePlaceholder />
-                    <label className="create-recipe-name">
-                        <span>Recipe name</span>
-                        <input
-                            type="text"
+                {/* As on Recipe Detail: the photo tile (a hero once there is a
+                    photo), then the name in the heading's own type, marked
+                    only by an underline. */}
+                <div className="meal-result-header create-recipe-header">
+                    <RecipePhotoPicker
+                        photos={photos}
+                        actions={photoActions}
+                        disabled={saving}
+                    />
+                    <div className="meal-result-title-block">
+                        <textarea
+                            ref={nameField}
+                            className="meal-result-name-input"
                             aria-label="Recipe name"
-                            placeholder="e.g. My Chickpea Curry"
+                            placeholder="Recipe name"
+                            rows={1}
+                            enterKeyHint="next"
                             value={name}
                             onChange={(event) => {
-                                setName(event.target.value);
+                                // A name is one line; pasted breaks become spaces.
+                                setName(
+                                    event.target.value.replace(
+                                        /\s*\n\s*/g,
+                                        ' ',
+                                    ),
+                                );
                                 setError(undefined);
                             }}
+                            onKeyDown={(event) => {
+                                if (event.nativeEvent.isComposing) return;
+                                if (event.key === 'Enter') {
+                                    event.preventDefault();
+                                    event.currentTarget.blur();
+                                }
+                            }}
                         />
-                    </label>
+                    </div>
                 </div>
 
                 {/* Same order as Recipe Detail: overview, then tabs. */}
