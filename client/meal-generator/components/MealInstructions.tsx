@@ -12,6 +12,7 @@ import ActionToast from '../../components/ActionToast';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import PhotoViewer from '../../components/PhotoViewer';
 import { useAutoGrowTextarea } from '../../hooks/useAutoGrowTextarea';
+import { useAccountGate } from '../../auth/AccountGate';
 import { preparePhoto, uploadPhoto } from '../../services/photoService';
 import { revealAboveKeyboard } from '../../utils/revealAboveKeyboard';
 import { stepsOf, stepText, type RecipeStep } from '../../utils/recipeSteps';
@@ -258,6 +259,7 @@ function StepsEditor({
     steps: RecipeStep[];
     editor: InstructionEditor;
 }) {
+    const accountGate = useAccountGate();
     const fields = useRef<(HTMLTextAreaElement | null)[]>([]);
     const fileInput = useRef<HTMLInputElement>(null);
     const photoStep = useRef(0);
@@ -461,6 +463,9 @@ function StepsEditor({
                                 }
                                 disabled={editor.disabled}
                                 onAdd={() => {
+                                    // A guest's photos would have nowhere
+                                    // to go: an account first.
+                                    if (accountGate?.()) return;
                                     photoStep.current = row;
                                     fileInput.current?.click();
                                 }}

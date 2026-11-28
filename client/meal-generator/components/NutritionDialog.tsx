@@ -27,6 +27,7 @@ import LoadingSpinner from '../../components/LoadingSpinner';
 import { useLabelScan } from '../../hooks/useLabelScan';
 import type { FoodSearchResult } from '../../services/foodSearchService';
 import { identifyFoodPhoto } from '../../services/nutritionPhotoService';
+import { useAccountGate } from '../../auth/AccountGate';
 import { IngredientCollectionContext } from '../../ingredients/IngredientCollectionContext';
 import {
     isUserIngredient,
@@ -106,6 +107,8 @@ export default function NutritionDialog({
     >();
     const ingredientInfo = committedIngredient ?? suppliedIngredient;
     const collection = useContext(IngredientCollectionContext);
+    // A guest on a shared page is asked to create an account first.
+    const accountGate = useAccountGate();
     const savedIngredient =
         collection?.ingredients.find(
             (item) =>
@@ -401,6 +404,17 @@ export default function NutritionDialog({
         setToast({ id: ++toastCount.current, saved });
     }
 
+    /** The ingredient as My Foods keeps it (no portion). */
+    function savable(): IngredientInfo {
+        const toSave: IngredientInfo & {
+            weight?: number;
+            nutritionUnavailable?: true;
+        } = { ...ingredientInfo, servingWeight };
+        delete toSave.weight;
+        delete toSave.nutritionUnavailable;
+        return toSave;
+    }
+
     /**
      * The ☆ saves the ingredient, as named, to My Foods, and the ★
      * removes it again. Like the recipe star, it changes and confirms on
@@ -408,6 +422,11 @@ export default function NutritionDialog({
      */
     async function toggleStar() {
         if (onStarAuthRequired?.()) return;
+        if (
+            !starred &&
+            accountGate?.({ kind: 'ingredient', ingredient: savable() })
+        )
+            return;
         if (!collection || star === 'saving' || star === 'removing') return;
         setError(undefined);
         if (starred) {
@@ -427,14 +446,8 @@ export default function NutritionDialog({
         }
         setStar('saving');
         showToast(true);
-        const toSave: IngredientInfo & {
-            weight?: number;
-            nutritionUnavailable?: true;
-        } = { ...ingredientInfo, servingWeight };
-        delete toSave.weight;
-        delete toSave.nutritionUnavailable;
         try {
-            await collection.save(toSave);
+            await collection.save(savable());
             setStar('saved');
         } catch {
             setStar(null);
@@ -582,7 +595,7 @@ export default function NutritionDialog({
                 // The ☆ is on every sheet, read-only ones too (Recipe
                 // Detail, Food List), wherever My Foods is available.
                 headerAction={
-                    (collection || onStarAuthRequired) && (
+                    (collection || onStarAuthRequired || accountGate) && (
                         <button
                             type="button"
                             className="ingredient-sheet-star"

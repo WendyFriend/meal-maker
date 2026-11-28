@@ -15,8 +15,11 @@ const sharedId = shareIdFromPath(window.location.pathname);
 createRoot(document.getElementById('root')!).render(
     <StrictMode>
         {sharedId ? (
-            // A shared recipe or day: for anyone, no account or sign-in.
-            <SharedPage id={sharedId} />
+            // A shared recipe or day: for anyone; keeping it asks for an
+            // account.
+            <AuthProvider>
+                <SharedPage id={sharedId} />
+            </AuthProvider>
         ) : (
             <AuthProvider>
                 <App />

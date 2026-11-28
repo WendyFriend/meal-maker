@@ -7,6 +7,7 @@ import {
 import MyDayIcon from '../components/MyDayIcon';
 import ActionToast from '../components/ActionToast';
 import { successToastColors } from '../components/actionToastColors';
+import { useAccountGate } from '../auth/AccountGate';
 import { servingPortion } from '../utils/servings';
 import { PortionSheet } from './PortionPicker';
 import './LogMealButton.css';
@@ -35,6 +36,7 @@ export default function LogMealButton({
     /** A batch recipe's servings: adding first asks how many were eaten. */
     servings?: number;
 }) {
+    const accountGate = useAccountGate();
     const [choosingPortion, setChoosingPortion] = useState(false);
     const [localEntryId, setLocalEntryId] = useState<string | null>(null);
     const entryId = control ? control.entryId : localEntryId;
@@ -56,6 +58,21 @@ export default function LogMealButton({
             setChoosingPortion(true);
             return;
         }
+        const portion = {
+            eatenAt: new Date().toISOString(),
+            mealName: meal.mealName,
+            ingredients: servingPortion(
+                meal.ingredients,
+                eaten ?? servings,
+                servings,
+            ),
+        };
+        // A guest (shared recipe) is asked to create an account; the
+        // portion is added once they have.
+        if (!entryId && accountGate?.({ kind: 'meals', meals: [portion] })) {
+            setChoosingPortion(false);
+            return;
+        }
         pending.current = true;
         setSaving(true);
         setError(undefined);
@@ -67,15 +84,7 @@ export default function LogMealButton({
                 await deleteJournalEntry(entryId);
                 setEntryId(null);
             } else {
-                const entry = await saveJournalEntry({
-                    eatenAt: new Date().toISOString(),
-                    mealName: meal.mealName,
-                    ingredients: servingPortion(
-                        meal.ingredients,
-                        eaten ?? servings,
-                        servings,
-                    ),
-                });
+                const entry = await saveJournalEntry(portion);
                 setEntryId(entry.id);
                 setChoosingPortion(false);
             }

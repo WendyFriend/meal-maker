@@ -32,14 +32,8 @@ import {
     totalFiber,
     totalNutrition,
 } from './utils/nutrition';
-import {
-    deleteJournalEntry,
-    getJournalEntries,
-    reorderJournalEntries,
-    saveJournalEntry,
-    updateJournalEntryIngredients,
-    updateJournalEntryName,
-} from './services/journalService';
+import { accountJournal, type JournalStore } from './journal/journalStore';
+import { useAccountGate } from './auth/AccountGate';
 import { MissingJournalEntryError } from './services/journalErrors';
 import ShareButton from './components/ShareButton';
 import PullRefreshIndicator from './components/PullRefreshIndicator';
@@ -114,6 +108,10 @@ export default function MyJournal({
     onOpenMeal,
     onEditActionsChange,
     onSavedRecipesChange,
+    store = accountJournal,
+    initialDay,
+    initialOpen,
+    shareable = true,
 }: {
     isActive?: boolean;
     savedIngredients?: UserIngredient[];
@@ -126,13 +124,26 @@ export default function MyJournal({
     onEditActionsChange?: (actions: HeaderEditActions | null) => void;
     /** A meal was saved to My Recipes from its menu. */
     onSavedRecipesChange?: () => void;
+    /** Where meals are kept: the account's diary unless given (a shared
+     *  day keeps its copy on the page). */
+    store?: JournalStore;
+    /** The day shown first (today unless given). */
+    initialDay?: string;
+    /** Meals open at first (a shared day opens them all). */
+    initialOpen?: string[];
+    /** Offers Share (not on a shared day, which is already a link). */
+    shareable?: boolean;
 }) {
+    // On a shared day, a guest is asked to create an account to keep things.
+    const accountGate = useAccountGate();
     const showCalorieBars = useCalorieBars();
-    const [day, setDay] = useState(() => localDateValue());
+    const [day, setDay] = useState(() => initialDay ?? localDateValue());
     const [calendarOpen, setCalendarOpen] = useState(false);
     const [attempt, setAttempt] = useState(0);
     const [view, setView] = useState<DiaryView>('meals');
-    const [expandedEntryIds, setExpandedEntryIds] = useState<string[]>([]);
+    const [expandedEntryIds, setExpandedEntryIds] = useState<string[]>(
+        () => initialOpen ?? [],
+    );
     // Meals whose ingredients are being edited show a calmer header.
     const [editingEntryIds, setEditingEntryIds] = useState<ReadonlySet<string>>(
         () => new Set(),
@@ -287,7 +298,7 @@ export default function MyJournal({
             const removed = new Set<string>();
             await Promise.all(
                 ids.map((id) =>
-                    deleteJournalEntry(id, journalChangeSource.current).then(
+                    store.remove(id, journalChangeSource.current).then(
                         () => removed.add(id),
                         () =>
                             setRemoveError('Could not remove meal. Try again.'),
@@ -337,7 +348,8 @@ export default function MyJournal({
     useEffect(() => {
         let active = true;
         const requestId = ++requestIdRef.current;
-        getJournalEntries(day)
+        store
+            .getEntries(day)
             .then((entries) => {
                 if (active && requestId === requestIdRef.current) {
                     setResult({ day, entries });
@@ -364,7 +376,7 @@ export default function MyJournal({
         return () => {
             active = false;
         };
-    }, [day, attempt]);
+    }, [day, attempt, store]);
     const current = result?.day === day ? result : undefined;
     const entries = (current?.entries ?? []).filter(
         (entry) => !hiddenIds.has(entry.id),
@@ -378,7 +390,9 @@ export default function MyJournal({
         : entries;
     function openAddMeal() {
         setOpenSwipeId(null);
-        setAddingMeal(true);
+        // A guest has no recipes to choose from: straight to a new meal.
+        if (accountGate) startNewMeal();
+        else setAddingMeal(true);
     }
     // Long press lifts a meal; dropping it saves the new order straight away.
     const { liftedId, pressProps, projectedIndex, holdNow } =
@@ -511,7 +525,7 @@ export default function MyJournal({
         input: JournalEntryInput,
         day: string,
     ) {
-        const request = saveJournalEntry(input, journalChangeSource.current);
+        const request = store.save(input, journalChangeSource.current);
         replacements.current.set(replacesId, request);
         try {
             const saved = await request;
@@ -536,7 +550,7 @@ export default function MyJournal({
         if (replacement)
             return saveMealIngredients(await replacement, ingredients);
         try {
-            const saved = await updateJournalEntryIngredients(
+            const saved = await store.updateIngredients(
                 entry.id,
                 ingredients,
                 journalChangeSource.current,
@@ -622,7 +636,7 @@ export default function MyJournal({
             );
         showOrder(reordered);
         setOrderError('');
-        reorderJournalEntries(day, orderedIds).catch(() => {
+        store.reorder(day, orderedIds).catch(() => {
             showOrder(previous);
             setOrderError('Could not save meal order. Try again.');
         });
@@ -630,7 +644,7 @@ export default function MyJournal({
 
     /** Copies a saved recipe into this day's plan as its last meal. */
     async function addRecipeToPlan(recipe: Recipe, eaten: number) {
-        const saved = await saveJournalEntry(
+        const saved = await store.save(
             {
                 eatenAt: nextPlanTime(day, current?.entries ?? []),
                 mealName: recipe.recipeName,
@@ -700,7 +714,7 @@ export default function MyJournal({
         const name = editedName(key, entry.mealName);
         const saved = await saveMealIngredients(entry, ingredients);
         if (!name || name === saved.mealName) return saved;
-        const renamed = await updateJournalEntryName(
+        const renamed = await store.updateName(
             saved.id,
             name,
             journalChangeSource.current,
@@ -828,7 +842,7 @@ export default function MyJournal({
         const mealDay = day;
         let copy: JournalEntry;
         try {
-            copy = await saveJournalEntry(
+            copy = await store.save(
                 {
                     eatenAt: nextPlanTime(mealDay, current?.entries ?? []),
                     mealName: entry.mealName,
@@ -867,22 +881,26 @@ export default function MyJournal({
         showMenuToast('Meal duplicated.');
         // A new meal is listed last; put the copy under its original.
         if (orderedIds.at(-1) !== copy.id)
-            reorderJournalEntries(mealDay, orderedIds).catch(() =>
-                setOrderError('Could not save meal order. Try again.'),
-            );
+            store
+                .reorder(mealDay, orderedIds)
+                .catch(() =>
+                    setOrderError('Could not save meal order. Try again.'),
+                );
     }
 
     /** Copies the meal into My Recipes (no link back, like the ★). */
     async function saveMealAsRecipe(entry: JournalEntry) {
         setMealMenu(null);
+        const recipe = {
+            recipeName: entry.mealName,
+            ingredients: entry.ingredients,
+            instructions: [],
+        };
+        if (accountGate?.({ kind: 'recipe', recipe })) return;
         // Confirmed on tap; taken back if the save fails.
         showMenuToast('Saved to My Recipes.');
         try {
-            await saveRecipe({
-                recipeName: entry.mealName,
-                ingredients: entry.ingredients,
-                instructions: [],
-            });
+            await saveRecipe(recipe);
             onSavedRecipesChange?.();
         } catch {
             showMenuToast('Could not save to My Recipes. Try again.', true);
@@ -939,17 +957,19 @@ export default function MyJournal({
                     <div className="journal-title-actions">
                         {/* A link to this day anyone can open, no account
                         needed: what was eaten, as it is now. */}
-                        <ShareButton
-                            target={{ day }}
-                            title={`My Diary, ${displayDay(day)}`}
-                            label="Share this day"
-                            disabled={
-                                !current ||
-                                Boolean(current.error) ||
-                                entries.length === 0 ||
-                                Boolean(liftedId)
-                            }
-                        />
+                        {shareable && (
+                            <ShareButton
+                                target={{ day }}
+                                title={`My Diary, ${displayDay(day)}`}
+                                label="Share this day"
+                                disabled={
+                                    !current ||
+                                    Boolean(current.error) ||
+                                    entries.length === 0 ||
+                                    Boolean(liftedId)
+                                }
+                            />
+                        )}
                         <button
                             type="button"
                             className="journal-add-meal-button"

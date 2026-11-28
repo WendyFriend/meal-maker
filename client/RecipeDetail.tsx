@@ -526,7 +526,8 @@ export default function RecipeDetail({
                     showPartialNutrition
                     servings={servings}
                     photo={
-                        photoActions && (
+                        // View only without actions (a shared recipe's).
+                        (photoActions || recipe.photoUrl) && (
                             <RecipePhotoPicker
                                 photos={recipe}
                                 actions={photoActions}

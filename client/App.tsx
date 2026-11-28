@@ -1,5 +1,8 @@
 import PageHeader, { type HeaderEditActions } from './navigation/PageHeader';
 import ShareButton from './components/ShareButton';
+import ActionToast from './components/ActionToast';
+import { successToastColors } from './components/actionToastColors';
+import { savePending, takePendingSave } from './services/pendingSave';
 import WeeklyReport from './WeeklyReport';
 import NavigationPanel from './navigation/NavigationPanel';
 import BottomNavigation from './navigation/BottomNavigation';
@@ -14,6 +17,7 @@ import {
 import {
     useCallback,
     useEffect,
+    useEffectEvent,
     useLayoutEffect,
     useRef,
     useState,
@@ -424,6 +428,36 @@ function App() {
         pendingIngredientEdit.current = false;
         ingredientDetailRef.current.edit();
     }, [currentPage, selectedSavedIngredientId]);
+
+    // Something kept from a shared recipe or day before signing up (Google
+    // and the email link come back here): saved once signed in, then shown.
+    const [pendingSaved, setPendingSaved] = useState<{
+        key: number;
+        message: string;
+    }>();
+    const finishPendingSave = useEffectEvent(async () => {
+        const item = takePendingSave();
+        if (!item) return;
+        let message: string;
+        try {
+            const saved = await savePending(item);
+            message = saved.message;
+            if (item.kind === 'recipe')
+                setRecipesRefreshKey((current) => current + 1);
+            if (item.kind === 'ingredient') void refreshUserIngredients();
+            const page = mainPageFromPath(saved.path);
+            if (page) navigateToPage(page);
+        } catch {
+            message = 'Could not save what you kept. Please try again.';
+        }
+        setPendingSaved((current) => ({
+            key: (current?.key ?? 0) + 1,
+            message,
+        }));
+    });
+    useEffect(() => {
+        if (userId) void Promise.resolve().then(finishPendingSave);
+    }, [userId]);
 
     const refreshUserIngredients = useCallback(async () => {
         if (!userId || ingredientsRefreshPending.current) return;
@@ -1510,6 +1544,15 @@ function App() {
                     />
                 )}
                 {photoUndo.undoToast}
+                {pendingSaved && (
+                    <ActionToast
+                        key={pendingSaved.key}
+                        message={pendingSaved.message}
+                        placement="floating"
+                        colors={successToastColors}
+                        onClose={() => setPendingSaved(undefined)}
+                    />
+                )}
             </div>
         </IngredientCollectionContext>
     );
