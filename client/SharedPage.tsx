@@ -163,11 +163,21 @@ export default function SharedPage({ id }: { id: string }) {
                 kind: 'meals',
                 meals: journal
                     .entries()
-                    .map(({ eatenAt, mealName, ingredients }) => ({
-                        eatenAt,
-                        mealName,
-                        ingredients,
-                    })),
+                    .map(
+                        ({
+                            eatenAt,
+                            mealName,
+                            ingredients,
+                            note,
+                            photoUrls,
+                        }) => ({
+                            eatenAt,
+                            mealName,
+                            ingredients,
+                            note,
+                            photoUrls,
+                        }),
+                    ),
             };
         if (!recipe.current) return undefined;
         const {

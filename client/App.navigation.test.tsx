@@ -133,7 +133,7 @@ it('navigates from the bottom tabs', async () => {
         within(tabs)
             .getAllByRole('button')
             .map((button) => button.textContent),
-    ).toEqual(['Discover', 'Diary', 'Recipes', 'Foods', 'Profile']);
+    ).toEqual(['Create', 'Diary', 'Recipes', 'Foods', 'Profile']);
 
     await user.click(within(tabs).getByRole('button', { name: 'Foods' }));
     expect(
@@ -171,7 +171,7 @@ it('navigates from the bottom tabs', async () => {
         screen.queryByRole('heading', { name: 'Profile' }),
     ).not.toBeInTheDocument();
 
-    await user.click(within(tabs).getByRole('button', { name: 'Discover' }));
+    await user.click(within(tabs).getByRole('button', { name: 'Create' }));
     expect(document.activeElement).toHaveClass('meal-maker-form');
 });
 

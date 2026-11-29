@@ -1,6 +1,7 @@
 import type {
     JournalEntry,
     JournalEntryInput,
+    MealNote,
 } from '../../shared/types/journal';
 import type { MealIngredient } from '../../shared/types/types';
 import {
@@ -10,6 +11,7 @@ import {
     saveJournalEntry,
     updateJournalEntryIngredients,
     updateJournalEntryName,
+    updateJournalEntryNote,
 } from '../services/journalService';
 import { localDateValue } from './nutrition';
 
@@ -30,6 +32,11 @@ export type JournalStore = {
         mealName: string,
         source?: symbol,
     ) => Promise<JournalEntry>;
+    updateNote: (
+        id: string,
+        note: MealNote,
+        source?: symbol,
+    ) => Promise<JournalEntry>;
     remove: (id: string, source?: symbol) => Promise<void>;
     reorder: (day: string, orderedIds: string[]) => Promise<void>;
 };
@@ -42,9 +49,22 @@ export const accountJournal: JournalStore = {
         updateJournalEntryIngredients(id, ingredients, source),
     updateName: (id, mealName, source) =>
         updateJournalEntryName(id, mealName, source),
+    updateNote: (id, note, source) => updateJournalEntryNote(id, note, source),
     remove: (id, source) => deleteJournalEntry(id, source),
     reorder: (day, orderedIds) => reorderJournalEntries(day, orderedIds),
 };
+
+/** `entry` with a note change applied as it is saved: emptied ones go. */
+export function withNote(
+    entry: JournalEntry,
+    { note, photoUrls }: MealNote,
+): JournalEntry {
+    const next = { ...entry };
+    if (note !== undefined) next.note = note.trim() || undefined;
+    if (photoUrls !== undefined)
+        next.photoUrls = photoUrls.length ? photoUrls : undefined;
+    return next;
+}
 
 /** A diary kept in memory, starting from `entries` (a shared day). */
 export function pageJournal(entries: JournalEntry[]) {
@@ -74,6 +94,7 @@ export function pageJournal(entries: JournalEntry[]) {
             replace({ ...find(id), ingredients }),
         updateName: async (id, mealName) =>
             replace({ ...find(id), mealName: mealName.trim() }),
+        updateNote: async (id, note) => replace(withNote(find(id), note)),
         remove: async (id) => {
             all = all.filter((entry) => entry.id !== id);
         },

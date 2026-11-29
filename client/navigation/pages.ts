@@ -94,7 +94,7 @@ export const navigationItems: {
  */
 /** The bottom tabs' short names (also a sub-page's back label on phones). */
 export const tabLabels: Record<MainPage, string> = {
-    'meal-maker': 'Discover',
+    'meal-maker': 'Create',
     'my-journal': 'Diary',
     'my-recipes': 'Recipes',
     'my-ingredients': 'Foods',

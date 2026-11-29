@@ -9,7 +9,11 @@ import {
     type ReactNode,
 } from 'react';
 import type { HeaderEditActions } from './navigation/PageHeader';
-import type { JournalEntry, JournalEntryInput } from '../shared/types/journal';
+import type {
+    JournalEntry,
+    JournalEntryInput,
+    MealNote as Note,
+} from '../shared/types/journal';
 import type { MealIngredient, UserIngredient } from '../shared/types/types';
 import LoadingSpinner from './components/LoadingSpinner';
 import CollectionContextMenu from './components/CollectionContextMenu';
@@ -32,7 +36,11 @@ import {
     totalFiber,
     totalNutrition,
 } from './utils/nutrition';
-import { accountJournal, type JournalStore } from './journal/journalStore';
+import {
+    accountJournal,
+    withNote,
+    type JournalStore,
+} from './journal/journalStore';
 import { useAccountGate } from './auth/AccountGate';
 import { MissingJournalEntryError } from './services/journalErrors';
 import ShareButton from './components/ShareButton';
@@ -41,11 +49,13 @@ import { usePullToRefresh } from './hooks/usePullToRefresh';
 import { useUndoableDelete } from './hooks/useUndoableDelete';
 import { useUndoToast } from './hooks/useUndoToast';
 import { useLongPressReorder } from './hooks/useLongPressReorder';
+import { ActionSheetIcon } from './components/ActionSheet';
 import ActionToast from './components/ActionToast';
 import { successToastColors } from './components/actionToastColors';
 import AddMealSheet from './journal/AddMealSheet';
 import { recipeServings, servingPortion } from './utils/servings';
 import MealNameField from './journal/MealNameField';
+import MealNote from './journal/MealNote';
 import { defaultMealName, nextPlanTime } from './journal/planMeal';
 import type { Recipe } from '../shared/types/recipe';
 import { saveRecipe } from './services/recipeService';
@@ -76,6 +86,7 @@ function MealLabelText({
     name,
     placeholder = false,
     nameEditor,
+    note,
 }: {
     number: number;
     name: string;
@@ -83,7 +94,10 @@ function MealLabelText({
     placeholder?: boolean;
     /** Shown in the name's place while renaming. */
     nameEditor?: ReactNode;
+    /** The meal's note and photos, previewed while it is closed. */
+    note?: Note;
 }) {
+    const photos = note?.photoUrls?.length ?? 0;
     return (
         <>
             <small>Meal {number}</small>
@@ -97,6 +111,15 @@ function MealLabelText({
                 >
                     {name}
                 </strong>
+            )}
+            {(note?.note || photos > 0) && (
+                <span className="journal-meal-note-preview">
+                    {photos > 0 && <ActionSheetIcon symbol="photo" />}
+                    <span>
+                        {note?.note ||
+                            (photos > 1 ? `${photos} photos` : '1 photo')}
+                    </span>
+                </span>
             )}
         </>
     );
@@ -563,12 +586,31 @@ export default function MyJournal({
             // edit by saving it as the same meal again, in the same card.
             if (replacements.current.has(entry.id))
                 return saveMealIngredients(entry, ingredients);
-            const { eatenAt, mealName } = entry;
+            const { eatenAt, mealName, note, photoUrls } = entry;
             return saveInPlace(
                 entry.id,
-                { eatenAt, mealName, ingredients },
+                { eatenAt, mealName, ingredients, note, photoUrls },
                 day,
             );
+        }
+    }
+
+    /** A meal's note or photos: shown at once, put back if saving fails. */
+    async function saveNote(entry: JournalEntry, change: Note) {
+        const mealDay = day;
+        showEntry(withNote(entry, change), mealDay);
+        try {
+            showEntry(
+                await store.updateNote(
+                    entry.id,
+                    change,
+                    journalChangeSource.current,
+                ),
+                mealDay,
+            );
+        } catch (error) {
+            showEntry(entry, mealDay);
+            throw error;
         }
     }
 
@@ -1266,6 +1308,11 @@ export default function MyJournal({
                                                         <MealLabelText
                                                             number={mealNumber}
                                                             name={shownName}
+                                                            note={
+                                                                editingMeal
+                                                                    ? undefined
+                                                                    : entry
+                                                            }
                                                             placeholder={
                                                                 isNew &&
                                                                 !(
@@ -1342,110 +1389,139 @@ export default function MyJournal({
                                             >
                                                 {/* Long press and right-click work on the
                                                     ingredients too, outside editing. */}
-                                                <div
-                                                    className={`journal-meal-expand-inner${editingMeal ? '' : ' journal-meal-expand-pressable'}`}
-                                                    {...(editingMeal
-                                                        ? {}
-                                                        : contentPressProps(
-                                                              entry,
-                                                              press,
-                                                          ))}
-                                                >
-                                                    <JournalMealIngredients
-                                                        entry={entry}
-                                                        expanded={expanded}
-                                                        actionsContainer={
-                                                            actionSlots[key]
+                                                <div className="journal-meal-expand-inner">
+                                                    <div
+                                                        className={
+                                                            editingMeal
+                                                                ? undefined
+                                                                : 'journal-meal-expand-pressable'
                                                         }
-                                                        disabled={Boolean(
-                                                            liftedId,
-                                                        )}
-                                                        savedIngredients={
-                                                            savedIngredients
-                                                        }
-                                                        onEditingChange={(
-                                                            editing,
-                                                        ) => {
-                                                            setEntryEditing(
-                                                                key,
+                                                        {...(editingMeal
+                                                            ? {}
+                                                            : contentPressProps(
+                                                                  entry,
+                                                                  press,
+                                                              ))}
+                                                    >
+                                                        <JournalMealIngredients
+                                                            entry={entry}
+                                                            expanded={expanded}
+                                                            actionsContainer={
+                                                                actionSlots[key]
+                                                            }
+                                                            disabled={Boolean(
+                                                                liftedId,
+                                                            )}
+                                                            savedIngredients={
+                                                                savedIngredients
+                                                            }
+                                                            onEditingChange={(
                                                                 editing,
-                                                            );
-                                                            if (!editing)
-                                                                endNameEdit(
+                                                            ) => {
+                                                                setEntryEditing(
                                                                     key,
+                                                                    editing,
                                                                 );
-                                                        }}
-                                                        nameChanged={
-                                                            Boolean(
+                                                                if (!editing)
+                                                                    endNameEdit(
+                                                                        key,
+                                                                    );
+                                                            }}
+                                                            nameChanged={
+                                                                Boolean(
+                                                                    nameDrafts[
+                                                                        key
+                                                                    ]?.trim(),
+                                                                ) &&
                                                                 nameDrafts[
                                                                     key
-                                                                ]?.trim(),
-                                                            ) &&
-                                                            nameDrafts[
-                                                                key
-                                                            ].trim() !==
-                                                                entry.mealName
-                                                        }
-                                                        onDiscardName={() => {
-                                                            const name =
-                                                                nameDrafts[key];
-                                                            return () => {
-                                                                if (
-                                                                    name !==
-                                                                    undefined
-                                                                )
-                                                                    setNameDraft(
-                                                                        key,
-                                                                        name,
-                                                                    );
-                                                            };
-                                                        }}
-                                                        editRequest={
-                                                            editRequests[
-                                                                entry.id
-                                                            ]
-                                                        }
-                                                        onHeaderActions={
-                                                            onEditActionsChange
-                                                                ? (actions) =>
-                                                                      setHeaderEditActions(
-                                                                          key,
-                                                                          isNew,
+                                                                ].trim() !==
+                                                                    entry.mealName
+                                                            }
+                                                            onDiscardName={() => {
+                                                                const name =
+                                                                    nameDrafts[
+                                                                        key
+                                                                    ];
+                                                                return () => {
+                                                                    if (
+                                                                        name !==
+                                                                        undefined
+                                                                    )
+                                                                        setNameDraft(
+                                                                            key,
+                                                                            name,
+                                                                        );
+                                                                };
+                                                            }}
+                                                            editRequest={
+                                                                editRequests[
+                                                                    entry.id
+                                                                ]
+                                                            }
+                                                            onHeaderActions={
+                                                                onEditActionsChange
+                                                                    ? (
                                                                           actions,
-                                                                      )
-                                                                : undefined
-                                                        }
-                                                        isNew={isNew}
-                                                        initialDraft={
-                                                            isNew
-                                                                ? shownNewMeal?.initialDraft
-                                                                : undefined
-                                                        }
-                                                        onDiscardNew={(draft) =>
-                                                            shownNewMeal &&
-                                                            discardNewMeal(
-                                                                shownNewMeal,
+                                                                      ) =>
+                                                                          setHeaderEditActions(
+                                                                              key,
+                                                                              isNew,
+                                                                              actions,
+                                                                          )
+                                                                    : undefined
+                                                            }
+                                                            isNew={isNew}
+                                                            initialDraft={
+                                                                isNew
+                                                                    ? shownNewMeal?.initialDraft
+                                                                    : undefined
+                                                            }
+                                                            onDiscardNew={(
                                                                 draft,
-                                                            )
-                                                        }
-                                                        onSave={(next) =>
-                                                            isNew &&
-                                                            shownNewMeal
-                                                                ? saveNewMeal(
-                                                                      shownNewMeal,
-                                                                      next,
-                                                                      editedName(
+                                                            ) =>
+                                                                shownNewMeal &&
+                                                                discardNewMeal(
+                                                                    shownNewMeal,
+                                                                    draft,
+                                                                )
+                                                            }
+                                                            onSave={(next) =>
+                                                                isNew &&
+                                                                shownNewMeal
+                                                                    ? saveNewMeal(
+                                                                          shownNewMeal,
+                                                                          next,
+                                                                          editedName(
+                                                                              key,
+                                                                              '',
+                                                                          ),
+                                                                      )
+                                                                    : saveMeal(
+                                                                          entry,
                                                                           key,
-                                                                          '',
-                                                                      ),
-                                                                  )
-                                                                : saveMeal(
-                                                                      entry,
-                                                                      key,
-                                                                      next,
-                                                                  )
-                                                        }
-                                                    />
+                                                                          next,
+                                                                      )
+                                                            }
+                                                        />
+                                                    </div>
+                                                    {/* How it went, to look back on;
+                                                    out of the way while editing
+                                                    what was eaten. */}
+                                                    {!editingMeal && (
+                                                        <MealNote
+                                                            entry={entry}
+                                                            disabled={Boolean(
+                                                                liftedId,
+                                                            )}
+                                                            onChange={(note) =>
+                                                                saveNote(
+                                                                    entry,
+                                                                    note,
+                                                                )
+                                                            }
+                                                        />
+                                                    )}
                                                 </div>
                                             </div>
                                         </li>

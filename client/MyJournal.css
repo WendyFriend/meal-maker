@@ -1268,3 +1268,173 @@
     -webkit-user-select: text;
     user-select: text;
 }
+
+/* A meal's note and photos (journal/MealNote): how it went, to look back
+   on. The note is always a field in the page's own type, so nothing moves
+   when it is tapped; only an underline shows while typing. */
+.journal-meal-note {
+    padding: 0 4px 18px;
+}
+
+.journal-meal-note-photos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 10px;
+    padding: 0;
+    list-style: none;
+}
+
+.journal-meal-note-photo {
+    position: relative;
+    display: block;
+    width: 88px;
+    aspect-ratio: 1;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: 12px;
+    background: var(--surface-muted);
+    cursor: pointer;
+}
+
+.journal-meal-note-photo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.journal-meal-note-photo-busy {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background: color-mix(in srgb, var(--surface) 45%, transparent);
+}
+
+.journal-meal-note-line {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.journal-meal-note-field {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    padding: 8px 0 7px;
+    border: 0;
+    border-bottom: 1px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    color: var(--text-h);
+    caret-color: var(--coral);
+    /* 16px or more, so iOS never zooms on focus. */
+    font: inherit;
+    font-size: 16px;
+    line-height: 1.45;
+    resize: none;
+    overflow: hidden;
+    outline: none;
+    transition: border-color var(--motion-fade) var(--motion-ease);
+}
+
+.journal-meal-note-field::placeholder {
+    color: var(--text-muted);
+    opacity: 0.8;
+}
+
+.journal-meal-note-field:focus {
+    border-bottom-color: var(--border);
+}
+
+.journal-meal-note-add-photo {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    margin-right: -6px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--coral);
+    cursor: pointer;
+}
+
+.journal-meal-note-add-photo svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.journal-meal-note-add-photo:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+/* As the photo button in Apple Journal's and Notes' keyboard bar: it shows
+   only while the note is being written, so a tap meant for the ingredients'
+   ＋ just above never opens the photo picker. Its space stays, so nothing
+   moves as it fades in. */
+.journal-meal-note-line:not(:focus-within) .journal-meal-note-add-photo {
+    visibility: hidden;
+    opacity: 0;
+}
+
+.journal-meal-note-line .journal-meal-note-add-photo {
+    transition:
+        opacity var(--motion-fade) var(--motion-ease),
+        visibility var(--motion-fade);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .journal-meal-note-line .journal-meal-note-add-photo {
+        transition: none;
+    }
+}
+
+.journal-meal-note-add-photo:focus-visible,
+.journal-meal-note-photo:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+/* A closed meal previews its note in one quiet line (a photo icon when it
+   has photos), so a day reads at a glance; open, the note itself shows. */
+.journal-meal-note-preview {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    color: var(--text-muted);
+    font-size: 14px;
+    line-height: 1.35;
+}
+
+.journal-meal-note-preview > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.journal-meal-note-preview svg {
+    flex: none;
+    width: 15px;
+    height: 15px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.journal-meal-card[data-expanded='true'] .journal-meal-note-preview {
+    display: none;
+}

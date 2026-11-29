@@ -2,6 +2,7 @@ import { supabase } from '../lib/supabase';
 import type {
     JournalEntry,
     JournalEntryInput,
+    MealNote,
 } from '../../shared/types/journal';
 import { localDayBounds } from '../journal/nutrition';
 import { notifyJournalChanged } from '../journal/changes';
@@ -13,6 +14,8 @@ export type JournalRow = {
     meal_name: string;
     ingredients: JournalEntry['ingredients'];
     plan_position?: number | null;
+    note?: string | null;
+    photo_urls?: string[] | null;
 };
 export function toEntry(row: JournalRow): JournalEntry {
     return {
@@ -21,6 +24,22 @@ export function toEntry(row: JournalRow): JournalEntry {
         mealName: row.meal_name,
         ingredients: row.ingredients,
         planPosition: row.plan_position ?? undefined,
+        ...(row.note && { note: row.note }),
+        ...(row.photo_urls?.length && { photoUrls: row.photo_urls }),
+    };
+}
+
+/**
+ * The note and photo columns, only for a meal that has them, so meals
+ * without any save before the notes migration is applied. Emptied ones
+ * clear the column.
+ */
+function noteColumns({ note, photoUrls }: MealNote) {
+    return {
+        ...(note !== undefined && { note: note.trim() || null }),
+        ...(photoUrls !== undefined && {
+            photo_urls: photoUrls.length ? photoUrls : null,
+        }),
     };
 }
 /** Every meal eaten from `start` up to (not including) `end`, oldest first. */
@@ -103,6 +122,7 @@ export async function saveJournalEntry(
             eaten_at: timestamp.toISOString(),
             meal_name: entry.mealName.trim(),
             ingredients,
+            ...noteColumns(entry),
         })
         .select()
         .single();
@@ -157,6 +177,25 @@ export async function updateJournalEntryName(
     const { data, error } = await supabase
         .from('journal_entries')
         .update({ meal_name: name })
+        .eq('id', id)
+        .select()
+        .maybeSingle();
+    if (error) throw error;
+    if (!data) throw new MissingJournalEntryError();
+    notifyJournalChanged(source);
+    return toEntry(data as JournalRow);
+}
+
+/** Changes a meal's note or photos; what was eaten is unchanged. */
+export async function updateJournalEntryNote(
+    id: string,
+    note: MealNote,
+    source?: symbol,
+): Promise<JournalEntry> {
+    if (!id) throw new Error('That meal is no longer here.');
+    const { data, error } = await supabase
+        .from('journal_entries')
+        .update(noteColumns(note))
         .eq('id', id)
         .select()
         .maybeSingle();

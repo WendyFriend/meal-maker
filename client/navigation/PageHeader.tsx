@@ -54,7 +54,7 @@ export default function PageHeader({
     trailing,
 }: PageHeaderProps) {
     const config = pageConfig[currentPage];
-    // Main tabs with their own large title (not Discover): on phones the
+    // Main tabs with their own large title (not Create): on phones the
     // title starts the page, as in Apple's apps, so the brand bar goes and
     // an edit bar floats over the top instead of pushing the page down.
     const titledTab = config.type === 'main' && currentPage !== 'meal-maker';

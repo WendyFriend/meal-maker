@@ -6,6 +6,7 @@ import {
     reorderJournalEntries,
     updateJournalEntryIngredients,
     updateJournalEntryName,
+    updateJournalEntryNote,
 } from './journalService';
 import { MissingJournalEntryError } from './journalErrors';
 import { localDayBounds } from '../journal/nutrition';
@@ -175,6 +176,29 @@ describe('journal persistence', () => {
         await expect(deleteJournalEntry('entry-1')).rejects.toThrow('offline');
         expect(changed).toHaveBeenCalledOnce();
         unsubscribe();
+    });
+    it('writes only the note columns it is given, clearing emptied ones', async () => {
+        db.maybeSingle.mockResolvedValue({
+            data: {
+                id: 'entry-1',
+                eaten_at: '2026-10-29T08:00:00Z',
+                meal_name: 'Tofu bowl',
+                ingredients,
+                note: 'So good',
+                photo_urls: ['a.jpg'],
+            },
+            error: null,
+        });
+        const saved = await updateJournalEntryNote('entry-1', {
+            note: ' So good ',
+        });
+        expect(db.update).toHaveBeenCalledWith({ note: 'So good' });
+        expect(saved).toMatchObject({ note: 'So good', photoUrls: ['a.jpg'] });
+        await updateJournalEntryNote('entry-1', { note: '', photoUrls: [] });
+        expect(db.update).toHaveBeenLastCalledWith({
+            note: null,
+            photo_urls: null,
+        });
     });
     it('updates only one journal ingredient snapshot and announces the change', async () => {
         const changed = vi.fn();
