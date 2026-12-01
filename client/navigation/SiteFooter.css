@@ -1,0 +1,91 @@
+/* Phones end pages with their tabs instead. */
+.site-footer {
+    display: none;
+}
+
+@media (min-width: 641px) {
+    .site-footer {
+        display: block;
+        margin-top: 64px;
+        border-top: 1px solid var(--border-hairline);
+        background: var(--surface-muted);
+        /* Meal Maker's page snaps; the footer is a resting place too. */
+        scroll-snap-align: end;
+    }
+
+    .site-footer-inner {
+        max-width: 1760px;
+        margin: 0 auto;
+        padding: 48px clamp(24px, 3.4vw, 48px) 28px;
+        box-sizing: border-box;
+    }
+
+    .site-footer-columns {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 32px;
+    }
+
+    .site-footer h2 {
+        margin: 0 0 14px;
+        color: var(--text-h-strong);
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: var(--font-weight-semibold);
+        letter-spacing: 0;
+    }
+
+    .site-footer ul {
+        display: grid;
+        gap: 12px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .site-footer li button {
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: var(--text);
+        font: inherit;
+        font-size: 14px;
+        text-align: left;
+        text-decoration: underline;
+        text-decoration-color: transparent;
+        text-underline-offset: 3px;
+        cursor: pointer;
+        transition: text-decoration-color 150ms ease;
+    }
+
+    .site-footer li button:hover {
+        text-decoration-color: currentColor;
+    }
+
+    .site-footer li button:focus-visible {
+        outline: 2px solid var(--accent-strong);
+        outline-offset: 3px;
+        border-radius: 2px;
+    }
+
+    .site-footer-legal {
+        margin: 40px 0 0;
+        padding-top: 24px;
+        border-top: 1px solid var(--border-hairline);
+        color: var(--text-muted);
+        font-size: 14px;
+    }
+}
+
+@media (min-width: 641px) and (prefers-reduced-motion: reduce) {
+    .site-footer li button {
+        transition: none;
+    }
+}
+
+/* Create already ends with room of its own. */
+@media (min-width: 641px) {
+    .page-transition-meal-maker > .site-footer {
+        margin-top: 0;
+    }
+}

@@ -272,6 +272,37 @@
     }
 }
 
+/* Larger screens: a desktop dropdown, as under Airbnb's search bar: a
+   rounded floating card with compact rows that light up under the pointer,
+   no dividers. Short landscape phones keep the touch rows above. */
+@media (min-width: 641px) and (min-height: 501px) {
+    .ingredient-input .ingredient-suggestions {
+        top: calc(100% + 10px);
+        padding: 8px;
+        border: 1px solid var(--border-hairline);
+        border-radius: 24px;
+        box-shadow:
+            0 2px 6px rgb(84 60 46 / 6%),
+            0 16px 40px rgb(84 60 46 / 14%);
+    }
+
+    .ingredient-input .ingredient-suggestion {
+        min-height: 44px;
+        padding: 10px 16px;
+        border-bottom: 0;
+        border-radius: 12px;
+        font-size: 15px;
+    }
+
+    .ingredient-input .ingredient-suggestion:hover {
+        background: var(--surface-muted);
+    }
+
+    .ingredient-input .ingredient-search-status {
+        padding-inline: 16px;
+    }
+}
+
 /* Voice, Photo and Favourites sit inside the field's trailing edge, like a
    search bar's mic, so nothing between the field and the chips takes space
    while the keyboard is up. */

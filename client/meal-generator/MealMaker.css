@@ -284,6 +284,18 @@
     }
 }
 
+/* Larger screens: the form can be taller than the window (the ingredient
+   picker), so the tool grows with it instead of being one window tall.
+   A fixed height left the picker overflowing its snap area, and the
+   page's mandatory snap pulled every scroll back to the top. */
+@media (min-width: 641px) {
+    .meal-maker-tool {
+        height: auto;
+        min-height: calc(100svh - var(--meal-maker-header-height));
+        padding-bottom: clamp(64px, 12vh, 128px);
+    }
+}
+
 @media (min-width: 641px) and (max-width: 1000px) and (max-height: 500px) {
     .page-content-meal-maker {
         --meal-maker-header-height: 48px;

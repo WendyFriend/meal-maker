@@ -64,12 +64,24 @@ it('offers four add methods and lets the user close the sheet', () => {
     ]) {
         expect(screen.getByRole('button', { name })).toBeInTheDocument();
     }
-    fireEvent.click(
-        screen.getByRole('button', { name: 'Close add food' }),
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'Close add food' }));
     expect(
         screen.queryByRole('dialog', { name: 'Add Food' }),
     ).not.toBeInTheDocument();
+});
+
+it('opens the same sheet from the title row New food button (larger screens)', () => {
+    render(
+        <MyIngredients
+            ingredients={[]}
+            onAdd={vi.fn()}
+            onSaveFromDatabase={vi.fn()}
+            onOpen={vi.fn()}
+            onDeleteMany={vi.fn()}
+        />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'New food' }));
+    expect(screen.getByRole('dialog', { name: 'Add Food' })).toBeVisible();
 });
 
 it('shows matching ingredients and confirms one was added without closing search', async () => {
@@ -157,9 +169,9 @@ it('waits before showing the spinner for a slow search', async () => {
         screen.getByRole('button', { name: 'Search from database' }),
     );
     fireEvent.change(
-        within(
-            screen.getByRole('dialog', { name: 'Search foods' }),
-        ).getByRole('searchbox'),
+        within(screen.getByRole('dialog', { name: 'Search foods' })).getByRole(
+            'searchbox',
+        ),
         { target: { value: 'quinoa' } },
     );
     expect(
@@ -261,9 +273,7 @@ it('opens the nutrition-label camera with an honest fallback when unavailable', 
     expect(
         screen.getByRole('button', { name: 'Choose photo from library' }),
     ).toBeInTheDocument();
-    fireEvent.click(
-        screen.getByRole('button', { name: 'Back to My Foods' }),
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'Back to My Foods' }));
     expect(
         screen.queryByRole('dialog', { name: 'Scan Nutrition Label' }),
     ).not.toBeInTheDocument();
@@ -313,8 +323,6 @@ it('releases the camera when the scanner closes', async () => {
         screen.getByRole('button', { name: 'Scan nutrition label' }),
     );
     await waitFor(() => expect(getUserMedia).toHaveBeenCalledOnce());
-    fireEvent.click(
-        screen.getByRole('button', { name: 'Back to My Foods' }),
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'Back to My Foods' }));
     expect(stop).toHaveBeenCalledOnce();
 });

@@ -78,10 +78,29 @@
     /* One pair: their 44px targets already space them apart. */
     gap: 4px;
     margin-top: auto;
+    padding-top: 32px;
 }
 
 /* Settings groups (and the development-only one): a caption, grouped rows
-   with an iOS-style switch, and an optional note under them. */
+   with an iOS-style switch, and an optional note under them. Every row is a
+   My Foods / My Recipes row (`saved-collection-row`): 80px tall, 14px 16px
+   padding, a 12px gap, the name in 16px 600 deep green and a 24px chevron. */
+/* Rows grouped in one card, with a hairline between them (iOS Settings). */
+.profile-link-group {
+    overflow: hidden;
+    border: 1px solid var(--border-hairline);
+    border-radius: 12px;
+}
+
+.profile-link-group > .profile-link-row {
+    border: 0;
+    border-radius: 0;
+}
+
+.profile-link-group > .profile-link-row + .profile-link-row {
+    border-top: 1px solid var(--border-hairline);
+}
+
 /* Insights: a row that opens a page, like an iOS Settings link. */
 .profile-insights {
     margin-bottom: 24px;
@@ -90,34 +109,58 @@
 .profile-link-row {
     width: 100%;
     font: inherit;
-    font-size: 17px;
     text-align: left;
+    transition: background-color 150ms ease;
     -webkit-tap-highlight-color: transparent;
 }
 
+@media (hover: hover) and (pointer: fine) {
+    .profile-link-row:hover {
+        background: var(--warm-cream);
+    }
+}
+
 .profile-link-row:active {
-    background: var(--surface-muted);
+    background: var(--accent-bg);
 }
 
 .profile-link-row:focus-visible {
-    outline: 2px solid var(--coral);
-    outline-offset: 2px;
+    position: relative;
+    z-index: 1;
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
 }
 
+/* In the place and size of a My Foods row's 40px picture. */
 .profile-link-icon {
     display: grid;
-    flex: 0 0 30px;
+    flex: 0 0 40px;
     place-items: center;
-    width: 30px;
-    height: 30px;
-    border-radius: 8px;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
     background: var(--coral);
     color: #fff;
 }
 
+/* Each row's tile has its own colour, as iOS Settings does, from the app's
+   macro palette (Weekly Report's carbs blue, fibre green and fat gold),
+   deepened a little so the white glyph stays clear. */
+.profile-icon-blue {
+    background: #6b8fb3;
+}
+
+.profile-icon-green {
+    background: #5f9b45;
+}
+
+.profile-icon-gold {
+    background: #d19a3c;
+}
+
 .profile-link-icon svg {
-    width: 18px;
-    height: 18px;
+    width: 22px;
+    height: 22px;
     fill: none;
     stroke: currentColor;
     stroke-width: 2.4;
@@ -130,12 +173,12 @@
 }
 
 .profile-link-chevron {
-    flex: 0 0 18px;
-    width: 18px;
+    flex: 0 0 24px;
+    width: 24px;
     height: 18px;
     fill: none;
     stroke: var(--text-muted);
-    stroke-width: 2;
+    stroke-width: 1.6;
     stroke-linecap: round;
     stroke-linejoin: round;
 }
@@ -166,13 +209,16 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    min-height: 52px;
-    padding: 8px 16px;
+    box-sizing: border-box;
+    min-height: 80px;
+    padding: 14px 16px;
     border: 1px solid var(--border-hairline);
     border-radius: 12px;
     background: rgb(255 255 255 / 55%);
-    color: var(--text-h);
-    font-size: 17px;
+    color: var(--deep-green);
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.4;
     cursor: pointer;
 }
 

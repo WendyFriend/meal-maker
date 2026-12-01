@@ -323,8 +323,17 @@ export default function IngredientPage({
                 />
                 {draft && (
                     <div className="ingredient-detail-save-bar">
+                        {/* Larger screens only; phones cancel with the header's ✕. */}
+                        <button
+                            type="reset"
+                            className="ingredient-detail-cancel"
+                            disabled={saving || saved}
+                        >
+                            Cancel
+                        </button>
                         <button
                             type="submit"
+                            className="ingredient-detail-save"
                             disabled={saving || saved || labelScan.reading}
                         >
                             {saved ? 'Saved' : saving ? 'Saving…' : 'Save'}

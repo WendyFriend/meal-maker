@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from 'react';
+import type { ReactNode } from 'react';
 import Brand from '../components/Brand';
 import EditIcon from '../components/EditIcon';
 import {
@@ -6,6 +6,7 @@ import {
     ConfirmButton,
 } from '../components/ConfirmCancelButtons';
 import { pageConfig, subPageParent, tabLabels, type Page } from './pages';
+import TopNavigation, { TopNavigationProfile } from './TopNavigation';
 
 /** Header ✕ / ✓ for an edit that is not a form (e.g. a My Diary meal). */
 export type HeaderEditActions = {
@@ -30,11 +31,15 @@ type PageHeaderProps = {
     editActions?: HeaderEditActions;
     onBack: () => void;
     onEdit?: () => void;
-    onOpenMenu: () => void;
+    /** Opens a main tab from the top tabs (tablets and desktops). */
+    onNavigate: (page: Page) => void;
+    /** The logo's target: Create's form, as Airbnb's logo goes home. */
+    onHome: () => void;
     onSignOut: () => void;
-    menuOpen: boolean;
-    menuButtonRef: Ref<HTMLButtonElement>;
+    /** Shows the main tabs (signed in). */
     showMenu?: boolean;
+    /** The signed-in email, for the Profile avatar beside the top tabs. */
+    email?: string;
     /** The right of a sub-page's header, e.g. a recipe's Share. */
     trailing?: ReactNode;
 };
@@ -46,11 +51,11 @@ export default function PageHeader({
     editActions,
     onBack,
     onEdit,
-    onOpenMenu,
+    onNavigate,
+    onHome,
     onSignOut,
-    menuOpen,
-    menuButtonRef,
     showMenu = true,
+    email,
     trailing,
 }: PageHeaderProps) {
     const config = pageConfig[currentPage];
@@ -167,17 +172,32 @@ export default function PageHeader({
     }
     return (
         <header
-            className={`page-header ${themed ? 'page-header-meal-maker' : ''}${titledTab && !editor && !onEdit ? ' page-header-titled-tab' : ''}${config.type === 'sub' ? ' page-header-sub' : ''}`}
+            className={`page-header ${themed ? 'page-header-meal-maker' : ''}${titledTab && !editor && !onEdit ? ' page-header-titled-tab' : ''}${config.type === 'sub' ? ' page-header-sub' : ''}${showMenu ? ' page-header-with-tabs' : ''}`}
         >
             <div className="page-header-inner">
                 {editor ? (
-                    <CancelButton
-                        type="reset"
-                        form={editor.formId}
-                        className="page-header-cancel"
-                        disabled={editor.saving}
-                        label="Cancel editing"
-                    />
+                    <>
+                        <CancelButton
+                            type="reset"
+                            form={editor.formId}
+                            className="page-header-cancel"
+                            disabled={editor.saving}
+                            label="Cancel editing"
+                        />
+                        {/* Larger screens confirm at the form's end, as a
+                            website does, so the bar keeps its ‹ (which
+                            leaves the edit like Cancel). */}
+                        <button
+                            key="back-editing"
+                            type="reset"
+                            form={editor.formId}
+                            className="page-header-back page-header-back-editing"
+                            disabled={editor.saving}
+                            aria-label="Back"
+                        >
+                            <span aria-hidden="true">‹</span>
+                        </button>
+                    </>
                 ) : (
                     config.type !== 'main' && (
                         <button
@@ -200,69 +220,80 @@ export default function PageHeader({
                     )
                 )}
 
-                <Brand className="page-header-brand" />
+                <button
+                    type="button"
+                    className="page-header-home"
+                    aria-label="Meal Maker"
+                    onClick={onHome}
+                >
+                    <Brand className="page-header-brand" />
+                </button>
 
-                {editor ? (
-                    <ConfirmButton
-                        key="save-detail"
-                        type="submit"
-                        form={editor.formId}
-                        className="page-header-confirm"
-                        disabled={editor.saving}
-                        busy={editor.saving}
-                        label={
-                            editor.saving
-                                ? 'Saving changes'
-                                : `Save ${editor.subject}`
-                        }
-                        title={`Save ${editor.subject}`}
+                {showMenu && (
+                    <TopNavigation
+                        currentPage={currentPage}
+                        activePage={parent}
+                        onNavigate={onNavigate}
                     />
-                ) : onEdit ? (
-                    <button
-                        key="edit-detail"
-                        type="button"
-                        className="edit-icon-button page-header-save"
-                        aria-label={`Edit ${currentPage === 'ingredient-detail' ? 'ingredient' : 'meal'}`}
-                        title={`Edit ${currentPage === 'ingredient-detail' ? 'ingredient' : 'meal'}`}
-                        onClick={(event) => {
-                            event.preventDefault();
-                            onEdit();
-                        }}
-                    >
-                        <EditIcon />
-                    </button>
-                ) : config.type === 'main' && showMenu ? (
-                    <button
-                        ref={menuButtonRef}
-                        type="button"
-                        className="page-header-menu"
-                        onClick={onOpenMenu}
-                        aria-label="Open navigation menu"
-                        aria-expanded={menuOpen}
-                        aria-controls="sidebar"
-                    >
-                        <span className="menu-icon" aria-hidden="true">
-                            <span />
-                            <span />
-                            <span />
-                        </span>
-                    </button>
-                ) : config.type !== 'main' &&
-                  currentPage !== 'recipe-detail' &&
-                  currentPage !== 'plan-meal-detail' &&
-                  currentPage !== 'weekly-report' ? (
-                    <div className="page-header-actions">
-                        <button
-                            type="button"
-                            className="page-header-signout"
-                            onClick={onSignOut}
-                        >
-                            Log out
-                        </button>
-                    </div>
-                ) : (
-                    (trailing ?? null)
                 )}
+
+                <div className="page-header-end">
+                    {editor ? (
+                        <ConfirmButton
+                            key="save-detail"
+                            type="submit"
+                            form={editor.formId}
+                            className="page-header-confirm"
+                            disabled={editor.saving}
+                            busy={editor.saving}
+                            label={
+                                editor.saving
+                                    ? 'Saving changes'
+                                    : `Save ${editor.subject}`
+                            }
+                            title={`Save ${editor.subject}`}
+                        />
+                    ) : onEdit ? (
+                        <button
+                            key="edit-detail"
+                            type="button"
+                            className="edit-icon-button page-header-save"
+                            aria-label={`Edit ${currentPage === 'ingredient-detail' ? 'ingredient' : 'meal'}`}
+                            title={`Edit ${currentPage === 'ingredient-detail' ? 'ingredient' : 'meal'}`}
+                            onClick={(event) => {
+                                event.preventDefault();
+                                onEdit();
+                            }}
+                        >
+                            <EditIcon />
+                        </button>
+                    ) : config.type !== 'main' &&
+                      currentPage !== 'recipe-detail' &&
+                      currentPage !== 'plan-meal-detail' &&
+                      currentPage !== 'weekly-report' &&
+                      currentPage !== 'feedback' &&
+                      currentPage !== 'support' ? (
+                        <div className="page-header-actions">
+                            <button
+                                type="button"
+                                className="page-header-signout"
+                                onClick={onSignOut}
+                            >
+                                Log out
+                            </button>
+                        </div>
+                    ) : (
+                        (trailing ?? null)
+                    )}
+                    {showMenu && (
+                        <TopNavigationProfile
+                            email={email}
+                            current={currentPage === 'profile'}
+                            active={(parent ?? currentPage) === 'profile'}
+                            onNavigate={onNavigate}
+                        />
+                    )}
+                </div>
             </div>
         </header>
     );

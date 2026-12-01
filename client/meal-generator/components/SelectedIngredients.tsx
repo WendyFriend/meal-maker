@@ -3,6 +3,12 @@ import LoadingSpinner from '../../components/LoadingSpinner';
 import { SavedName } from '../../components/SavedMark';
 import { normalizeIngredientName } from '../../utils/Ingredient';
 import type { MealPhoto } from '../mealPhotos';
+import IngredientThumbnail from './IngredientThumbnail';
+import {
+    afterGlide,
+    useFlipChildren,
+    useSmoothHeight,
+} from '../../hooks/useSmoothLayout';
 import './SelectedIngredients.css';
 
 type SelectedIngredientsProps = {
@@ -24,6 +30,11 @@ type SelectedIngredientsProps = {
     onClear: () => void;
     /** Marks chips that are in My Foods with a ★. */
     isSaved?: (ingredient: string) => boolean;
+    /**
+     * The matched food's ID, for the small picture that starts each chip
+     * (an input chip's avatar, as Material's), so chips read at a glance.
+     */
+    foodIdOf?: (ingredient: string) => number | undefined;
 };
 
 /**
@@ -122,14 +133,27 @@ export default function SelectedIngredients({
     onIngredientClick,
     onClear,
     isSaved,
+    foodIdOf,
 }: SelectedIngredientsProps) {
     const chipsRef = useRef<HTMLDivElement>(null);
+    const sectionRef = useRef<HTMLElement>(null);
+    // Chips glide to their places and the card eases to a new row's
+    // height, so adding or removing one never jumps.
+    const layoutKey = `${ingredients.join('\n')}|${photos
+        .map((photo) => `${photo.id}${photo.scanning ? '…' : ''}`)
+        .join()}`;
+    useFlipChildren(chipsRef, layoutKey);
+    useSmoothHeight(sectionRef, layoutKey);
     const previousCount = useRef(ingredients.length);
     useLayoutEffect(() => {
         const chips = chipsRef.current;
-        if (chips && ingredients.length > previousCount.current) {
-            // Reveal new chips without scrolling the form or moving focus.
-            chips.scrollTop = chips.scrollHeight;
+        const section = sectionRef.current;
+        if (chips && section && ingredients.length > previousCount.current) {
+            // Reveal new chips without scrolling the form or moving focus,
+            // once the card has grown (only a full card scrolls).
+            afterGlide(section, () => {
+                chips.scrollTop = chips.scrollHeight;
+            });
         }
         previousCount.current = ingredients.length;
     }, [ingredients.length]);
@@ -177,6 +201,7 @@ export default function SelectedIngredients({
 
     return (
         <section
+            ref={sectionRef}
             className="selected-ingredients"
             aria-label="Selected ingredients"
         >
@@ -216,6 +241,7 @@ export default function SelectedIngredients({
                     return (
                         <div
                             key={ingredient}
+                            data-flip-id={ingredient}
                             className={`ingredient-chip-wrapper ${
                                 isDeleting
                                     ? 'ingredient-chip-wrapper-deleting'
@@ -233,6 +259,16 @@ export default function SelectedIngredients({
                                     aria-label={`Edit nutrition for ${ingredient}${isSaved?.(ingredient) ? ', saved' : ''}`}
                                     disabled={isDeleting}
                                 >
+                                    <span
+                                        className="ingredient-chip-picture"
+                                        aria-hidden="true"
+                                    >
+                                        <IngredientThumbnail
+                                            name={ingredient}
+                                            fdcId={foodIdOf?.(ingredient)}
+                                            size={64}
+                                        />
+                                    </span>
                                     <SavedName
                                         name={ingredient}
                                         saved={isSaved?.(ingredient) ?? false}
@@ -262,6 +298,7 @@ export default function SelectedIngredients({
                 {showClearAll && ingredients.length > 0 && (
                     <button
                         type="button"
+                        data-flip-id="clear-all"
                         className="ingredient-clear-all-button ingredient-clear-all-chip"
                         onClick={handleClearAll}
                         aria-label="Clear all selected ingredients"

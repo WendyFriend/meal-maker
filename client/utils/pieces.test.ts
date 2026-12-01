@@ -13,12 +13,27 @@ it.each([
     ['10 g walnuts', 'walnuts', { grams: 10 }],
     ['walnuts 10 grams', 'walnuts', { grams: 10 }],
     ['100g of rice', 'rice', { grams: 100 }],
+    ['walnuts 2', 'walnuts', { pieces: 2 }],
+    ['Walnuts x2', 'Walnuts', { pieces: 2 }],
+    ['walnuts × 3', 'walnuts', { pieces: 3 }],
+    ['walnuts 2 pcs', 'walnuts', { pieces: 2 }],
+    ['walnuts, 2', 'walnuts', { pieces: 2 }],
+    ['walnuts two', 'walnuts', { pieces: 2 }],
+    ['two walnuts', 'walnuts', { pieces: 2 }],
+    ['avocado half', 'avocado', { pieces: 0.5 }],
 ])('reads "%s"', (typed, name, amount) => {
     expect(parseTypedAmount(typed)).toEqual({ name, amount });
 });
 
 it('keeps names that only start with a number, or have none', () => {
-    for (const typed of ['5 spice powder', '2 quinoa', 'apple', 'almond milk'])
+    for (const typed of [
+        '5 spice powder',
+        '2 quinoa',
+        'quinoa 2',
+        'apple',
+        'almond milk',
+        'one pot pasta',
+    ])
         expect(parseTypedAmount(typed)).toEqual({ name: typed });
 });
 

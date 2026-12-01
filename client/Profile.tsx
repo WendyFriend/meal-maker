@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useAuth } from './auth/useAuth';
 import LoadingSpinner from './components/LoadingSpinner';
 import ConfirmPopover from './components/ConfirmPopover';
@@ -21,10 +21,14 @@ export default function Profile({
     onSignOut,
     onAccountDeleted,
     onOpenWeeklyReport,
+    onOpenFeedback,
+    onOpenSupport,
 }: {
     onSignOut: () => void;
     onAccountDeleted: () => void;
     onOpenWeeklyReport?: () => void;
+    onOpenFeedback?: () => void;
+    onOpenSupport?: () => void;
 }) {
     const { user } = useAuth();
     const [error, setError] = useState('');
@@ -71,27 +75,38 @@ export default function Profile({
                     aria-labelledby="profile-insights-title"
                 >
                     <h2 id="profile-insights-title">Insights</h2>
-                    <button
-                        type="button"
-                        className="profile-switch-row profile-link-row"
+                    <ProfileLink
+                        label="Weekly Report"
+                        tone="blue"
+                        icon={<path d="M5 19V11M10 19V6M15 19v-9M20 19V4" />}
                         onClick={onOpenWeeklyReport}
-                    >
-                        <span className="profile-link-icon" aria-hidden="true">
-                            <svg viewBox="0 0 24 24">
-                                <path d="M5 19V11M10 19V6M15 19v-9M20 19V4" />
-                            </svg>
-                        </span>
-                        <span className="profile-link-label">
-                            Weekly Report
-                        </span>
-                        <svg
-                            className="profile-link-chevron"
-                            viewBox="0 0 24 24"
-                            aria-hidden="true"
-                        >
-                            <path d="m10 6 6 6-6 6" />
-                        </svg>
-                    </button>
+                    />
+                </section>
+            )}
+
+            {onOpenFeedback && onOpenSupport && (
+                <section
+                    className="profile-settings profile-insights"
+                    aria-labelledby="profile-support-title"
+                >
+                    <h2 id="profile-support-title">Meal Maker</h2>
+                    <div className="profile-link-group">
+                        <ProfileLink
+                            label="Send Feedback"
+                            tone="green"
+                            icon={
+                                <path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8.5a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 5 5.5Z" />
+                            }
+                            onClick={onOpenFeedback}
+                        />
+                        <ProfileLink
+                            label="Support Meal Maker"
+                            icon={
+                                <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z" />
+                            }
+                            onClick={onOpenSupport}
+                        />
+                    </div>
                 </section>
             )}
 
@@ -101,7 +116,15 @@ export default function Profile({
             >
                 <h2 id="profile-ingredients-title">Ingredients</h2>
                 <label className="profile-switch-row">
-                    <span>Calorie bars</span>
+                    <span
+                        className="profile-link-icon profile-icon-gold"
+                        aria-hidden="true"
+                    >
+                        <svg viewBox="0 0 24 24">
+                            <path d="M4 8h16M4 16h9" />
+                        </svg>
+                    </span>
+                    <span className="profile-link-label">Calorie bars</span>
                     <input
                         type="checkbox"
                         role="switch"
@@ -185,5 +208,44 @@ export default function Profile({
                 <p className="profile-version">Version {APP_VERSION}</p>
             </div>
         </section>
+    );
+}
+
+/**
+ * A row that opens a page, like an iOS Settings link, its icon on a tile in
+ * its own colour so the rows are told apart at a glance (coral by default).
+ */
+function ProfileLink({
+    label,
+    icon,
+    tone,
+    onClick,
+}: {
+    label: string;
+    icon: ReactNode;
+    tone?: 'blue' | 'green' | 'gold';
+    onClick: () => void;
+}) {
+    return (
+        <button
+            type="button"
+            className="profile-switch-row profile-link-row"
+            onClick={onClick}
+        >
+            <span
+                className={`profile-link-icon${tone ? ` profile-icon-${tone}` : ''}`}
+                aria-hidden="true"
+            >
+                <svg viewBox="0 0 24 24">{icon}</svg>
+            </span>
+            <span className="profile-link-label">{label}</span>
+            <svg
+                className="profile-link-chevron"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+            >
+                <path d="m9 6 6 6-6 6" />
+            </svg>
+        </button>
     );
 }

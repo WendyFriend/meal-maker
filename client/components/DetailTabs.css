@@ -26,6 +26,13 @@
         background-color 150ms ease;
 }
 
+/* Roomier screens read the section names at a more comfortable size. */
+@media (min-width: 641px) {
+    .detail-tabs button {
+        font-size: 15px;
+    }
+}
+
 .detail-tabs button[aria-selected='true'] {
     color: var(--deep-green);
 }

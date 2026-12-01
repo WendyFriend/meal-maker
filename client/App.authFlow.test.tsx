@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { within, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import App from './App';
@@ -48,7 +48,7 @@ it('offers returning and new users authentication before the guest trial', async
     expect(screen.getByText('Get your meal plan.')).toBeVisible();
     expect(screen.getByRole('region', { name: 'Meal maker' })).toBeVisible();
     expect(
-        screen.queryByRole('button', { name: 'Open navigation menu' }),
+        screen.queryByRole('navigation', { name: 'Primary' }),
     ).not.toBeInTheDocument();
     expect(getUserIngredients).not.toHaveBeenCalled();
 
@@ -88,7 +88,7 @@ it('offers returning and new users authentication before the guest trial', async
     );
     expect(screen.getByRole('banner')).toBeVisible();
     expect(
-        screen.queryByRole('button', { name: 'Open navigation menu' }),
+        screen.queryByRole('navigation', { name: 'Primary' }),
     ).not.toBeInTheDocument();
 
     auth.user = { id: 'user' };
@@ -227,9 +227,14 @@ it('clears the meal workspace when a signed-in user logs out', async () => {
 
     expect(screen.getByRole('heading', { name: 'Old meal' })).toBeVisible();
     await user.click(
-        screen.getByRole('button', { name: 'Open navigation menu' }),
+        within(document.querySelector<HTMLElement>('.page-header')!).getByRole(
+            'button',
+            {
+                name: 'Profile',
+            },
+        ),
     );
-    await user.click(screen.getByRole('button', { name: 'Log out' }));
+    await user.click(await screen.findByRole('button', { name: 'Log Out' }));
 
     expect(auth.signOut).toHaveBeenCalledOnce();
     expect(
@@ -344,9 +349,7 @@ it('asks guests to sign in when they star an ingredient', async () => {
     await user.click(
         screen.getByRole('button', { name: 'Edit nutrition for Pumpkin' }),
     );
-    await user.click(
-        screen.getByRole('button', { name: 'Save to My Foods' }),
-    );
+    await user.click(screen.getByRole('button', { name: 'Save to My Foods' }));
     expect(
         screen.getByRole('dialog', { name: 'Create your Meal Maker account' }),
     ).toHaveTextContent('Save your own ingredients');

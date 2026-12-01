@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 140" fill="none">
+  <!-- An empty Meal Maker's still life: leaves, a tomato and a carrot in the logo's bowl, flat with one lighter facet. -->
+  <ellipse cx="100" cy="132" rx="62" ry="5" fill="#efe4d0"/>
+  <path d="M74 66C52 66 47 53 50 43c15-3 26 6 24 23Z" fill="#628f64"/>
+  <path d="M74 66c-8-5-14-12-17-19" stroke="#4d7a52" stroke-width="2" stroke-linecap="round"/>
+  <path d="M80 64c-3-15 6-25 20-26 2 15-8 26-20 26Z" fill="#79a67a"/>
+  <g transform="translate(86 4) scale(2)">
+    <path d="M23.5 7.5c-1.4-3 0-5.9 2.8-6.5 1.5 2.6 1 5.6-1.2 7.4ZM26.8 10.8c2.6-2 5.9-1.9 7.8.1-2 2.4-5.3 2.8-7.6 1.1Z" fill="#628f64"/>
+    <path d="M26 7.4c.6-2.6 3-4.1 5.6-3.6-.1 2.7-2.4 4.6-5 4.4Z" fill="#79a67a"/>
+    <path d="M17.8 11.5a7.4 7.4 0 0 1 10.6 10.6c-5.4 5.4-13.6 10.9-19.8 12.6a2.2 2.2 0 0 1-2.9-2.9c1.7-6.2 7.2-14.4 12.1-20.3Z" fill="#f5913e"/>
+    <path d="M17.8 11.5c2-1.8 4.4-2.6 6.8-2.3-3.6 2.4-9.8 11-14.9 22.2l-1.7 3.3a2.2 2.2 0 0 1-2.4-2.9c1.7-6.2 7.3-14.4 12.2-20.3Z" fill="#f9ac64"/>
+    <path d="m13.6 17.6 2.4 2.4M20.6 25l-2.3-2.3" stroke="#d66f22" stroke-width="1.7" stroke-linecap="round"/>
+  </g>
+  <circle cx="106" cy="68" r="17" fill="#ef4f40"/>
+  <path d="M95.5 59a13.5 13.5 0 0 0-1 16" stroke="#ff7b6c" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M106 51.5c-2.2-3.2-5.6-3.8-8.2-2.6M106 51.5c2.2-2.8 6-3.2 8.2-1.5M106 51.5v-3.5" stroke="#4d7a52" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M36 76h128c-3 34-29 56-64 56S39 110 36 76Z" fill="#ff6552"/>
+  <path d="M37 76h34c-2 26 7 45 28 56-31-1-59-24-62-56Z" fill="#ff8c6f"/>
+</svg>

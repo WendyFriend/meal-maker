@@ -1,0 +1,462 @@
+/* Send Feedback and Support Meal Maker: Profile's sub-pages, in its grouped
+   card style. */
+.feedback-page.saved-collection {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding-top: 24px;
+    padding-bottom: calc(48px + env(safe-area-inset-bottom));
+}
+
+.feedback-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.feedback-lead {
+    margin: 0;
+    color: var(--text-h);
+    font-size: 19px;
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+.feedback-card {
+    border: 1px solid var(--border-hairline);
+    border-radius: 12px;
+    background: rgb(255 255 255 / 55%);
+}
+
+.feedback-card:has(.feedback-message:focus-visible) {
+    border-color: var(--border);
+}
+
+.feedback-message {
+    display: block;
+    width: 100%;
+    margin: 0;
+    padding: 14px 16px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--text-h);
+    caret-color: var(--coral);
+    /* 16px or more, so iOS never zooms on focus. */
+    font: inherit;
+    font-size: 17px;
+    line-height: 1.45;
+    resize: none;
+}
+
+.feedback-message::placeholder {
+    color: var(--text-muted);
+    opacity: 0.8;
+}
+
+.feedback-message:focus {
+    outline: none;
+}
+
+/* Attached photos: small tiles under the text, each with a ✕ inside its
+   corner, and a spinner over one still uploading. */
+.feedback-photos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0 16px 4px;
+    list-style: none;
+}
+
+.feedback-photo {
+    position: relative;
+    width: 72px;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: 10px;
+    background: var(--surface-muted);
+    animation: motion-fade-in var(--motion-fade) var(--motion-ease);
+}
+
+.feedback-photo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.feedback-photo-busy {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background: color-mix(in srgb, var(--surface) 45%, transparent);
+}
+
+.feedback-photo-remove {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.feedback-photo-remove svg {
+    width: 20px;
+    height: 20px;
+    padding: 4px;
+    border-radius: 50%;
+    background: rgb(0 0 0 / 55%);
+    fill: none;
+    stroke: #fff;
+    stroke-width: 2.6;
+    stroke-linecap: round;
+}
+
+/* The box's own toolbar: the photo button on the left, as in Mail. */
+.feedback-card-bar {
+    display: flex;
+    padding: 0 6px 6px;
+}
+
+.feedback-add-photo {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--coral);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.feedback-add-photo svg {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.feedback-add-photo:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.feedback-add-photo:not(:disabled):active {
+    opacity: 0.55;
+}
+
+.feedback-form .profile-note {
+    margin-top: -6px;
+}
+
+/* The page's one action, as feedback forms in popular apps end: a
+   full-width filled button under the box, in the app's coral pill. Until
+   there is something to send it stays in place, faded. */
+.feedback-send {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 52px;
+    margin-top: 4px;
+    padding: 0 20px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--coral);
+    color: #fff;
+    font: inherit;
+    font-size: 17px;
+    font-weight: 700;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: opacity var(--motion-fade) var(--motion-ease);
+}
+
+.feedback-send svg {
+    width: 19px;
+    height: 19px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.feedback-send:disabled:not([aria-busy='true']) {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.feedback-send:not(:disabled):active {
+    opacity: 0.8;
+}
+
+/* Plain coral text, like an iOS bar button. */
+.feedback-text-button {
+    display: grid;
+    place-items: center;
+    min-width: 64px;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--coral);
+    font: inherit;
+    font-size: 17px;
+    font-weight: 600;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.feedback-text-button:active {
+    opacity: 0.55;
+}
+
+.feedback-hero-icon {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    margin-bottom: 16px;
+    border-radius: 16px;
+    background: var(--coral);
+    color: #fff;
+}
+
+.feedback-hero-icon svg {
+    width: 30px;
+    height: 30px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* The thank-you, then a gentle way on to Support Meal Maker. */
+.feedback-thanks,
+.support-hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+}
+
+.feedback-thanks {
+    padding-top: 24px;
+    animation: motion-content-in var(--motion-screen) var(--motion-ease);
+}
+
+.support-hero {
+    padding: 12px 8px 0;
+}
+
+/* The app's icon as it would sit on a home screen, as indie apps head their
+   tip jars. */
+.support-app-icon {
+    width: 84px;
+    height: 84px;
+    margin-bottom: 18px;
+    border-radius: 22.5%;
+    box-shadow:
+        0 0 0 0.5px rgb(0 0 0 / 8%),
+        0 6px 18px rgb(0 0 0 / 10%);
+}
+
+.feedback-thanks h2,
+.support-hero h1 {
+    margin: 0 0 8px;
+    color: var(--text-h);
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    line-height: 1.25;
+    text-wrap: balance;
+}
+
+.feedback-thanks p,
+.support-hero p {
+    max-width: 32ch;
+    margin: 0;
+    color: var(--text);
+    font-size: 16px;
+    line-height: 1.5;
+}
+
+/* One sentence per line, each balanced if it wraps. */
+.support-message span {
+    display: block;
+    text-wrap: balance;
+}
+
+.support-message span + span {
+    margin-top: 6px;
+}
+
+.feedback-thanks .feedback-text-button {
+    margin-top: 12px;
+}
+
+.feedback-thanks .feedback-cross-link {
+    margin-top: 28px;
+}
+
+.feedback-cross-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 64px;
+    padding: 12px 16px;
+    border: 1px solid var(--border-hairline);
+    border-radius: 12px;
+    background: rgb(255 255 255 / 55%);
+    color: var(--text);
+    font: inherit;
+    font-size: 15px;
+    line-height: 1.4;
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.feedback-cross-link > span {
+    flex: 1;
+    min-width: 0;
+}
+
+.feedback-cross-link strong {
+    display: block;
+    color: var(--text-h);
+    font-size: 17px;
+    font-weight: 600;
+}
+
+.feedback-cross-link:active {
+    background: var(--surface-muted);
+}
+
+.feedback-send:focus-visible,
+.feedback-text-button:focus-visible,
+.feedback-cross-link:focus-visible,
+.feedback-add-photo:focus-visible,
+.feedback-photo-remove:focus-visible,
+.support-tip:focus-visible {
+    outline: 2px solid var(--coral);
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .feedback-thanks {
+        animation: none;
+    }
+
+    .feedback-send {
+        transition: none;
+    }
+
+    .feedback-photo {
+        animation: none;
+    }
+}
+
+.support-tips-intro {
+    margin: 0 16px 10px;
+    color: var(--text-muted);
+    font-size: 15px;
+    line-height: 1.45;
+    text-align: center;
+}
+
+/* The tip jar: one roomy row per amount, as indie iOS tip jars list
+   theirs, in Profile's grouped card. The price sits on the right in a soft
+   coral pill, so the row reads as a button to tap. */
+.support-tips {
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--border-hairline);
+    border-radius: 12px;
+    background: rgb(255 255 255 / 55%);
+    list-style: none;
+}
+
+.support-tips li + li {
+    border-top: 1px solid var(--border-hairline);
+}
+
+.support-tip {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 60px;
+    padding: 8px 12px 8px 16px;
+    color: var(--text-h);
+    font-size: 17px;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.support-tip:active {
+    background: var(--surface-muted);
+}
+
+.support-tip-emoji {
+    flex: none;
+    width: 28px;
+    font-size: 24px;
+    line-height: 1;
+    text-align: center;
+}
+
+.support-tip-label {
+    flex: 1;
+    min-width: 0;
+}
+
+.support-tip-price {
+    display: grid;
+    place-items: center;
+    flex: none;
+    min-width: 64px;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 999px;
+    background: var(--accent-bg);
+    color: var(--accent-strong);
+    font-size: 16px;
+    font-weight: 700;
+}
+
+/* Larger screens: Send sits at the form's end at its own width, as a
+   website's submit button, rather than a full-width phone bar. */
+@media (min-width: 641px) {
+    .feedback-send {
+        align-self: flex-end;
+        width: auto;
+        min-height: 48px;
+        padding: 0 28px;
+        font-size: 16px;
+    }
+
+    .feedback-send:not(:disabled):hover {
+        background: color-mix(in srgb, var(--coral) 88%, #000);
+    }
+}

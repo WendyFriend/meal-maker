@@ -78,10 +78,9 @@ function RecipeDetailPage(props: ComponentProps<typeof RecipeDetail>) {
                     nameEditor ? { ...nameEditor, subject: 'meal' } : undefined
                 }
                 onBack={vi.fn()}
-                onOpenMenu={vi.fn()}
+                onNavigate={vi.fn()}
+                onHome={vi.fn()}
                 onSignOut={vi.fn()}
-                menuOpen={false}
-                menuButtonRef={{ current: null }}
             />
             <RecipeDetail {...props} onNameEditingChange={setNameEditor} />
         </>

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import App from './App';
@@ -74,9 +74,11 @@ it('reports the meal generation server timing', async () => {
     vi.stubGlobal('fetch', fetch);
     render(<App />);
     await user.click(
-        screen.getByRole('button', { name: 'Open navigation menu' }),
+        within(screen.getByRole('navigation', { name: 'Primary' })).getByRole(
+            'button',
+            { name: 'Create' },
+        ),
     );
-    await user.click(screen.getByRole('button', { name: 'Create Meal' }));
     await user.type(screen.getByRole('combobox'), 'Tofu{Enter}');
     await user.click(screen.getByRole('button', { name: 'See recipes' }));
 

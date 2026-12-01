@@ -121,6 +121,13 @@
     -moz-osx-font-smoothing: grayscale;
 }
 
+/* Roomy, as Airbnb's site header is, where the top tabs show. */
+@media (min-width: 641px) {
+    :root {
+        --header-height: 80px;
+    }
+}
+
 @media (max-width: 640px) {
     :root {
         /* An iOS navigation bar's height. */

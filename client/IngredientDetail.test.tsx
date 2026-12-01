@@ -85,13 +85,28 @@ describe('Ingredient detail header editing', () => {
         await user.click(
             screen.getByRole('button', { name: 'Edit ingredient' }),
         );
-        const name = screen.getByRole('textbox', { name: /ingredient name/i });
+        const name = screen.getByRole('textbox', { name: /food name/i });
         await user.clear(name);
         await user.type(name, 'Changed tofu');
         expect(
-            screen.queryByRole('button', { name: /save changes|cancel/i }),
+            screen.queryByRole('button', { name: /save changes/i }),
         ).not.toBeInTheDocument();
         await user.click(screen.getByRole('button', { name: '✕' }));
+        expect(
+            screen.getByRole('heading', { name: 'Tofu' }),
+        ).toBeInTheDocument();
+        expect(onUpdate).not.toHaveBeenCalled();
+    });
+
+    it('discards edits from the form footer Cancel (larger screens)', async () => {
+        const { user, onUpdate } = setup();
+        await user.click(
+            screen.getByRole('button', { name: 'Edit ingredient' }),
+        );
+        const name = screen.getByRole('textbox', { name: /food name/i });
+        await user.clear(name);
+        await user.type(name, 'Changed tofu');
+        await user.click(screen.getByRole('button', { name: 'Cancel' }));
         expect(
             screen.getByRole('heading', { name: 'Tofu' }),
         ).toBeInTheDocument();
@@ -106,7 +121,7 @@ describe('Ingredient detail header editing', () => {
                 screen.getByRole('button', { name: 'Edit ingredient' }),
             );
             const name = screen.getByRole('textbox', {
-                name: /ingredient name/i,
+                name: /food name/i,
             });
             await user.clear(name);
             await user.type(name, 'Firm tofu');
@@ -140,9 +155,9 @@ describe('Ingredient detail header editing', () => {
         await waitFor(() =>
             expect(screen.getByRole('button', { name: '✓' })).toBeEnabled(),
         );
-        expect(
-            screen.getByRole('textbox', { name: /ingredient name/i }),
-        ).toHaveValue('Tofu');
+        expect(screen.getByRole('textbox', { name: /food name/i })).toHaveValue(
+            'Tofu',
+        );
     });
     it('edits vitamins and minerals, updates DV, and preserves zero values', async () => {
         const { user, onUpdate } = setup();

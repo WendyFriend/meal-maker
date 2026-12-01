@@ -335,9 +335,9 @@ export default function SharedPage({ id }: { id: string }) {
                             {ready && (
                                 <footer className="shared-footer">
                                     <p>
-                                        Shared from <strong>Meal Maker</strong>:
-                                        balanced meals from the food you have,
-                                        with the nutrition for every portion.
+                                        Shared from <strong>Meal Maker</strong>.
+                                        Journal your meals, your recipes, your
+                                        foods, your nutrition.
                                     </p>
                                     <a href="/" className="shared-footer-try">
                                         Try it free

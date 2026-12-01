@@ -38,6 +38,8 @@
     border-bottom: 1px solid var(--border);
 }
 .page-header-create-recipe .page-header-inner {
+    /* ✕ and ✓ line up with the edited page's 720px column. */
+    max-width: calc(720px + 2 * var(--space-6));
     display: grid;
     grid-template-columns: 44px minmax(0, 1fr) 44px;
     gap: 8px;
@@ -53,8 +55,7 @@
    Brand mark
    ========================= */
 
-.page-header-brand,
-.sidebar-brand {
+.page-header-brand {
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
@@ -104,7 +105,69 @@
    Header controls
    ========================= */
 
-.page-header-menu,
+/* The logo goes to Create's form, as a site's logo goes home. */
+.page-header-home {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    padding: 4px 6px;
+    margin: 0 -6px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    font: inherit;
+    cursor: pointer;
+}
+
+.page-header-home:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+/* The header's trailing actions. Only a layout box where the top tabs
+   show; elsewhere its children sit in the header row as before. */
+.page-header-end {
+    display: contents;
+}
+
+@media (min-width: 641px) {
+    /* Edge to edge with wide margins, as Airbnb's header: the logo at the
+       left, the tabs in the middle, Profile at the right. */
+    .page-header.page-header-with-tabs .page-header-inner {
+        position: relative;
+        max-width: 1760px;
+        padding-inline: clamp(24px, 3.4vw, 48px);
+    }
+
+    .page-header-with-tabs .page-header-end {
+        display: flex;
+        flex: 1 1 auto;
+        align-items: center;
+        justify-content: flex-end;
+        gap: var(--space-2);
+        min-width: 0;
+    }
+
+    .page-header-with-tabs .page-header-actions {
+        margin-left: 0;
+    }
+
+    /* The tabs sit centred on the page, as Airbnb's do, tablets included. */
+    .page-header-with-tabs .top-navigation {
+        position: absolute;
+        top: 0;
+        left: 50%;
+        translate: -50% 0;
+    }
+}
+
+/* Tablets: the logo alone, so the tabs have room beside it. */
+@media (min-width: 641px) and (max-width: 899px) {
+    .page-header-with-tabs .brand-name {
+        display: none;
+    }
+}
+
 .page-header-back {
     display: flex;
     flex-shrink: 0;
@@ -133,27 +196,37 @@
     line-height: 1;
 }
 
+/* While a food is edited, phones show ✕ / ✓ in the bar; larger screens
+   keep the ‹ and confirm in the form's own footer (IngredientDetail.css). */
+.page-header-back-editing {
+    display: none;
+}
+
+@media (min-width: 641px) {
+    .page-header-back.page-header-back-editing {
+        display: inline-flex;
+    }
+
+    .page-header-cancel,
+    .page-header-confirm {
+        display: none;
+    }
+}
+
 /* Only phones name the tab a sub-page goes back to. */
 .page-header-back-label {
     display: none;
 }
 
-.page-header-menu:hover,
 .page-header-back:hover {
     background: var(--accent-bg);
     color: var(--accent);
 }
 
-.page-header-menu:focus-visible,
 .page-header-back:focus-visible,
 .page-header-signout:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
-}
-
-.page-header-menu {
-    margin-left: auto;
-    order: 2;
 }
 
 .page-header-actions {
@@ -235,27 +308,6 @@
 .create-button:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 3px;
-}
-
-/* =========================
-   Hamburger icon
-   ========================= */
-
-.menu-icon {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--space-1);
-}
-
-.menu-icon span {
-    display: block;
-
-    width: 18px;
-    height: 2px;
-
-    border-radius: 1px;
-    background: currentColor;
 }
 
 /* =========================
@@ -404,10 +456,6 @@ body:has(.pull-refresh-active:not([hidden])) {
 
     .app:has(> .bottom-navigation) {
         --mobile-bottom-nav-height: calc(64px + env(safe-area-inset-bottom));
-    }
-
-    .app:has(> .bottom-navigation) .page-header-menu {
-        display: none;
     }
 
     .app:has(> .bottom-navigation) .saved-collection-add-button {

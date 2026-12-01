@@ -199,14 +199,30 @@
     }
 }
 
+/* The food page's name while adding or editing, as Create Recipe's: the
+   title in its own type with only an underline (accent while typing; a
+   shadow, so focusing moves nothing). */
 .ingredient-inline-name {
     box-sizing: border-box;
     width: 100%;
     min-width: 0;
-    padding: 8px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    background: var(--surface);
+    min-height: 48px;
+    padding: 10px 0 8px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: inset 0 -1px 0 var(--border);
+    caret-color: var(--accent);
+    transition: box-shadow 150ms ease;
+}
+.ingredient-nutrition-content input.ingredient-inline-name:focus,
+.ingredient-nutrition-content input.ingredient-inline-name:focus-visible {
+    outline: none;
+    box-shadow: inset 0 -2px 0 var(--accent);
+}
+.ingredient-inline-name::placeholder {
+    color: var(--text-muted);
+    opacity: 1;
 }
 .ingredient-inline-value {
     display: flex;
@@ -214,29 +230,47 @@
     justify-content: flex-end;
     gap: 6px;
 }
+/* The food page's numbers while adding or editing, as Create Recipe's
+   weights: an underline in the row's type, the digits right-aligned over
+   it (the sheet keeps its soft filled fields, below). */
 .ingredient-inline-value input {
     box-sizing: border-box;
-    width: 90px;
+    width: 80px;
     min-width: 0;
-    padding: 8px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    background: var(--surface);
+    padding: 4px 2px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: inset 0 -1px 0 var(--border);
     color: var(--text-h);
+    caret-color: var(--accent);
     font: inherit;
     font-size: 16px;
     text-align: right;
     font-variant-numeric: tabular-nums;
+    appearance: textfield;
+    transition: box-shadow 150ms ease;
+}
+.ingredient-inline-value input::-webkit-inner-spin-button,
+.ingredient-inline-value input::-webkit-outer-spin-button {
+    margin: 0;
+    appearance: none;
+}
+.ingredient-nutrition-content:not(.ingredient-nutrition-content-sheet)
+    .ingredient-inline-value
+    input:focus {
+    outline: none;
+    box-shadow: inset 0 -2px 0 var(--accent);
+}
+@media (prefers-reduced-motion: reduce) {
+    .ingredient-inline-name,
+    .ingredient-inline-value input {
+        transition: none;
+    }
 }
 .ingredient-inline-value .nutrition-facts-unit {
     min-width: 28px;
     text-align: left;
-}
-.ingredient-name-label {
-    display: block;
-    margin-bottom: 6px;
-    font-size: 14px;
-    font-weight: 650;
 }
 .ingredient-required-marker {
     color: var(--accent);

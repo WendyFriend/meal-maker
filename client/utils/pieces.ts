@@ -143,8 +143,28 @@ export type TypedAmount = { grams: number } | { pieces: number };
 const FRACTIONS: Record<string, number> = { '½': 0.5, '¼': 0.25, '¾': 0.75 };
 const NUMBER = String.raw`\d+\/\d+|\d+(?:[.,]\d+)?|\d*[½¼¾]`;
 const GRAMS = String.raw`g|gr|grams?`;
+// Counts written out ("two walnuts", or a phone's dictation of "walnuts 2").
+const COUNT_WORDS: Record<string, number> = {
+    one: 1,
+    two: 2,
+    three: 3,
+    four: 4,
+    five: 5,
+    six: 6,
+    seven: 7,
+    eight: 8,
+    nine: 9,
+    ten: 10,
+    eleven: 11,
+    twelve: 12,
+    half: 0.5,
+};
+const COUNT = `${NUMBER}|${Object.keys(COUNT_WORDS).join('|')}`;
+const PIECE_UNITS = String.raw`pcs?|pieces?`;
 
 function toNumber(text: string) {
+    const word = COUNT_WORDS[text.toLowerCase()];
+    if (word !== undefined) return word;
     const fraction = /^(\d*)([½¼¾])$/.exec(text);
     if (fraction) return Number(fraction[1] || 0) + FRACTIONS[fraction[2]];
     const [top, bottom] = text.split('/');
@@ -155,9 +175,9 @@ function toNumber(text: string) {
 
 /**
  * Splits an amount off a typed ingredient: "10g walnuts" or "walnuts 10 g"
- * (grams), "2 walnuts", "2 whole walnuts", "½ avocado" or "an apple"
- * (pieces, for foods counted in pieces). Otherwise the name is as typed, so
- * "5 spice powder" stays a name.
+ * (grams), "2 walnuts", "walnuts 2", "walnuts x2", "two walnuts", "2 whole
+ * walnuts", "½ avocado" or "an apple" (pieces, for foods counted in pieces).
+ * Otherwise the name is as typed, so "5 spice powder" stays a name.
  */
 export function parseTypedAmount(text: string): {
     name: string;
@@ -180,15 +200,23 @@ export function parseTypedAmount(text: string): {
     if (grams && gramsName && toNumber(grams) > 0)
         return { name: gramsName, amount: { grams: toNumber(grams) } };
 
-    const pieces = new RegExp(
-        `^(?:(${NUMBER}) ?(?:[x×] ?)?|(an?) )(?:(?:whole|medium|large|small|slices?|pieces?|cloves?)(?: of)? )?([a-z].*)$`,
+    const piecesFirst = new RegExp(
+        `^(?:(${NUMBER}) ?(?:[x×] ?)?|(${COUNT}|an?) )(?:(?:whole|medium|large|small|slices?|pieces?|cloves?)(?: of)? )?([a-z].*)$`,
         'i',
     ).exec(typed);
-    if (pieces) {
-        const count = pieces[1] ? toNumber(pieces[1]) : 1;
-        const name = pieces[3];
-        if (count > 0 && pieceWeightOf(name))
-            return { name, amount: { pieces: count } };
+    const piecesLast = new RegExp(
+        `^([a-z].*?),? (?:[x×] ?)?(${COUNT})(?: ?(?:${PIECE_UNITS})\\.?)?$`,
+        'i',
+    ).exec(typed);
+    const [count, name] = piecesFirst
+        ? [piecesFirst[1] ?? piecesFirst[2], piecesFirst[3]]
+        : piecesLast
+          ? [piecesLast[2], piecesLast[1]]
+          : [];
+    if (count && name) {
+        const pieces = /^an?$/i.test(count) ? 1 : toNumber(count);
+        if (pieces > 0 && pieceWeightOf(name))
+            return { name, amount: { pieces } };
     }
     return { name: typed };
 }

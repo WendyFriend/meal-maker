@@ -4,7 +4,8 @@ import ActionToast from './components/ActionToast';
 import { successToastColors } from './components/actionToastColors';
 import { savePending, takePendingSave } from './services/pendingSave';
 import WeeklyReport from './WeeklyReport';
-import NavigationPanel from './navigation/NavigationPanel';
+import SendFeedback from './SendFeedback';
+import SupportMealMaker from './SupportMealMaker';
 import BottomNavigation from './navigation/BottomNavigation';
 import {
     mainPageFromPath,
@@ -51,6 +52,7 @@ import { resetKeyboardRoom } from './utils/revealAboveKeyboard';
 import { PAGE_SCROLLER, pageScroller } from './utils/pageScroll';
 import { animate, MOTION } from './utils/motion';
 import MealMakerForm from './meal-generator/components/MealMakerForm';
+import SiteFooter from './navigation/SiteFooter';
 import { MealMakerIntro } from './meal-generator/components/MealMakerIntro';
 import './meal-generator/MealMaker.css';
 import MealResult from './meal-generator/components/MealResult';
@@ -121,9 +123,6 @@ function App() {
         authenticated: Boolean(user),
         authLoading: loading,
     });
-    const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-    const menuButtonRef = useRef<HTMLButtonElement>(null);
-    const lastMenuTriggerRef = useRef<HTMLButtonElement>(null);
 
     const [currentPage, setCurrentPage] = useState<Page>(initialPage);
     const [pageDirection, setPageDirection] = useState<
@@ -311,10 +310,6 @@ function App() {
             pendingMealForm.current = false;
         }
     }, [currentPage, scrollToMealForm]);
-    function closeNavigation() {
-        lastMenuTriggerRef.current?.focus({ preventScroll: true });
-        setIsSidebarOpen(false);
-    }
     function navigateToMeal() {
         if (currentPage === 'meal-maker') scrollToMealForm();
         else {
@@ -901,6 +896,17 @@ function App() {
         });
     }
 
+    /** A chip's matched food, from this meal's nutrition or My Foods. */
+    function mealIngredientFoodId(name: string) {
+        const key = normalizeIngredientName(name);
+        const named = (food: { name: string }) =>
+            normalizeIngredientName(food.name) === key;
+        return (
+            thisMealIngredients.find(named)?.nutritionSource?.fdcId ??
+            userIngredients.find(named)?.nutritionSource?.fdcId
+        );
+    }
+
     function cacheMealIngredientNutritionByName(
         name: string,
         nutrition: IngredientInfo,
@@ -1046,7 +1052,6 @@ function App() {
     }
 
     function resetWorkspace() {
-        setIsSidebarOpen(false);
         const scroller = document.querySelector<HTMLElement>(
             '.page-transition-meal-maker',
         );
@@ -1148,6 +1153,7 @@ function App() {
                             cacheMealIngredientNutritionByName
                         }
                         onRemoveIngredient={removeIngredient}
+                        foodIdOf={mealIngredientFoodId}
                         photos={mealPhotos}
                         onPhotosChange={setMealPhotos}
                         onOpenPhoto={openMealPhoto}
@@ -1304,7 +1310,9 @@ function App() {
                         currentPage === 'plan-meal-detail' ||
                         currentPage === 'create-recipe' ||
                         currentPage === 'meal-photo' ||
-                        currentPage === 'weekly-report'
+                        currentPage === 'weekly-report' ||
+                        currentPage === 'feedback' ||
+                        currentPage === 'support'
                     }
                     editActions={
                         currentPage === 'my-journal' && diaryEditActions
@@ -1343,23 +1351,12 @@ function App() {
                             ? () => ingredientDetailRef.current?.edit()
                             : undefined
                     }
-                    onOpenMenu={() => {
-                        lastMenuTriggerRef.current = menuButtonRef.current;
-                        setIsSidebarOpen(true);
-                    }}
-                    onSignOut={handleSignOut}
-                    menuOpen={isSidebarOpen}
-                    menuButtonRef={menuButtonRef}
-                />
-                <NavigationPanel
-                    currentPage={currentPage}
-                    open={isSidebarOpen}
-                    onClose={closeNavigation}
-                    onHome={navigateToMeal}
                     onNavigate={(page) => {
                         if (page === 'meal-maker') navigateToMeal();
                         else navigateToPage(page);
                     }}
+                    onHome={navigateToMeal}
+                    email={user?.email ?? undefined}
                     onSignOut={handleSignOut}
                 />
 
@@ -1459,10 +1456,28 @@ function App() {
                                 onOpenWeeklyReport={() =>
                                     navigateToPage('weekly-report')
                                 }
+                                onOpenFeedback={() =>
+                                    navigateToPage('feedback')
+                                }
+                                onOpenSupport={() => navigateToPage('support')}
                             />
                         )}
 
                         {currentPage === 'weekly-report' && <WeeklyReport />}
+
+                        {currentPage === 'feedback' && (
+                            <SendFeedback
+                                onOpenSupport={() => navigateToPage('support')}
+                            />
+                        )}
+
+                        {currentPage === 'support' && (
+                            <SupportMealMaker
+                                onOpenFeedback={() =>
+                                    navigateToPage('feedback')
+                                }
+                            />
+                        )}
 
                         {(isRecipesPage || hasVisitedRecipes) && (
                             <MyMeals
@@ -1533,6 +1548,12 @@ function App() {
                             />
                         )}
                     </main>
+                    <SiteFooter
+                        onNavigate={(page) => {
+                            if (page === 'meal-maker') navigateToMeal();
+                            else navigateToPage(page);
+                        }}
+                    />
                 </div>
                 {pageConfig[currentPage].type === 'main' && (
                     <BottomNavigation

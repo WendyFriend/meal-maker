@@ -60,6 +60,8 @@ export const pageConfig = {
     // A Meal Maker photo with the foods found in it.
     'meal-photo': { type: 'sub', title: 'Photo' },
     'weekly-report': { type: 'sub', title: 'Weekly Report' },
+    feedback: { type: 'sub', title: 'Send Feedback' },
+    support: { type: 'sub', title: 'Support Meal Maker' },
     // A My Diary meal shown as a recipe; it may not exist in My Recipes.
     'plan-meal-detail': {
         type: 'sub',
@@ -67,32 +69,13 @@ export const pageConfig = {
     },
 } as const;
 
-export const navigationItems: {
-    id: Page;
-    label: string;
-}[] = [
-    {
-        id: 'meal-maker',
-        label: 'Create Meal',
-    },
-    {
-        id: 'my-ingredients',
-        label: 'My Foods',
-    },
-    {
-        id: 'my-recipes',
-        label: 'My Meals',
-    },
-    { id: 'my-journal', label: 'My Diary' },
-];
-
 /*
  * Sub-pages open on top of a parent page (see pageConfig). Entering a
  * sub-page pushes a browser history entry, so the mobile back gesture
  * (swipe from the left edge, Android back button) returns to the parent
  * page instead of leaving the app.
  */
-/** The bottom tabs' short names (also a sub-page's back label on phones). */
+/** The main tabs' short names (bottom tabs on phones, top tabs elsewhere; also a sub-page's back label on phones). */
 export const tabLabels: Record<MainPage, string> = {
     'meal-maker': 'Create',
     'my-journal': 'Diary',
@@ -109,4 +92,17 @@ export const subPageParent: Partial<Record<Page, MainPage>> = {
     'plan-meal-detail': 'my-journal',
     'meal-photo': 'meal-maker',
     'weekly-report': 'profile',
+    feedback: 'profile',
+    support: 'profile',
 };
+
+/** The main tabs, in order, with their short names. */
+export const mainTabs = (
+    [
+        'meal-maker',
+        'my-journal',
+        'my-recipes',
+        'my-ingredients',
+        'profile',
+    ] as const
+).map((page: MainPage) => ({ page, label: tabLabels[page] }));

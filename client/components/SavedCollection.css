@@ -267,7 +267,8 @@
     cursor: pointer;
 }
 .saved-collection-add-button.floating-add-button {
-    right: 24px;
+    /* Beside the list's 640px column, not in the window's far corner. */
+    right: max(24px, calc((100vw - 640px) / 2 - 52px - 24px));
     left: auto;
     width: 52px;
     height: 52px;
@@ -436,5 +437,103 @@
 @media (prefers-reduced-motion: reduce) {
     .saved-collection-row-new {
         animation-duration: 1ms;
+    }
+}
+
+/* My Foods' title actions (My Recipes has its own, .my-meals-title-actions). */
+.collection-title-actions {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 4px;
+    margin-left: auto;
+}
+.collection-title-actions .collection-selection-toggle {
+    margin-left: 0;
+}
+
+/* The add action as a website has it on larger screens: a labelled pill
+   at the end of the title row instead of the phone's floating ＋. */
+.collection-add-inline {
+    display: none;
+}
+
+@media (min-width: 641px) {
+    .collection-add-inline {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 40px;
+        margin-left: 8px;
+        padding: 0 18px 0 14px;
+        border: 0;
+        border-radius: 999px;
+        background: var(--coral);
+        color: #fff;
+        font: inherit;
+        font-size: 15px;
+        font-weight: 600;
+        white-space: nowrap;
+        cursor: pointer;
+        box-shadow: 0 4px 12px rgb(244 121 108 / 22%);
+        transition:
+            background-color 150ms ease,
+            box-shadow 150ms ease,
+            transform 100ms ease;
+    }
+    .collection-add-inline:hover {
+        background: color-mix(in srgb, var(--coral) 88%, #000);
+        box-shadow: 0 6px 16px rgb(244 121 108 / 30%);
+    }
+    .collection-add-inline:active {
+        transform: scale(0.97);
+    }
+    .collection-add-inline:focus-visible {
+        outline: 2px solid var(--deep-green);
+        outline-offset: 2px;
+    }
+    .collection-add-inline svg {
+        width: 18px;
+        height: 18px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2.2;
+        stroke-linecap: round;
+    }
+    .saved-collection-add-button.floating-add-button {
+        display: none;
+    }
+
+    /* Search as Airbnb's bar: a white pill with a soft shadow that deepens
+       under the pointer. */
+    .saved-collection-search-field {
+        min-height: 52px;
+        padding: 0 20px;
+        border: 1px solid var(--border-hairline);
+        border-radius: 999px;
+        background: var(--surface);
+        box-shadow:
+            0 1px 2px rgb(84 60 46 / 5%),
+            0 4px 14px rgb(84 60 46 / 6%);
+        transition:
+            border-color 150ms ease,
+            box-shadow 200ms ease;
+    }
+    .saved-collection-search-field:hover {
+        box-shadow:
+            0 1px 2px rgb(84 60 46 / 6%),
+            0 6px 20px rgb(84 60 46 / 10%);
+    }
+    .saved-collection-search-field:focus-within {
+        border-color: var(--border);
+        box-shadow:
+            0 1px 2px rgb(84 60 46 / 6%),
+            0 8px 24px rgb(84 60 46 / 12%);
+    }
+}
+
+@media (min-width: 641px) and (prefers-reduced-motion: reduce) {
+    .collection-add-inline {
+        transition: none;
     }
 }

@@ -54,7 +54,7 @@ function setup(existing?: string, fail = false) {
 
 async function fillRequired(user: ReturnType<typeof userEvent.setup>) {
     await user.type(
-        screen.getByRole('textbox', { name: 'Ingredient name' }),
+        screen.getByRole('textbox', { name: 'Food name' }),
         'Chickpeas',
     );
     for (const [label, value] of [
@@ -87,9 +87,9 @@ describe('Add ingredient shared editor', () => {
                 onEditorStateChange={vi.fn()}
             />,
         );
-        expect(
-            screen.getByRole('textbox', { name: 'Ingredient name' }),
-        ).toHaveValue('Broccoli');
+        expect(screen.getByRole('textbox', { name: 'Food name' })).toHaveValue(
+            'Broccoli',
+        );
         expect(
             screen.getByRole('spinbutton', { name: 'Calories per 100 grams' }),
         ).toHaveValue(34);
@@ -120,13 +120,13 @@ describe('Add ingredient shared editor', () => {
     it('requires name and the four macros while other values remain optional', async () => {
         const { user, onSave, onBack } = setup();
         expect(
-            screen.getByRole('textbox', { name: 'Ingredient name' }),
+            screen.getByRole('textbox', { name: 'Food name' }),
         ).toBeRequired();
         expect(
             screen.getAllByText('*', {
                 selector: '.ingredient-required-marker',
             }),
-        ).toHaveLength(5);
+        ).toHaveLength(4);
         for (const label of [
             'Calories',
             'Protein',
@@ -215,9 +215,9 @@ describe('Add ingredient shared editor', () => {
         expect(await screen.findByRole('alert')).toHaveTextContent(
             'Could not save',
         );
-        expect(
-            screen.getByRole('textbox', { name: 'Ingredient name' }),
-        ).toHaveValue('Chickpeas');
+        expect(screen.getByRole('textbox', { name: 'Food name' })).toHaveValue(
+            'Chickpeas',
+        );
         expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
     });
 
@@ -280,7 +280,7 @@ describe('Add ingredient shared editor', () => {
         );
         const { user } = setup();
         await user.type(
-            screen.getByRole('textbox', { name: 'Ingredient name' }),
+            screen.getByRole('textbox', { name: 'Food name' }),
             'Oat milk',
         );
         await user.click(

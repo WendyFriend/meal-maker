@@ -93,16 +93,12 @@ describe('My Foods bulk selection', () => {
 
         expect(screen.queryByText('Broccoli')).not.toBeInTheDocument();
         expect(screen.getByText('Tofu')).toBeInTheDocument();
-        expect(screen.getByRole('status')).toHaveTextContent(
-            'Food removed.',
-        );
+        expect(screen.getByRole('status')).toHaveTextContent('Food removed.');
         expect(deleteMany).not.toHaveBeenCalled();
         // The delete is sent once the Undo toast expires.
         await elapse(5000);
         expect(deleteMany).toHaveBeenCalledExactlyOnceWith(['0']);
-        expect(
-            screen.queryByText('Food removed.'),
-        ).not.toBeInTheDocument();
+        expect(screen.queryByText('Food removed.')).not.toBeInTheDocument();
         expect(screen.queryByText('Broccoli')).not.toBeInTheDocument();
     });
 

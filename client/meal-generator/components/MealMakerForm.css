@@ -56,6 +56,7 @@
 }
 
 .meal-maker-ingredients .selected-ingredients {
+    animation: motion-fade-in var(--motion-screen) var(--motion-ease);
     flex: 0 0 auto;
     margin-top: 24px;
     height: auto;
@@ -106,10 +107,10 @@
 
 .meal-maker-empty-state img {
     display: block;
-    width: clamp(180px, 55vw, 220px);
+    width: clamp(150px, 42vw, 180px);
     height: auto;
-    aspect-ratio: 600 / 339;
-    margin-bottom: 4px;
+    aspect-ratio: 200 / 140;
+    margin-bottom: 12px;
 }
 
 .meal-maker-empty-state p {
@@ -201,20 +202,15 @@
         flex: 0 0 auto;
         min-height: 0;
     }
-
-    .meal-maker-empty-state {
-        margin-top: 24px;
-    }
-
-    .meal-maker-empty-state img {
-        width: clamp(180px, 55vw, 220px);
-        margin-bottom: 4px;
-    }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .meal-maker-preferences-toggle .meal-maker-chevron {
         transition: none;
+    }
+
+    .meal-maker-ingredients .selected-ingredients {
+        animation: none;
     }
 }
 
@@ -247,10 +243,25 @@
         letter-spacing: -1px;
     }
 
+    /* The fields fill the room above the preferences, so the empty
+       state's picture sits in the middle of that space (and so near the
+       middle of the screen) rather than just under the search field. */
     .meal-maker-fields {
-        flex: 0 0 auto;
+        display: flex;
+        flex: 1 0 auto;
+        flex-direction: column;
         min-height: 0;
         overflow: visible;
+    }
+
+    .meal-maker-ingredients {
+        flex: 1 0 auto;
+    }
+
+    .meal-maker-empty-state {
+        flex: 1 0 auto;
+        justify-content: center;
+        padding-bottom: 24px;
     }
 
     .meal-maker-create-action {
@@ -267,5 +278,562 @@
     .meal-maker-form:has(.ingredient-input input:focus)
         .meal-maker-create-action {
         position: static;
+    }
+}
+
+/* On larger screens the ingredient search is Airbnb's search bar: a tall
+   white pill with a soft shadow that deepens under the pointer and while
+   typing, the actions as round buttons inside its end. */
+@media (min-width: 641px) {
+    .meal-maker-form .ingredient-input input {
+        min-height: 60px;
+        padding-left: 56px;
+        border: 1px solid var(--border-hairline);
+        border-radius: 999px;
+        font-size: 16px;
+        box-shadow:
+            0 1px 2px rgb(84 60 46 / 5%),
+            0 6px 18px rgb(84 60 46 / 7%);
+        transition:
+            border-color 150ms ease,
+            box-shadow 200ms ease;
+    }
+
+    .meal-maker-form .ingredient-input input:hover {
+        box-shadow:
+            0 1px 2px rgb(84 60 46 / 6%),
+            0 8px 24px rgb(84 60 46 / 11%);
+    }
+
+    .meal-maker-form .ingredient-input input:focus {
+        border-color: var(--border);
+        box-shadow:
+            0 1px 2px rgb(84 60 46 / 6%),
+            0 10px 28px rgb(84 60 46 / 13%);
+    }
+
+    .meal-maker-form .ingredient-input-control .ingredient-search-icon {
+        left: 22px;
+    }
+
+    .meal-maker-form .ingredient-input-control .ingredient-search-icon svg {
+        width: 20px;
+        height: 20px;
+    }
+
+    .meal-maker-form .ingredient-input-actions {
+        right: 10px;
+        gap: 2px;
+    }
+
+    .meal-maker-form .ingredient-input-action {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+    }
+
+    .meal-maker-form .ingredient-input .ingredient-input-control input {
+        padding-right: 148px;
+    }
+}
+
+@media (min-width: 641px) and (prefers-reduced-motion: reduce) {
+    .meal-maker-form .ingredient-input input {
+        transition: none;
+    }
+}
+
+/* On a phone the preferences and See recipes sit at the bottom, under the
+   thumb; on a larger screen they follow the ingredients, as a web form's
+   button does, instead of leaving a gap above them. */
+@media (min-width: 641px) {
+    .meal-maker-fields {
+        flex: 0 1 auto;
+    }
+
+    .meal-maker-preferences {
+        margin-top: var(--space-8);
+    }
+}
+
+.meal-maker-preferences-hint,
+.meal-maker-create-icon {
+    display: none;
+}
+
+/* Wide screens get Airbnb's search bar: one white pill holding the
+   ingredient search, the preferences as a second segment after a hairline,
+   and See recipes as the coral button at its end, under a centred title.
+   The chips (or the empty state) follow below. The DOM keeps the phone's
+   order (search, chips, preferences, See recipes); a grid places it. */
+/* "Your meal" is a panel on wide screens only; phones show its contents
+   in the flow. */
+.meal-maker-basket {
+    display: contents;
+}
+
+.meal-maker-basket-title {
+    display: none;
+}
+
+@media (min-width: 800px) {
+    .meal-maker-tool {
+        padding-top: clamp(48px, 10vh, 112px);
+    }
+
+    .meal-maker-form {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        align-content: start;
+        max-width: 1120px;
+        height: auto;
+    }
+
+    .meal-maker-form-title {
+        grid-column: 1 / -1;
+        margin-bottom: 36px;
+        font-size: clamp(38px, 3.6vw, 52px);
+        letter-spacing: -1.6px;
+        text-align: center;
+    }
+
+    .meal-maker-fields,
+    .meal-maker-ingredients {
+        display: contents;
+    }
+
+    /* The bar itself, behind its three segments. */
+    .meal-maker-form::before {
+        grid-area: 2 / 1 / 3 / -1;
+        border: 1px solid var(--border-hairline);
+        border-radius: 999px;
+        background: var(--surface);
+        box-shadow:
+            0 1px 2px rgb(84 60 46 / 5%),
+            0 8px 24px rgb(84 60 46 / 9%);
+        content: '';
+        transition:
+            background-color 200ms ease,
+            box-shadow 200ms ease;
+    }
+
+    .meal-maker-form:hover::before {
+        box-shadow:
+            0 1px 2px rgb(84 60 46 / 6%),
+            0 10px 30px rgb(84 60 46 / 13%);
+    }
+
+    /* As on Airbnb, the bar greys while its search segment is in use and
+       the segment lifts out of it in white. */
+    .meal-maker-form:has(.ingredient-input input:focus)::before {
+        background: var(--surface-muted);
+    }
+
+    .meal-maker-form .ingredient-input {
+        grid-area: 2 / 1;
+        position: relative;
+        z-index: 2;
+    }
+
+    .meal-maker-form .ingredient-input input,
+    .meal-maker-form .ingredient-input input:hover,
+    .meal-maker-form .ingredient-input input:focus {
+        min-height: 76px;
+        border: 0;
+        background: transparent;
+        box-shadow: none;
+    }
+
+    .meal-maker-form .ingredient-input input:hover {
+        background: color-mix(in srgb, var(--surface-muted) 70%, transparent);
+    }
+
+    .meal-maker-form .ingredient-input input:focus {
+        background: var(--surface);
+        box-shadow:
+            0 1px 2px rgb(84 60 46 / 8%),
+            0 8px 24px rgb(84 60 46 / 14%);
+    }
+
+    .meal-maker-form .ingredient-input-control .ingredient-search-icon {
+        left: 26px;
+    }
+
+    .meal-maker-form .ingredient-input .ingredient-input-control input {
+        padding-left: 60px;
+    }
+
+    /* Photo leaves the bar for a labelled pill under it, the way to start
+       besides typing (Voice, still to come, waits). */
+    .meal-maker-form .ingredient-input .ingredient-input-control input {
+        padding-right: 24px;
+    }
+
+    .meal-maker-form .ingredient-input-control {
+        position: static;
+    }
+
+    .meal-maker-form .ingredient-input-actions {
+        top: calc(100% + 16px);
+        right: auto;
+        left: 0;
+        gap: 8px;
+        transform: none;
+    }
+
+    /* Favourites' foods are the picker's My Foods shelf on these screens. */
+    .meal-maker-form .ingredient-input-action:first-child,
+    .meal-maker-form .ingredient-input-action:last-child {
+        display: none;
+    }
+
+    .meal-maker-form .ingredient-input-action {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        width: auto;
+        height: 40px;
+        padding: 0 16px 0 13px;
+        border: 1px solid var(--border-hairline);
+        border-radius: 999px;
+        background: var(--surface);
+        color: var(--text-h-strong);
+        font: inherit;
+        font-size: 14px;
+        font-weight: var(--font-weight-semibold);
+        transition:
+            border-color 150ms ease,
+            box-shadow 200ms ease;
+    }
+
+    .meal-maker-form .ingredient-input-action::after {
+        content: attr(aria-label);
+    }
+
+    .meal-maker-form .ingredient-input-action svg {
+        width: 18px;
+        height: 18px;
+        color: var(--coral);
+    }
+
+    .meal-maker-form .ingredient-input-action:hover {
+        border-color: var(--border);
+        background: var(--surface);
+        box-shadow: 0 4px 12px rgb(84 60 46 / 9%);
+    }
+
+    .meal-maker-preferences {
+        position: relative;
+        grid-area: 2 / 2;
+        align-self: center;
+        margin: 0;
+        border: 0;
+        background: transparent;
+        box-shadow: none;
+    }
+
+    /* The hairline between the segments. */
+    .meal-maker-preferences::before {
+        position: absolute;
+        top: 50%;
+        left: 0;
+        height: 32px;
+        border-left: 1px solid var(--border);
+        content: '';
+        transform: translateY(-50%);
+    }
+
+    .meal-maker-preferences-toggle {
+        min-height: 60px;
+        margin-inline: 6px;
+        padding: 8px 24px;
+        border-radius: 999px;
+        transition: background-color 150ms ease;
+    }
+
+    .meal-maker-preferences-toggle:hover {
+        background: var(--surface-muted);
+    }
+
+    .meal-maker-preferences-toggle:focus-visible {
+        outline-offset: -2px;
+    }
+
+    .meal-maker-preferences-toggle > svg,
+    .meal-maker-preferences-copy strong span {
+        display: none;
+    }
+
+    .meal-maker-preferences-copy strong {
+        font-size: 13px;
+        letter-spacing: 0.1px;
+    }
+
+    .meal-maker-preferences-copy small {
+        font-size: 14px;
+    }
+
+    .meal-maker-preferences-hint {
+        display: block;
+    }
+
+    .meal-maker-create-action {
+        grid-area: 2 / 3;
+        align-self: center;
+        width: auto;
+        padding: 0 10px 0 4px;
+    }
+
+    .create-button.meal-maker-create-button,
+    .create-button.meal-maker-create-button:disabled {
+        gap: 8px;
+        width: auto;
+        min-width: 56px;
+        min-height: 56px;
+        padding: 0 24px 0 20px;
+        border: 0;
+        background: var(--coral);
+        box-shadow: none;
+        color: #fff;
+        white-space: nowrap;
+        transition:
+            background-color 150ms ease,
+            opacity 150ms ease;
+    }
+
+    .create-button.meal-maker-create-button:hover:not(:disabled) {
+        background: color-mix(in srgb, var(--coral) 88%, #000);
+    }
+
+    .meal-maker-create-icon {
+        display: block;
+        flex: 0 0 auto;
+        width: 22px;
+        height: 22px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2.4;
+        stroke-linecap: round;
+    }
+
+    .meal-maker-create-button .meal-maker-create-arrow {
+        display: none;
+    }
+
+    .meal-maker-create-label {
+        animation: motion-fade-in var(--motion-fade, 200ms) ease;
+    }
+
+    /* Nothing to look for yet: Airbnb's round magnifier, quieter, its
+       label kept for screen readers only. */
+    .create-button.meal-maker-create-button:disabled {
+        padding: 0;
+        opacity: 0.55;
+    }
+
+    .meal-maker-create-button:disabled .meal-maker-create-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    /* Below the bar, two columns as a shop's: the picker, and "Your meal"
+       beside it like a basket, held in view while the picker scrolls.
+       They share one grid area so a growing basket never moves a tile. */
+    .meal-maker-form {
+        --meal-basket-width: clamp(280px, 28vw, 340px);
+    }
+
+    .meal-maker-form .popular-ingredients {
+        grid-area: 3 / 1 / 4 / -1;
+        /* Clear of the Photo pill under the bar. */
+        margin: 80px calc(var(--meal-basket-width) + 40px) 0 0;
+    }
+
+    .meal-maker-basket {
+        position: sticky;
+        top: 24px;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        grid-area: 3 / 1 / 4 / -1;
+        align-self: start;
+        justify-self: end;
+        width: var(--meal-basket-width);
+        box-sizing: border-box;
+        margin-top: 80px;
+        padding: 20px 20px 16px;
+        overflow: hidden;
+        border: 1px solid var(--border-hairline);
+        border-radius: 24px;
+        background: var(--surface);
+        box-shadow:
+            0 1px 2px rgb(84 60 46 / 4%),
+            0 10px 32px rgb(84 60 46 / 8%);
+    }
+
+    .meal-maker-basket[data-gliding] > * {
+        flex-shrink: 0;
+    }
+
+    .meal-maker-basket-title {
+        display: block;
+        margin: 0 0 12px;
+        color: var(--text-h-strong);
+        font-size: 18px;
+        font-weight: 650;
+        letter-spacing: -0.2px;
+        line-height: 28px;
+    }
+
+    .meal-maker-basket .selected-ingredients {
+        max-height: calc(100svh - var(--header-height, 80px) - 160px);
+        margin: 0 -8px;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        box-shadow: none;
+        animation: motion-content-in var(--motion-fade, 200ms) ease;
+    }
+
+    /* One food a row, as a basket lists them, newest at the end. */
+    .meal-maker-basket .ingredient-chips {
+        flex-direction: column;
+        flex-wrap: nowrap;
+        gap: 2px;
+        margin: 0;
+        padding: 0 0 4px;
+    }
+
+    .meal-maker-basket .ingredient-photos {
+        flex: none;
+        padding: 0 8px 8px;
+    }
+
+    .meal-maker-basket .ingredient-chip-wrapper {
+        width: auto;
+        animation: meal-basket-row-in var(--motion-screen, 300ms)
+            var(--motion-ease, ease) both;
+    }
+
+    .meal-maker-basket .ingredient-chip {
+        display: flex;
+        width: 100%;
+        padding: 6px 6px 6px 8px;
+        border: 0;
+        border-radius: 14px;
+        background: transparent;
+        color: var(--text-h-strong);
+        font-size: 15px;
+    }
+
+    .meal-maker-basket .ingredient-chip:hover {
+        background: var(--surface-muted);
+    }
+
+    .meal-maker-basket .ingredient-chip-label {
+        flex: 1 1 auto;
+        gap: 12px;
+        padding: 0;
+    }
+
+    .meal-maker-basket .ingredient-chip-picture,
+    .meal-maker-basket .ingredient-chip-picture .meal-ingredient-thumbnail {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+    }
+
+    .meal-maker-basket .ingredient-chip-picture {
+        background: var(--surface-muted);
+    }
+
+    .meal-maker-basket
+        .ingredient-chip-picture
+        span.meal-ingredient-thumbnail:not(
+            .meal-ingredient-thumbnail-fallback
+        ) {
+        clip-path: inset(3px round 10px);
+    }
+
+    .meal-maker-basket .ingredient-chip-delete {
+        width: 32px;
+        height: 32px;
+        color: var(--text-muted);
+    }
+
+    /* "Clear all" sits on the title's line, as a basket's does. */
+    .meal-maker-basket .ingredient-clear-all-chip {
+        position: absolute;
+        top: 20px;
+        right: 16px;
+        width: auto;
+        height: 28px;
+        padding: 0 4px;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: var(--font-weight-medium);
+    }
+
+    .meal-maker-basket .ingredient-clear-all-chip span {
+        display: none;
+    }
+
+    .meal-maker-basket .ingredient-clear-all-chip::after {
+        content: 'Clear all';
+    }
+
+    .meal-maker-basket .ingredient-clear-all-chip:hover {
+        color: var(--text-h-strong);
+        text-decoration: underline;
+    }
+
+    /* Empty, the basket says how to start. */
+    .meal-maker-basket .meal-maker-empty-state {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        margin: 0;
+        padding: 8px 0 12px;
+        animation: motion-content-in var(--motion-fade, 200ms) ease;
+    }
+
+    .meal-maker-basket .meal-maker-empty-state img {
+        width: 132px;
+        height: auto;
+    }
+
+    .meal-maker-basket .meal-maker-empty-state p {
+        margin: 0;
+        color: var(--text-muted);
+        font-size: 15px;
+    }
+}
+
+@keyframes meal-basket-row-in {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+}
+
+@media (min-width: 800px) and (prefers-reduced-motion: reduce) {
+    .meal-maker-form::before,
+    .meal-maker-preferences-toggle,
+    .create-button.meal-maker-create-button,
+    .meal-maker-form .ingredient-input-action {
+        transition: none;
+    }
+
+    .meal-maker-create-label,
+    .meal-maker-basket .selected-ingredients,
+    .meal-maker-basket .ingredient-chip-wrapper,
+    .meal-maker-basket .meal-maker-empty-state {
+        animation: none;
     }
 }

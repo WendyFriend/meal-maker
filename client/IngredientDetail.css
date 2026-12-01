@@ -10,6 +10,25 @@
 .ingredient-detail .ingredient-nutrition-header {
     margin-bottom: 20px;
 }
+/* The food page's picture and title as Create Recipe's: a 64px tile and
+   the name in the same heading type (viewing and editing alike, so starting
+   an edit moves nothing). The sheet keeps its smaller h4 title. */
+.ingredient-detail
+    .ingredient-nutrition-header
+    > :is(.meal-ingredient-thumbnail, .photo-picker) {
+    flex: 0 0 64px;
+    width: 64px;
+    height: 64px;
+    border-radius: 14px;
+}
+.ingredient-detail .ingredient-nutrition-name {
+    color: var(--text-h-strong);
+    font-family: var(--heading);
+    font-size: clamp(20px, 4.8vw, 26px);
+    font-weight: var(--font-weight-bold);
+    line-height: 1.22;
+    letter-spacing: -0.65px;
+}
 .ingredient-detail-error {
     padding: 12px;
     border-radius: 9px;
@@ -35,7 +54,7 @@
 .ingredient-detail-save-bar {
     margin-top: 32px;
 }
-.ingredient-detail-save-bar button {
+.ingredient-detail-save-bar .ingredient-detail-save {
     width: 100%;
     min-height: 48px;
     padding: 12px 24px;
@@ -51,4 +70,89 @@
 .ingredient-detail-save-bar button:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 3px;
+}
+
+.ingredient-detail-cancel {
+    display: none;
+}
+
+/* Larger screens: Cancel and Save in a footer that stays at the window's
+   bottom while the long form scrolls, as Airbnb's editors end, instead of
+   ✕ / ✓ in the app's bar (hidden there, App.css). */
+@media (min-width: 641px) {
+    .ingredient-detail-save-bar {
+        position: sticky;
+        bottom: 0;
+        z-index: 5;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 12px;
+        margin-top: 32px;
+        padding: 16px 0;
+        background: var(--app-chrome-bg);
+        /* The bar's surface and hairline run the window's full width while
+           its buttons stay at the column's end. */
+        box-shadow: 0 0 0 100vmax var(--app-chrome-bg);
+        clip-path: inset(0 -100vmax);
+    }
+
+    .ingredient-detail-save-bar::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        right: -100vmax;
+        left: -100vmax;
+        height: 1px;
+        background: var(--border-hairline);
+    }
+
+    .ingredient-detail-save-bar .ingredient-detail-save {
+        width: auto;
+        min-width: 120px;
+        min-height: 48px;
+        border-radius: 999px;
+        font-size: 16px;
+        transition: background-color 150ms ease;
+    }
+
+    .ingredient-detail-save-bar .ingredient-detail-save:not(:disabled):hover {
+        background: color-mix(in srgb, var(--accent) 88%, #000);
+    }
+
+    .ingredient-detail-save-bar .ingredient-detail-save:disabled {
+        opacity: 0.55;
+        cursor: default;
+    }
+
+    .ingredient-detail-cancel {
+        display: inline-flex;
+        align-items: center;
+        min-height: 48px;
+        padding: 0 16px;
+        border: 0;
+        border-radius: 999px;
+        background: transparent;
+        color: var(--text-h-strong);
+        font: inherit;
+        font-weight: 600;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        cursor: pointer;
+    }
+
+    .ingredient-detail-cancel:not(:disabled):hover {
+        background: var(--surface-muted);
+    }
+
+    .ingredient-detail-cancel:disabled {
+        opacity: 0.5;
+        cursor: default;
+    }
+}
+
+@media (min-width: 641px) and (prefers-reduced-motion: reduce) {
+    .ingredient-detail-save-bar .ingredient-detail-save {
+        transition: none;
+    }
 }

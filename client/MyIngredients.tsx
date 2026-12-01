@@ -21,6 +21,7 @@ import SwipeableCollectionRow from './components/SwipeableCollectionRow';
 import SavedCollectionRow from './components/SavedCollectionRow';
 import CollectionContextMenu from './components/CollectionContextMenu';
 import { contextMenuPosition } from './components/contextMenuPosition';
+import CollectionAddButton from './components/CollectionAddButton';
 import { useUndoableDelete } from './hooks/useUndoableDelete';
 
 type IngredientMenu = {
@@ -200,13 +201,19 @@ export default function MyIngredients({
                             onCancel={cancelSelection}
                         />
                     ) : (
-                        ingredients.length > 0 && (
-                            <SelectionToggle
-                                selecting={false}
-                                noun="ingredient"
-                                onClick={toggleSelection}
+                        <div className="collection-title-actions">
+                            {ingredients.length > 0 && (
+                                <SelectionToggle
+                                    selecting={false}
+                                    noun="ingredient"
+                                    onClick={toggleSelection}
+                                />
+                            )}
+                            <CollectionAddButton
+                                label="New food"
+                                onClick={() => setAddMode('choices')}
                             />
-                        )
+                        </div>
                     )}
                 </div>
             </header>

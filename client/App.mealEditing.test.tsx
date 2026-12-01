@@ -65,12 +65,9 @@ it('edits a saved recipe by section and updates the retained My Meals list', asy
     const user = userEvent.setup();
     render(<App />);
     await user.click(
-        screen.getByRole('button', { name: 'Open navigation menu' }),
-    );
-    await user.click(
         within(screen.getByRole('navigation', { name: 'Primary' })).getByRole(
             'button',
-            { name: 'My Meals' },
+            { name: 'Recipes' },
         ),
     );
     await user.click(await screen.findByRole('button', { name: /Tofu bowl/ }));
@@ -135,12 +132,9 @@ it('opens ingredient editing from the right side of the app header', async () =>
     const user = userEvent.setup();
     render(<App />);
     await user.click(
-        screen.getByRole('button', { name: 'Open navigation menu' }),
-    );
-    await user.click(
         within(screen.getByRole('navigation', { name: 'Primary' })).getByRole(
             'button',
-            { name: 'My Foods' },
+            { name: 'Foods' },
         ),
     );
     await user.click(await screen.findByRole('button', { name: 'Tofu' }));
@@ -150,9 +144,9 @@ it('opens ingredient editing from the right side of the app header', async () =>
         edit,
     );
     await user.click(edit);
-    expect(
-        screen.getByRole('textbox', { name: 'Ingredient name' }),
-    ).toHaveValue('Tofu');
+    expect(screen.getByRole('textbox', { name: 'Food name' })).toHaveValue(
+        'Tofu',
+    );
     expect(
         screen.getByRole('button', { name: 'Cancel editing' }),
     ).toBeInTheDocument();
@@ -181,21 +175,18 @@ it('opens ingredient editing directly from the My Foods context menu', async () 
     const user = userEvent.setup();
     render(<App />);
     await user.click(
-        screen.getByRole('button', { name: 'Open navigation menu' }),
-    );
-    await user.click(
         within(screen.getByRole('navigation', { name: 'Primary' })).getByRole(
             'button',
-            { name: 'My Foods' },
+            { name: 'Foods' },
         ),
     );
     const row = await screen.findByRole('button', { name: 'Tofu' });
     fireEvent.contextMenu(row, { button: 2, clientX: 120, clientY: 140 });
     await user.click(screen.getByRole('menuitem', { name: 'Edit' }));
 
-    expect(
-        screen.getByRole('textbox', { name: 'Ingredient name' }),
-    ).toHaveValue('Tofu');
+    expect(screen.getByRole('textbox', { name: 'Food name' })).toHaveValue(
+        'Tofu',
+    );
     expect(
         screen.getByRole('button', { name: 'Save ingredient' }),
     ).toBeInTheDocument();

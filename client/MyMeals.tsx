@@ -25,6 +25,7 @@ import PullRefreshIndicator from './components/PullRefreshIndicator';
 import SwipeableCollectionRow from './components/SwipeableCollectionRow';
 import CollectionContextMenu from './components/CollectionContextMenu';
 import { contextMenuPosition } from './components/contextMenuPosition';
+import CollectionAddButton from './components/CollectionAddButton';
 import { usePullToRefresh } from './hooks/usePullToRefresh';
 import { useUndoableDelete } from './hooks/useUndoableDelete';
 import {
@@ -469,6 +470,12 @@ export default function MyMeals({
                                         onClick={toggleSelection}
                                     />
                                 )}
+                            {onCreate && (
+                                <CollectionAddButton
+                                    label="New recipe"
+                                    onClick={onCreate}
+                                />
+                            )}
                         </div>
                     )}
                 </div>

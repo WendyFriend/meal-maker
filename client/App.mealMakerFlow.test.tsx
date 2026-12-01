@@ -203,12 +203,9 @@ it('uses curated Nutrition Lab values without a runtime lookup', async () => {
     render(<App />);
 
     await user.click(screen.getByRole('button', { name: 'Favourites' }));
-    await user.click(screen.getByRole('button', { name: 'Veggies' }));
-    await user.click(
-        within(
-            screen.getByRole('dialog', { name: 'Add ingredient' }),
-        ).getByRole('button', { name: 'Tomato' }),
-    );
+    const picker = screen.getByRole('dialog', { name: 'Add ingredient' });
+    await user.click(within(picker).getByRole('button', { name: 'Veggies' }));
+    await user.click(within(picker).getByRole('button', { name: 'Tomato' }));
     await user.click(
         screen.getByRole('button', { name: 'Close ingredient picker' }),
     );

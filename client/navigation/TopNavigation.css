@@ -1,0 +1,194 @@
+/* Main tabs across the top on tablets and desktops (the bottom bar takes
+   over at phone width). Like Airbnb's: a small illustration beside a short
+   label, muted until hovered, the current tab in ink with an underline,
+   and the illustration lifting a little under the pointer. */
+.top-navigation {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    height: 100%;
+}
+
+.top-navigation-tab {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 0 14px;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: 15px;
+    font-weight: var(--font-weight-medium);
+    line-height: 1.2;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color 150ms ease;
+}
+
+.top-navigation-tab::after {
+    content: '';
+    position: absolute;
+    right: 14px;
+    bottom: 0;
+    left: 14px;
+    height: 3px;
+    border-radius: 3px 3px 0 0;
+    background: var(--text-h-strong);
+    opacity: 0;
+    transform: scaleX(0.4);
+    transition:
+        opacity 200ms ease,
+        transform 200ms ease;
+}
+
+.top-navigation-tab:hover {
+    color: var(--text-h-strong);
+}
+
+.top-navigation-tab:hover::after {
+    opacity: 0.15;
+    transform: scaleX(1);
+}
+
+.top-navigation-tab-active,
+.top-navigation-tab-active:hover {
+    color: var(--text-h-strong);
+}
+
+.top-navigation-tab-active::after,
+.top-navigation-tab-active:hover::after {
+    opacity: 1;
+    transform: scaleX(1);
+}
+
+.top-navigation-tab-active .top-navigation-label {
+    font-weight: var(--font-weight-semibold);
+}
+
+/* A hidden bold copy of the label holds its width, so turning current
+   never nudges the tabs beside it. */
+.top-navigation-label {
+    display: inline-grid;
+}
+
+.top-navigation-label::after {
+    content: attr(data-label);
+    height: 0;
+    overflow: hidden;
+    font-weight: var(--font-weight-semibold);
+    visibility: hidden;
+}
+
+.top-navigation-tab:focus-visible {
+    outline: 2px solid var(--deep-green);
+    outline-offset: -6px;
+    border-radius: 12px;
+}
+
+.top-navigation-icon svg {
+    display: block;
+    width: 36px;
+    height: 36px;
+    transition: transform 260ms cubic-bezier(0.3, 1.6, 0.6, 1);
+}
+
+.top-navigation-tab:hover .top-navigation-icon svg {
+    transform: scale(1.1);
+}
+
+.top-navigation-tab:active .top-navigation-icon svg {
+    transform: scale(0.94);
+    transition-duration: 100ms;
+}
+
+/* Profile: the person's initial in a circle at the header's end. */
+.top-navigation-profile {
+    display: grid;
+    place-items: center;
+    flex: none;
+    /* Always last: after a sub-page's own actions such as Share. */
+    order: 3;
+    margin-left: 8px;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    border: 1px solid var(--border-hairline);
+    border-radius: 50%;
+    background: var(--accent-bg);
+    color: var(--accent-strong);
+    font: inherit;
+    font-size: 17px;
+    font-weight: var(--font-weight-semibold);
+    cursor: pointer;
+    transition: box-shadow 150ms ease;
+}
+
+.top-navigation-profile:hover {
+    box-shadow: var(--shadow-sm);
+}
+
+.top-navigation-profile-active {
+    box-shadow:
+        0 0 0 2px var(--app-chrome-bg),
+        0 0 0 4px var(--text-h-strong);
+}
+
+.top-navigation-profile-active:hover {
+    box-shadow:
+        0 0 0 2px var(--app-chrome-bg),
+        0 0 0 4px var(--text-h-strong),
+        var(--shadow-sm);
+}
+
+.top-navigation-profile:focus-visible {
+    outline: 2px solid var(--deep-green);
+    outline-offset: 3px;
+}
+
+/* Tablets: each illustration over its label, spread out across the
+   middle as on larger screens. */
+@media (max-width: 959px) {
+    .top-navigation {
+        gap: clamp(0px, 2vw - 8px, 12px);
+    }
+
+    .top-navigation-tab {
+        flex-direction: column;
+        gap: 2px;
+        padding: 0 clamp(10px, 2.2vw, 18px);
+        font-size: 13px;
+    }
+
+    .top-navigation-tab::after {
+        right: clamp(10px, 2.2vw, 18px);
+        left: clamp(10px, 2.2vw, 18px);
+    }
+
+    .top-navigation-icon svg {
+        width: 30px;
+        height: 30px;
+    }
+}
+
+@media (max-width: 640px) {
+    .top-navigation,
+    .top-navigation-profile {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .top-navigation-tab,
+    .top-navigation-tab::after,
+    .top-navigation-icon svg {
+        transition: none;
+    }
+
+    .top-navigation-tab:hover .top-navigation-icon svg,
+    .top-navigation-tab:active .top-navigation-icon svg {
+        transform: none;
+    }
+}

@@ -46,30 +46,43 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-it('uses a single menu trigger with four destinations and supports Escape and outside dismissal', async () => {
+it('shows four main tabs across the top and Profile at the end, marking the current one', async () => {
     const user = userEvent.setup();
     render(<App />);
+    const tabs = screen.getByRole('navigation', { name: 'Primary' });
     expect(
-        screen.queryByRole('navigation', { name: 'Primary' }),
-    ).not.toBeInTheDocument();
-    const menu = screen.getByRole('button', { name: 'Open navigation menu' });
-    expect(menu).toHaveAttribute('aria-expanded', 'false');
-    await user.click(menu);
-    expect(menu).toHaveAttribute('aria-expanded', 'true');
-    expect(
-        within(screen.getByRole('navigation', { name: 'Primary' }))
+        within(tabs)
             .getAllByRole('button')
             .map((button) => button.textContent),
-    ).toEqual(['Create Meal', 'My Foods', 'My Meals', 'My Diary']);
-    expect(screen.getByRole('button', { name: 'Meal Maker' })).toHaveFocus();
-    await user.keyboard('{Escape}');
-    expect(menu).toHaveFocus();
+    ).toEqual(['Create', 'Diary', 'Recipes', 'Foods']);
     expect(
-        screen.queryByRole('navigation', { name: 'Primary' }),
+        within(tabs).getByRole('button', { name: 'Create' }),
+    ).toHaveAttribute('aria-current', 'page');
+    await user.click(within(tabs).getByRole('button', { name: 'Foods' }));
+    expect(within(tabs).getByRole('button', { name: 'Foods' })).toHaveAttribute(
+        'aria-current',
+        'page',
+    );
+    const profile = within(
+        document.querySelector<HTMLElement>('.page-header')!,
+    ).getByRole('button', {
+        name: 'Profile',
+    });
+    await user.click(profile);
+    expect(
+        await screen.findByRole('heading', { name: 'Profile' }),
+    ).toBeInTheDocument();
+    expect(
+        within(document.querySelector<HTMLElement>('.page-header')!).getByRole(
+            'button',
+            {
+                name: 'Profile',
+            },
+        ),
+    ).toHaveAttribute('aria-current', 'page');
+    expect(
+        screen.queryByRole('button', { name: 'Open navigation menu' }),
     ).not.toBeInTheDocument();
-    await user.click(menu);
-    fireEvent.click(document.querySelector('.sidebar-backdrop')!);
-    expect(menu).toHaveAttribute('aria-expanded', 'false');
 });
 
 it('targets the form from Create Meal and the Meal Maker logo, including from other pages', async () => {
@@ -80,10 +93,6 @@ it('targets the form from Create Meal and the Meal Maker logo, including from ot
             name: /Your ingredients.*A delicious meal/i,
         }),
     ).not.toBeInTheDocument();
-    const open = () =>
-        user.click(
-            screen.getByRole('button', { name: 'Open navigation menu' }),
-        );
     const select = (name: string) =>
         user.click(
             within(
@@ -92,35 +101,28 @@ it('targets the form from Create Meal and the Meal Maker logo, including from ot
         );
     const lastScrollTarget = () =>
         vi.mocked(Element.prototype.scrollIntoView).mock.contexts.at(-1);
-    await open();
-    await select('Create Meal');
+    await select('Create');
     expect(lastScrollTarget()).toHaveClass('meal-maker-tool');
     expect(document.activeElement).toHaveClass('meal-maker-form');
-    await open();
     await user.click(screen.getByRole('button', { name: 'Meal Maker' }));
     expect(lastScrollTarget()).toHaveClass('meal-maker-tool');
     expect(document.activeElement).toHaveClass('meal-maker-form');
-    await open();
-    await select('My Foods');
+    await select('Foods');
     expect(
         await screen.findByRole('heading', { name: 'My Foods' }),
     ).toBeInTheDocument();
-    await open();
     await user.click(screen.getByRole('button', { name: 'Meal Maker' }));
     expect(lastScrollTarget()).toHaveClass('meal-maker-tool');
-    await open();
-    await select('My Diary');
+    await select('Diary');
     expect(
         await screen.findByRole('heading', { name: 'My Diary' }),
     ).toBeInTheDocument();
     await screen.findByText('No meals for this day yet.');
-    await open();
-    await select('My Meals');
+    await select('Recipes');
     expect(
         await screen.findByRole('heading', { name: 'My Recipes' }),
     ).toBeInTheDocument();
-    await open();
-    await select('Create Meal');
+    await select('Create');
     expect(lastScrollTarget()).toHaveClass('meal-maker-tool');
     expect(document.activeElement).toHaveClass('meal-maker-form');
 });

@@ -298,30 +298,19 @@ export default function IngredientNutritionContent({
         : '';
 
     // Without onNameChange (the sheet), the matched food's name stays a title.
+    // As Create Recipe's name: the title itself becomes an underlined field
+    // in the same type, with no label or box.
     const titleHeading = editor?.onNameChange ? (
-        <>
-            {editor.showRequiredMarkers && (
-                <label className="ingredient-name-label" htmlFor={nameId}>
-                    Ingredient name{' '}
-                    <span
-                        className="ingredient-required-marker"
-                        aria-hidden="true"
-                    >
-                        *
-                    </span>
-                </label>
-            )}
-            <input
-                id={nameId}
-                className="ingredient-nutrition-name ingredient-inline-name"
-                aria-label="Ingredient name"
-                placeholder="e.g. chickpeas"
-                value={editor.name ?? ''}
-                onChange={(event) => editor.onNameChange?.(event.target.value)}
-                required
-                disabled={editor.disabled}
-            />
-        </>
+        <input
+            id={nameId}
+            className="ingredient-nutrition-name ingredient-inline-name"
+            aria-label="Food name"
+            placeholder="Food name"
+            value={editor.name ?? ''}
+            onChange={(event) => editor.onNameChange?.(event.target.value)}
+            required
+            disabled={editor.disabled}
+        />
     ) : (
         <Heading className="ingredient-nutrition-name" id={nameId}>
             {onTitleClick ? (

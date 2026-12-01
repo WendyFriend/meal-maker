@@ -3,6 +3,10 @@
    ========================= */
 
 .recipe-detail {
+    /* Create Recipe's 720px column, so a recipe reads the same made or
+       saved, and a weight never sits a screen away from its name. */
+    max-width: 720px;
+    margin-inline: auto;
     /* Space below the page header, shared by both viewport sizes.
        The MealResult component it wraps has no top padding of its own. */
     padding-top: var(--space-3);
