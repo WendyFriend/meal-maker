@@ -245,7 +245,8 @@
     opacity: 0.7;
 }
 
-/* Profile › Ingredients › Calorie bars off (Recipe Detail and My Diary):
+/* Profile › Ingredients › Calorie bars off (every MealResult, so Meal
+   Maker's result, Recipe Detail and Create Recipe, and My Diary):
    no calorie bar under any ingredient; its kcal stays under the weight. */
 .hide-calorie-bars .ingredient-calorie-contribution {
     display: none;

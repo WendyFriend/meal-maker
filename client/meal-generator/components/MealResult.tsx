@@ -41,6 +41,7 @@ import useMealBookmark from '../../hooks/useMealBookmark';
 import { useSheetRenameKeys } from '../../hooks/useSheetRenameKeys';
 import { IngredientCollectionContext } from '../../ingredients/IngredientCollectionContext';
 import { fromSheet } from '../../utils/mealIngredient';
+import { useCalorieBars } from '../../settings';
 import {
     amountOf,
     amountStep,
@@ -156,6 +157,8 @@ export default function MealResult({
     photo,
 }: MealResultProps) {
     const ingredientCollection = useContext(IngredientCollectionContext);
+    // Profile › Calorie bars, wherever a meal's ingredients are listed.
+    const showCalorieBars = useCalorieBars();
     // Sheet saves resolve after a request; apply them to the latest meal.
     const latestMeal = useRef(meal);
     useLayoutEffect(() => {
@@ -370,7 +373,9 @@ export default function MealResult({
     }
 
     return (
-        <section className="meal-result">
+        <section
+            className={`meal-result${showCalorieBars ? '' : ' hide-calorie-bars'}`}
+        >
             <div className="meal-result-header">
                 {photo}
                 <div className="meal-result-title-block">
