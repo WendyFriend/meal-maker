@@ -76,3 +76,46 @@
     cursor: pointer;
     touch-action: manipulation;
 }
+
+/* Pointing at a bar (or with its contributors open) makes it stand out:
+   it thickens with a soft glow in its colour, its % DV darkens, and the
+   other nutrients step back, as a chart highlights the series under the
+   pointer. */
+.micronutrient-contributors-track progress {
+    transform-origin: center;
+    transition:
+        transform 200ms var(--motion-ease),
+        box-shadow 200ms var(--motion-ease);
+}
+.micronutrient-contributors-track > span {
+    transition: color 200ms var(--motion-ease);
+}
+.micronutrient-contributors-track:is(:hover, :has(+ :popover-open)) progress {
+    transform: scaleY(2);
+    box-shadow: 0 0 0 2px
+        color-mix(
+            in srgb,
+            var(--nutrient-color, var(--accent)) 18%,
+            transparent
+        );
+}
+.micronutrient-contributors-track:is(:hover, :has(+ :popover-open)) > span {
+    color: var(--text-h-strong);
+}
+.ingredient-micronutrients > li {
+    transition: opacity 200ms var(--motion-ease);
+}
+@media (hover: hover) and (pointer: fine) {
+    .ingredient-nutrition-details:has(.micronutrient-contributors-track:hover)
+        .ingredient-micronutrients
+        > li:not(:has(.micronutrient-contributors-track:hover)) {
+        opacity: 0.45;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .micronutrient-contributors-track progress,
+    .micronutrient-contributors-track > span,
+    .ingredient-micronutrients > li {
+        transition: none;
+    }
+}

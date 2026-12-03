@@ -2493,7 +2493,7 @@ describe('saving ingredient edits on leave', () => {
         ).toHaveValue('Kiwi');
     });
 
-    it('hides Add ingredient and the total while typing, keeping Add meal still', async () => {
+    it('hides Add ingredient while typing and keeps the total following the weights, keeping Add meal still', async () => {
         await startAddingKiwi();
         expect(
             screen.queryByRole('button', { name: 'Add ingredient' }),
@@ -2512,9 +2512,16 @@ describe('saving ingredient edits on leave', () => {
         expect(
             screen.queryByRole('button', { name: 'Add ingredient' }),
         ).not.toBeInTheDocument();
+        // The total stays while a weight is typed, following it.
+        const total = screen.getByRole('group', { name: 'Meal total' });
+        const before = total.textContent;
+        // (Kiwi's nutrition is unknown here, so change Apple's.)
+        fireEvent.change(screen.getByRole('spinbutton', { name: /Apple/ }), {
+            target: { value: '300' },
+        });
         expect(
-            screen.queryByRole('group', { name: 'Meal total' }),
-        ).not.toBeInTheDocument();
+            screen.getByRole('group', { name: 'Meal total' }).textContent,
+        ).not.toBe(before);
         fireEvent.blur(weight);
         expect(
             screen.getByRole('button', { name: 'Add ingredient' }),

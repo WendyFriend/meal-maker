@@ -11,6 +11,7 @@ import NutritionInfo from './NutritionInfo';
 import FiberRow from './FiberRow';
 import MicronutrientContributors from './MicronutrientContributors';
 import { useMicronutrientLookup } from '../../hooks/useMicronutrientLookup';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { micronutrientLookupKey } from '../../services/micronutrientService';
 import {
     micronutrientTotals,
@@ -20,6 +21,8 @@ import {
     recipeNutritionEnrichments,
     type RecipeNutritionEnrichment,
 } from '../../utils/recipeNutrition';
+
+const WIDE_NUTRIENTS_QUERY = '(min-width: 900px)';
 
 function MealFiber({
     ingredients,
@@ -69,17 +72,18 @@ export default function MealMicronutrients({
     ingredients,
     scope = 'meal',
     perServing = false,
-    colored = false,
     onNutritionFound,
 }: {
     ingredients: MealIngredient[];
     scope?: 'meal' | 'day';
     /** One serving of a batch recipe. */
     perServing?: boolean;
-    /** Each nutrient's icon, and its bar in its own colour. */
-    colored?: boolean;
     onNutritionFound?: (enrichments: RecipeNutritionEnrichment[]) => void;
 }) {
+    // Wide screens show them as the ingredient sheet's vitamins & minerals:
+    // each nutrient's icon and colour, two to a row (MealResult's listing
+    // lays them out as tiles).
+    const colored = useMediaQuery(WIDE_NUTRIENTS_QUERY);
     const { data, loading, failed, unmatched, retry } = useMicronutrientLookup(
         ingredients.filter(({ weight }) => weight > 0),
     );

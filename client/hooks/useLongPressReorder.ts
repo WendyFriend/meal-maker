@@ -56,6 +56,7 @@ export function reorderTarget(slots: Slot[], from: number, delta: number) {
 /**
  * iOS-style reordering with no edit mode: long press lifts an item, the
  * others slide aside as it is dragged, and releasing drops it in place.
+ * A mouse needs no hold: pressing and moving drags at once, as on websites.
  * Like iOS context menus, letting go without moving calls `onHold`
  * instead (e.g. to show the item's menu); a lone item goes straight there.
  *
@@ -88,6 +89,8 @@ export function useLongPressReorder({
         y: number;
         id: string;
         el: HTMLElement;
+        /** A mouse: dragging starts as soon as it moves, as on websites. */
+        mouse: boolean;
     } | null>(null);
     const drag = useRef<Drag | null>(null);
     const delta = useRef(0);
@@ -193,7 +196,7 @@ export function useLongPressReorder({
     }, [resetStyles]);
 
     const lift = useCallback(
-        (id: string, startY: number) => {
+        (id: string, startY: number, dragging = false) => {
             const items = [
                 ...(listRef.current?.querySelectorAll<HTMLElement>(
                     '[data-reorder-id]',
@@ -209,7 +212,7 @@ export function useLongPressReorder({
                 };
             });
             const from = slots.findIndex((slot) => slot.id === id);
-            if (from < 0) return;
+            if (from < 0 || (dragging && slots.length < 2)) return;
             navigator.vibrate?.(10);
             suppressClick.current = true;
             // Nothing to reorder against: go straight to the menu.
@@ -218,7 +221,8 @@ export function useLongPressReorder({
                 return;
             }
             delta.current = 0;
-            travel.current = 0;
+            // A mouse drag is a drag from the start, never a hold.
+            travel.current = dragging ? Infinity : 0;
             liftedAt.current = window.matchMedia?.(
                 '(prefers-reduced-motion: reduce)',
             ).matches
@@ -298,10 +302,10 @@ export function useLongPressReorder({
     );
 
     /** Lifts the item being pressed, if any. */
-    function liftPressed() {
+    function liftPressed(dragging = false) {
         const current = press.current;
         cancelPress();
-        if (current) lift(current.id, current.y);
+        if (current) lift(current.id, current.y, dragging);
         return Boolean(current);
     }
 
@@ -328,18 +332,34 @@ export function useLongPressReorder({
                     event.currentTarget.closest<HTMLElement>(
                         '[data-reorder-id]',
                     ) ?? event.currentTarget;
+                const mouse = event.pointerType === 'mouse';
+                press.current = { x: event.clientX, y: startY, id, el, mouse };
+                // A mouse needs no hold: it drags once it moves (and
+                // right-click opens the menu).
+                if (mouse) return;
                 el.dataset.pressing = 'true';
-                press.current = { x: event.clientX, y: startY, id, el };
-                timer.current = window.setTimeout(liftPressed, LONG_PRESS_MS);
+                timer.current = window.setTimeout(
+                    () => liftPressed(),
+                    LONG_PRESS_MS,
+                );
             },
             onPointerMove(event: ReactPointerEvent<HTMLElement>) {
                 const start = press.current;
                 if (
-                    start &&
-                    (Math.abs(event.clientX - start.x) > MOVE_TOLERANCE ||
-                        Math.abs(event.clientY - start.y) > MOVE_TOLERANCE)
+                    !start ||
+                    (Math.abs(event.clientX - start.x) <= MOVE_TOLERANCE &&
+                        Math.abs(event.clientY - start.y) <= MOVE_TOLERANCE)
                 )
-                    cancelPress();
+                    return;
+                if (start.mouse) {
+                    liftPressed(true);
+                    // Follow the mouse from here, not from where it pressed.
+                    const current = drag.current;
+                    if (current) {
+                        delta.current = event.clientY - current.startY;
+                        frame.current ??= requestAnimationFrame(paint);
+                    }
+                } else cancelPress();
             },
             onPointerUp: cancelPress,
             onPointerCancel: cancelPress,

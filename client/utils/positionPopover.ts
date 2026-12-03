@@ -4,6 +4,8 @@ type PopoverPositionOptions = {
     gap: number;
     margin?: number;
     preferAbove?: boolean;
+    /** Centre the panel on this x (e.g. a bar's tip), not the trigger's start. */
+    anchorX?: number;
 };
 
 /** Keep a fixed popover beside its trigger and within the viewport. */
@@ -16,6 +18,7 @@ export function positionPopover(
         gap,
         margin = 12,
         preferAbove = false,
+        anchorX,
     }: PopoverPositionOptions,
 ) {
     const anchor = trigger.getBoundingClientRect();
@@ -42,6 +45,7 @@ export function positionPopover(
     panel.style.maxHeight = `${Math.min(maxHeight, openBelow ? below : above)}px`;
     const height = panel.getBoundingClientRect().height;
     const top = openBelow ? anchor.bottom + gap : anchor.top - height - gap;
-    panel.style.left = `${Math.max(viewportLeft + margin, Math.min(anchor.left, viewportRight - panelWidth - margin))}px`;
+    const left = anchorX === undefined ? anchor.left : anchorX - panelWidth / 2;
+    panel.style.left = `${Math.max(viewportLeft + margin, Math.min(left, viewportRight - panelWidth - margin))}px`;
     panel.style.top = `${Math.max(viewportTop + margin, Math.min(top, viewportBottom - height - margin))}px`;
 }

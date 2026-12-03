@@ -1,0 +1,167 @@
+/* Wide screens' week of days, as Airbnb's calendar picker. */
+.journal-week {
+    display: grid;
+    gap: 14px;
+}
+
+.journal-week-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.journal-week-month,
+.journal-week-today {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text-h-strong);
+    font: inherit;
+    font-size: 18px;
+    font-weight: 650;
+    letter-spacing: -0.2px;
+    cursor: pointer;
+    transition: background-color 150ms ease;
+}
+
+.journal-week-month {
+    margin-left: -14px;
+}
+
+.journal-week-month svg {
+    width: 20px;
+    height: 20px;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* Back to today: an underlined link, as Airbnb's "Clear dates". */
+.journal-week-today {
+    margin-right: -14px;
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.journal-week-days {
+    display: grid;
+    grid-template-columns: 40px repeat(7, minmax(0, 1fr)) 40px;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 8px;
+    border: 1px solid var(--border-hairline);
+    border-radius: 20px;
+    background: var(--surface);
+    box-shadow: 0 6px 20px rgb(84 60 46 / 6%);
+}
+
+.journal-week-step {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--text-h-strong);
+    cursor: pointer;
+    transition: background-color 150ms ease;
+}
+
+.journal-week-step svg {
+    width: 20px;
+    height: 20px;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.journal-week-day {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    padding: 6px 0 8px;
+    border: 0;
+    border-radius: 16px;
+    background: transparent;
+    color: var(--text-h-strong);
+    font: inherit;
+    cursor: pointer;
+    transition: background-color 150ms ease;
+}
+
+.journal-week-day small {
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.journal-week-day span {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    font-size: 16px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    transition:
+        background-color 150ms ease,
+        color 150ms ease;
+}
+
+.journal-week-day[aria-current='date'] span {
+    color: var(--coral);
+}
+
+/* The chosen day: a filled ink circle, as Airbnb marks chosen dates. */
+.journal-week-day[aria-pressed='true'] span {
+    background: var(--text-h-strong);
+    color: var(--surface);
+}
+
+.journal-week-day[aria-pressed='true'][aria-current='date'] span {
+    background: var(--coral);
+}
+
+.journal-week :is(button):disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.journal-week-day:focus-visible,
+.journal-week-step:focus-visible,
+.journal-week-month:focus-visible,
+.journal-week-today:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .journal-week-step:hover:not(:disabled),
+    .journal-week-month:hover:not(:disabled),
+    .journal-week-today:hover:not(:disabled) {
+        background: var(--surface-muted);
+    }
+
+    .journal-week-day:hover:not(:disabled) span {
+        box-shadow: inset 0 0 0 1px var(--text-h-strong);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .journal-week :is(button, span) {
+        transition: none;
+    }
+}

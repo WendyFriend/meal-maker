@@ -11,6 +11,20 @@ export type MicronutrientContributions = Partial<
     Record<MicronutrientKey, NutrientContribution>
 >;
 
+/**
+ * Above the bar, centred on its tip (where the amount reaches), as a
+ * chart's tooltip sits over the value it explains.
+ */
+const AT_BAR_TIP = {
+    above: true,
+    x(trigger: HTMLElement) {
+        const bar = trigger.querySelector('progress');
+        const bounds = (bar ?? trigger).getBoundingClientRect();
+        if (!bar) return bounds.left + bounds.width / 2;
+        return bounds.left + bounds.width * (bar.value / (bar.max || 100));
+    },
+};
+
 export default function MicronutrientContributors({
     label,
     unit,
@@ -36,6 +50,8 @@ export default function MicronutrientContributors({
             label={`${label}: ${dailyValueLabel}. Show contributing and missing ingredients`}
             triggerClassName="ingredient-micronutrient-track micronutrient-contributors-track"
             trigger={trigger}
+            openOnHover
+            placement={AT_BAR_TIP}
         >
             <div className="micronutrient-contributors">
                 <h4>{label}</h4>

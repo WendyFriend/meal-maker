@@ -1,0 +1,181 @@
+/* Phones only. A compact sticky header in the day overview's format: a
+   solid white card edge to edge with a soft shadow (no hard line), so it
+   lifts off the cream page and the numbers always read clearly, as
+   Airbnb's sticky headers do. It fades in with opacity only. A page with
+   its own header (a shared day) puts it below that header. */
+.day-totals-bar {
+    display: none;
+}
+
+@media (max-width: 640px) {
+    .day-totals-bar {
+        position: fixed;
+        top: 0;
+        right: 0;
+        left: 0;
+        z-index: 91;
+        display: flex;
+        gap: 4px;
+        align-items: center;
+        box-sizing: border-box;
+        height: 56px;
+        padding: 0 4px;
+        background: var(--surface);
+        box-shadow:
+            0 1px 2px rgb(28 38 35 / 6%),
+            0 6px 18px rgb(28 38 35 / 8%);
+        pointer-events: none;
+        opacity: 0;
+        visibility: hidden;
+        transform: translateY(-8px);
+        transition:
+            opacity var(--motion-fade) var(--motion-ease),
+            transform var(--motion-screen) var(--motion-ease),
+            visibility 0s linear var(--motion-fade);
+    }
+
+    /* Drops in a few pixels as it fades, as iOS's compact title bar. */
+    .day-totals-bar[data-shown] {
+        opacity: 1;
+        visibility: visible;
+        transform: none;
+        transition:
+            opacity var(--motion-fade) var(--motion-ease),
+            transform var(--motion-screen) var(--motion-ease);
+    }
+
+    /* The calories' split along the bottom edge (carbs, protein, fat),
+       a thin line in the overview bar's colours. */
+    .day-totals-bar-split {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        height: 3px;
+        overflow: hidden;
+        background: var(--surface-muted);
+    }
+
+    .day-totals-bar-split > span {
+        position: absolute;
+        inset: 0;
+        background: var(--dot);
+        transform-origin: left;
+        transition: transform var(--motion-screen) var(--motion-ease);
+    }
+
+    /* Below a page's own header (a shared day). */
+    body:has(.shared-app) .day-totals-bar {
+        top: calc(var(--header-height) + 1px);
+    }
+
+    /* ✕ and ✓ (editing) or their kept places, so nothing moves. */
+    .day-totals-bar-action,
+    .day-totals-bar > button {
+        flex: 0 0 44px;
+    }
+
+    .day-totals-bar > button {
+        animation: motion-fade-in var(--motion-fade) var(--motion-ease) both;
+    }
+
+    /* Editing: the app's ✕ Edit Meal ✓ steps aside. */
+    .day-totals-bar[data-editing] {
+        pointer-events: auto;
+    }
+
+    body:has(.day-totals-bar[data-editing]) .page-header-overlay {
+        visibility: hidden;
+    }
+
+    .day-totals-bar-nutrients {
+        display: flex;
+        flex: 1;
+        justify-content: space-between;
+        min-width: 0;
+    }
+
+    .day-totals-bar-nutrient {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        align-items: flex-start;
+        white-space: nowrap;
+    }
+
+    .day-totals-bar-nutrient small {
+        display: flex;
+        gap: 4px;
+        align-items: center;
+        color: var(--text-muted);
+        font-size: 10px;
+        font-weight: 500;
+        line-height: 1.2;
+    }
+
+    .day-totals-bar-nutrient strong {
+        color: var(--text-h-strong);
+        font-size: 13px;
+        font-weight: 700;
+        line-height: 1.2;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .day-totals-bar-nutrient strong span {
+        color: var(--text-muted);
+        font-size: 11px;
+        font-weight: 500;
+    }
+
+    /* Calories lead, as in the overview: the number over its unit, then
+       a hairline before the macros. */
+    .day-totals-bar-calories {
+        align-items: center;
+        padding-right: 14px;
+        border-right: 1px solid var(--border-hairline);
+    }
+
+    .day-totals-bar-calories strong {
+        font-size: 16px;
+    }
+
+    .day-totals-bar-nutrient[data-nutrient] small::before {
+        content: '';
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--dot);
+    }
+
+    .day-totals-bar [data-nutrient='carbohydrate'] {
+        --dot: var(--macro-carbs);
+    }
+
+    .day-totals-bar [data-nutrient='protein'] {
+        --dot: var(--macro-protein);
+    }
+
+    .day-totals-bar [data-nutrient='fat'] {
+        --dot: var(--macro-fat);
+    }
+
+    .day-totals-bar [data-nutrient='fibre'] {
+        --dot: var(--macro-fibre);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .day-totals-bar,
+    .day-totals-bar[data-shown] {
+        transform: none;
+        transition: none;
+    }
+
+    .day-totals-bar > button {
+        animation: none;
+    }
+
+    .day-totals-bar-split > span {
+        transition: none;
+    }
+}

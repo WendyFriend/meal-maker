@@ -21,7 +21,7 @@ import { contextMenuPosition } from './components/contextMenuPosition';
 import SwipeableCollectionRow from './components/SwipeableCollectionRow';
 import MealMicronutrients from './meal-generator/components/MealMicronutrients';
 import NutritionOverview from './meal-generator/components/NutritionOverview';
-import { addDays, displayDay, localDateValue } from './journal/nutrition';
+import { dateOfDay, displayDay, localDateValue } from './journal/nutrition';
 import { subscribeJournalChanges } from './journal/changes';
 import PlanCalendar from './journal/PlanCalendar';
 import JournalMealIngredients from './journal/JournalMealIngredients';
@@ -64,6 +64,50 @@ import { useCalorieBars } from './settings';
 import './components/SavedCollection.css';
 import './MyJournal.css';
 import StarIconPath from './components/StarIcon';
+import WeekStrip from './journal/WeekStrip';
+import DayTotalsBar from './journal/DayTotalsBar';
+import IngredientThumbnail from './meal-generator/components/IngredientThumbnail';
+import { useMediaQuery } from './hooks/useMediaQuery';
+import { LISTING_QUERY, PHONE_QUERY } from './utils/breakpoints';
+import DayStepper from './journal/DayStepper';
+
+/**
+ * A meal at a glance: its calories and, on wide screens, its foods'
+ * pictures, overlapping as Airbnb stacks faces.
+ */
+function MealGlance({ ingredients }: { ingredients: MealIngredient[] }) {
+    const known = knownNutritionIngredients(ingredients);
+    const shown = ingredients.slice(0, 3);
+    return (
+        <span className="journal-meal-glance" aria-hidden="true">
+            {shown.length > 0 && (
+                <span className="journal-meal-glance-pictures">
+                    {shown.map((ingredient, index) => (
+                        <span key={`${ingredient.name}-${index}`}>
+                            <IngredientThumbnail
+                                name={ingredient.name}
+                                fdcId={ingredient.nutritionSource?.fdcId}
+                                generic={ingredient.servingWeight !== undefined}
+                                photoUrl={ingredient.photoUrl}
+                            />
+                        </span>
+                    ))}
+                    {ingredients.length > shown.length && (
+                        <span className="journal-meal-glance-more">
+                            +{ingredients.length - shown.length}
+                        </span>
+                    )}
+                </span>
+            )}
+            {known.length > 0 && (
+                <span className="journal-meal-glance-kcal">
+                    {Math.round(totalNutrition(known).calories)}
+                    <small> kcal</small>
+                </span>
+            )}
+        </span>
+    );
+}
 
 /** A meal menu's height: 44px items plus Delete's divider. */
 function mealMenuHeight(items: number) {
@@ -88,9 +132,12 @@ function MealLabelText({
     placeholder = false,
     nameEditor,
     note,
+    aside,
 }: {
     number: number;
     name: string;
+    /** Beside the name, centred on it: the meal's kcal on phones. */
+    aside?: ReactNode;
     /** A new meal's name until saving names it. */
     placeholder?: boolean;
     /** Shown in the name's place while renaming. */
@@ -103,15 +150,18 @@ function MealLabelText({
         <>
             <small>Meal {number}</small>
             {nameEditor ?? (
-                <strong
-                    className={
-                        placeholder
-                            ? 'journal-meal-name-placeholder'
-                            : undefined
-                    }
-                >
-                    {name}
-                </strong>
+                <span className="journal-meal-name-line">
+                    <strong
+                        className={
+                            placeholder
+                                ? 'journal-meal-name-placeholder'
+                                : undefined
+                        }
+                    >
+                        {name}
+                    </strong>
+                    {aside}
+                </span>
             )}
             {(note?.note || photos > 0) && (
                 <span className="journal-meal-note-preview">
@@ -163,18 +213,23 @@ export default function MyJournal({
     const showCalorieBars = useCalorieBars();
     const [day, setDay] = useState(() => initialDay ?? localDateValue());
     const [calendarOpen, setCalendarOpen] = useState(false);
+    const wide = useMediaQuery(LISTING_QUERY);
     const [attempt, setAttempt] = useState(0);
     const [view, setView] = useState<DiaryView>('meals');
     const [expandedEntryIds, setExpandedEntryIds] = useState<string[]>(
         () => initialOpen ?? [],
     );
     // Meals whose ingredients are being edited show a calmer header.
+    const dayOverviewRef = useRef<HTMLDivElement>(null);
     const [editingEntryIds, setEditingEntryIds] = useState<ReadonlySet<string>>(
         () => new Set(),
     );
     // The meal whose ✕ / ✓ are in the app header; another meal ending its
     // edit (e.g. saved on leave as this one starts) never clears them.
     const headerEditOwner = useRef<string | null>(null);
+    const [editBarActions, setEditBarActions] =
+        useState<HeaderEditActions | null>(null);
+    const phone = useMediaQuery(PHONE_QUERY);
     const onEditActionsChangeRef = useRef(onEditActionsChange);
     useLayoutEffect(() => {
         onEditActionsChangeRef.current = onEditActionsChange;
@@ -193,16 +248,20 @@ export default function MyJournal({
                 if (headerEditOwner.current !== id) return;
                 headerEditOwner.current = null;
                 onEditActionsChangeRef.current?.(null);
+                setEditBarActions(null);
                 return;
             }
             headerEditOwner.current = id;
-            onEditActionsChangeRef.current?.({
+            const full = {
                 ...actions,
                 title: isNew ? 'New Meal' : 'Edit Meal',
                 cancelLabel: 'Cancel ingredients changes',
                 saveLabel: 'Save ingredients changes',
                 savingLabel: 'Saving ingredients changes',
-            });
+            };
+            onEditActionsChangeRef.current?.(full);
+            // Phones show them in the day's totals bar instead.
+            setEditBarActions(full);
         },
         [],
     );
@@ -211,6 +270,7 @@ export default function MyJournal({
         if (isActive || !headerEditOwner.current) return;
         headerEditOwner.current = null;
         onEditActionsChangeRef.current?.(null);
+        setEditBarActions(null);
     }, [isActive]);
     const setEntryEditing = useCallback((id: string, editing: boolean) => {
         setEditingEntryIds((current) => {
@@ -256,6 +316,25 @@ export default function MyJournal({
     // A created meal keeps its new-meal row key, so the card (and its save
     // spinner and nutrition follow-up) stays mounted when it is replaced.
     const [rowKeys, setRowKeys] = useState<Record<string, string>>({});
+    // Ingredients of meals being edited, by row key, for live day totals.
+    const [liveDrafts, setLiveDrafts] = useState<
+        Record<string, MealIngredient[]>
+    >({});
+    const setLiveDraft = useCallback(
+        (key: string, draft: MealIngredient[] | null) =>
+            setLiveDrafts((drafts) => {
+                if (!draft) {
+                    if (!(key in drafts)) return drafts;
+                    const next = { ...drafts };
+                    delete next[key];
+                    return next;
+                }
+                return drafts[key] === draft
+                    ? drafts
+                    : { ...drafts, [key]: draft };
+            }),
+        [],
+    );
     const rowKey = (id: string) => rowKeys[id] ?? id;
     // Meals saved in place of a row with no database record (a new meal's
     // key, or a meal deleted on another device), by that row's id.
@@ -482,17 +561,21 @@ export default function MyJournal({
         onRefresh: refresh,
     });
     const ingredients = entries.flatMap((entry) => entry.ingredients);
-    const dailyKnownIngredients = knownNutritionIngredients(ingredients);
+    // The day's totals follow a meal being edited, before it is saved.
+    const liveIngredients = listedMeals.flatMap(
+        (entry) => liveDrafts[rowKey(entry.id)] ?? entry.ingredients,
+    );
+    const dailyKnownIngredients = knownNutritionIngredients(liveIngredients);
     const dailyTotals = totalNutrition(dailyKnownIngredients);
-    const dailyNutritionIncomplete = hasUnavailableNutrition(ingredients);
+    const dailyNutritionIncomplete = hasUnavailableNutrition(liveIngredients);
     const dailyNutritionPartial =
         dailyNutritionIncomplete && dailyKnownIngredients.length > 0;
-    const dailyFiber = totalFiber(ingredients);
+    const dailyFiber = totalFiber(liveIngredients);
     // Food List: each food once, with the day's portions added up.
     const foods = combineFoods(ingredients);
     const foodCalorieScale = calorieScale(foods);
     const dailyFiberForSummary =
-        ingredients.length === 0
+        liveIngredients.length === 0
             ? { ...dailyFiber, available: true, hasKnown: true }
             : dailyFiber;
 
@@ -821,7 +904,9 @@ export default function MyJournal({
                 if (!fromMeal(event)) return;
                 lastPointerType.current = event.pointerType;
                 pressPoint.current = { x: event.clientX, y: event.clientY };
-                press.onPointerDown(event);
+                // A mouse drags from the meal's row only, leaving the
+                // ingredients to select text and edit.
+                if (event.pointerType !== 'mouse') press.onPointerDown(event);
             },
             onContextMenu(event: ReactMouseEvent<HTMLElement>) {
                 if (fromMeal(event)) openMealContextMenu(event, entry, false);
@@ -975,14 +1060,47 @@ export default function MyJournal({
         saveMealOrder(ids);
     }
 
+    const dayOverview = (
+        <NutritionOverview
+            ariaLabel="Daily nutrition summary"
+            className="journal-day-summary-overview"
+            nutrition={dailyTotals}
+            fiber={dailyFiberForSummary}
+            percentages={macroPercentages(dailyKnownIngredients)}
+            incomplete={dailyNutritionIncomplete}
+            partial={dailyNutritionPartial}
+            empty={liveIngredients.length === 0}
+        />
+    );
+    const addMealDisabled =
+        !current ||
+        Boolean(current.error) ||
+        Boolean(shownNewMeal) ||
+        Boolean(liftedId);
+
     return (
         <section
             ref={containerRef}
-            className={`my-journal saved-collection${isActive ? ' pull-refresh-active' : ''}${showCalorieBars ? '' : ' hide-calorie-bars'}`}
+            className={`my-journal saved-collection${wide ? ' my-journal-wide' : ''}${isActive ? ' pull-refresh-active' : ''}${showCalorieBars ? '' : ' hide-calorie-bars'}`}
             aria-labelledby="my-journal-heading"
             hidden={!isActive}
             inert={!isActive}
         >
+            {/* Phones: the day's totals as a sticky header once the
+                overview has scrolled away, and the one header (with ✕ / ✓)
+                while a meal is edited. */}
+            {phone && isActive && (
+                <DayTotalsBar
+                    totals={dailyTotals}
+                    fibre={
+                        dailyFiber.hasKnown || liveIngredients.length === 0
+                            ? dailyFiber.grams
+                            : undefined
+                    }
+                    overviewRef={dayOverviewRef}
+                    editActions={onEditActionsChange ? editBarActions : null}
+                />
+            )}
             <PullRefreshIndicator
                 distance={pullDistance}
                 refreshing={refreshing}
@@ -1003,6 +1121,7 @@ export default function MyJournal({
                                 target={{ day }}
                                 title={`My Diary, ${displayDay(day)}`}
                                 label="Share this day"
+                                text={wide ? 'Share' : undefined}
                                 disabled={
                                     !current ||
                                     Boolean(current.error) ||
@@ -1016,12 +1135,7 @@ export default function MyJournal({
                             className="journal-add-meal-button"
                             aria-label="Add meal"
                             title="Add meal"
-                            disabled={
-                                !current ||
-                                Boolean(current.error) ||
-                                Boolean(shownNewMeal) ||
-                                Boolean(liftedId)
-                            }
+                            disabled={addMealDisabled}
                             onClick={openAddMeal}
                         >
                             <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -1030,47 +1144,23 @@ export default function MyJournal({
                         </button>
                     </div>
                 </div>
-                <div className="journal-date-row">
-                    <button
-                        type="button"
-                        aria-label="Previous day"
+                {wide ? (
+                    <WeekStrip
+                        day={day}
                         disabled={Boolean(liftedId)}
-                        onClick={() => selectDay(addDays(day, -1))}
-                    >
-                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                            <path d="m14 6-6 6 6 6" />
-                        </svg>
-                    </button>
-                    <button
-                        type="button"
-                        className="journal-date"
-                        aria-label="Choose diary date"
-                        aria-haspopup="dialog"
-                        aria-expanded={calendarOpen}
+                        calendarOpen={calendarOpen}
+                        onSelect={selectDay}
+                        onOpenCalendar={() => setCalendarOpen(true)}
+                    />
+                ) : (
+                    <DayStepper
+                        day={day}
                         disabled={Boolean(liftedId)}
-                        onClick={() => setCalendarOpen(true)}
-                    >
-                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                            <rect x="3" y="5" width="18" height="16" rx="2" />
-                            <path d="M7 3v4m10-4v4M3 10h18" />
-                        </svg>
-                        <span>
-                            {day === localDateValue()
-                                ? `Today, ${displayDay(day).replace(/ \d{4}$/, '')}`
-                                : displayDay(day)}
-                        </span>
-                    </button>
-                    <button
-                        type="button"
-                        aria-label="Next day"
-                        disabled={Boolean(liftedId)}
-                        onClick={() => selectDay(addDays(day, 1))}
-                    >
-                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                            <path d="m10 6 6 6-6 6" />
-                        </svg>
-                    </button>
-                </div>
+                        calendarOpen={calendarOpen}
+                        onSelect={selectDay}
+                        onOpenCalendar={() => setCalendarOpen(true)}
+                    />
+                )}
             </header>
             {isActive && calendarOpen && (
                 <PlanCalendar
@@ -1110,16 +1200,47 @@ export default function MyJournal({
                 </div>
             ) : (
                 <>
-                    <NutritionOverview
-                        ariaLabel="Daily nutrition summary"
-                        className="journal-day-summary-overview"
-                        nutrition={dailyTotals}
-                        fiber={dailyFiberForSummary}
-                        percentages={macroPercentages(dailyKnownIngredients)}
-                        incomplete={dailyNutritionIncomplete}
-                        partial={dailyNutritionPartial}
-                        empty={ingredients.length === 0}
-                    />
+                    {wide ? (
+                        // As Airbnb's booking card: the day's totals held
+                        // beside the meals, ending in its one action.
+                        <aside
+                            className="journal-day-card"
+                            aria-label="This day"
+                        >
+                            <h2>
+                                {day === localDateValue()
+                                    ? 'Today'
+                                    : dateOfDay(day).toLocaleDateString(
+                                          'en-AU',
+                                          {
+                                              weekday: 'long',
+                                              day: 'numeric',
+                                              month: 'long',
+                                          },
+                                      )}
+                            </h2>
+                            {dayOverview}
+                            <button
+                                type="button"
+                                className="journal-day-card-add"
+                                disabled={addMealDisabled}
+                                onClick={openAddMeal}
+                            >
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M12 4.5v15M4.5 12h15" />
+                                </svg>
+                                Add meal
+                            </button>
+                            {/* As Airbnb's "You won't be charged yet". */}
+                            <p className="journal-day-card-caption">
+                                {entries.length
+                                    ? `${entries.length} ${entries.length === 1 ? 'meal' : 'meals'} · ${ingredients.length} ${ingredients.length === 1 ? 'food' : 'foods'}`
+                                    : 'Nothing logged yet'}
+                            </p>
+                        </aside>
+                    ) : (
+                        <div ref={dayOverviewRef}>{dayOverview}</div>
+                    )}
                     <DiaryViewTabs
                         view={view}
                         onChange={setView}
@@ -1272,13 +1393,20 @@ export default function MyJournal({
                                                             title={
                                                                 entries.length >
                                                                 1
-                                                                    ? 'Hold and drag to reorder'
+                                                                    ? 'Drag to reorder'
                                                                     : undefined
                                                             }
                                                             onClick={() =>
                                                                 toggleEntry(key)
                                                             }
                                                         >
+                                                            {wide && (
+                                                                <MealGlance
+                                                                    ingredients={
+                                                                        entry.ingredients
+                                                                    }
+                                                                />
+                                                            )}
                                                             <svg
                                                                 className="journal-meal-chevron"
                                                                 viewBox="0 0 24 24"
@@ -1307,6 +1435,16 @@ export default function MyJournal({
                                                         <MealLabelText
                                                             number={mealNumber}
                                                             name={shownName}
+                                                            aside={
+                                                                !wide &&
+                                                                !editingMeal && (
+                                                                    <MealGlance
+                                                                        ingredients={
+                                                                            entry.ingredients
+                                                                        }
+                                                                    />
+                                                                )
+                                                            }
                                                             note={
                                                                 editingMeal
                                                                     ? undefined
@@ -1405,6 +1543,14 @@ export default function MyJournal({
                                                         <JournalMealIngredients
                                                             entry={entry}
                                                             expanded={expanded}
+                                                            onDraftChange={(
+                                                                draft,
+                                                            ) =>
+                                                                setLiveDraft(
+                                                                    key,
+                                                                    draft,
+                                                                )
+                                                            }
                                                             actionsContainer={
                                                                 actionSlots[key]
                                                             }

@@ -17,6 +17,7 @@ import {
 } from './journal/week';
 import { getJournalEntriesBetween } from './services/journalService';
 import { macroShares } from './utils/nutrition';
+import ChevronIcon from './components/ChevronIcon';
 import './WeeklyReport.css';
 
 const MACROS = [
@@ -113,9 +114,7 @@ export default function WeeklyReport() {
                     aria-label="Previous week"
                     onClick={() => moveWeek(-1)}
                 >
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="m14 6-6 6 6 6" />
-                    </svg>
+                    <ChevronIcon direction="previous" />
                 </button>
                 <span aria-live="polite">
                     {isThisWeek ? 'This week' : weekLabel(start)}
@@ -126,9 +125,7 @@ export default function WeeklyReport() {
                     disabled={isThisWeek}
                     onClick={() => moveWeek(1)}
                 >
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="m10 6 6 6-6 6" />
-                    </svg>
+                    <ChevronIcon direction="next" />
                 </button>
             </div>
 

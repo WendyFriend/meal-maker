@@ -42,6 +42,7 @@ import { useSheetRenameKeys } from '../../hooks/useSheetRenameKeys';
 import { IngredientCollectionContext } from '../../ingredients/IngredientCollectionContext';
 import { fromSheet } from '../../utils/mealIngredient';
 import { useCalorieBars } from '../../settings';
+import { LISTING_QUERY } from '../../utils/breakpoints';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { mealHighlights } from './mealHighlights';
 import NutrientIcon from './NutrientIcon';
@@ -173,7 +174,7 @@ export default function MealResult({
     const ingredientCollection = useContext(IngredientCollectionContext);
     // Profile › Calorie bars, wherever a meal's ingredients are listed.
     const showCalorieBars = useCalorieBars();
-    const wide = useMediaQuery('(min-width: 1024px)');
+    const wide = useMediaQuery(LISTING_QUERY);
     const listing = layout === 'listing' && wide;
     // Sheet saves resolve after a request; apply them to the latest meal.
     const latestMeal = useRef(meal);
@@ -626,7 +627,6 @@ export default function MealResult({
                         <MealMicronutrients
                             ingredients={servingIngredients}
                             perServing={servings > 1}
-                            colored={listing}
                             onNutritionFound={onNutritionFound}
                         />
                     </div>

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import Popover from '../../components/Popover';
 import './NutritionInfo.css';
 
@@ -8,11 +8,15 @@ export default function NutritionInfo({
     trigger,
     triggerClassName = 'nutrition-info-button',
     label = 'About vitamins and minerals',
+    openOnHover,
+    placement,
 }: {
     children: ReactNode;
     trigger?: ReactNode;
     triggerClassName?: string;
     label?: string;
+    openOnHover?: boolean;
+    placement?: ComponentProps<typeof Popover>['placement'];
 }) {
     return (
         <Popover
@@ -34,6 +38,8 @@ export default function NutritionInfo({
             triggerLabel={label}
             label={label}
             panelClassName="nutrition-info-popover"
+            openOnHover={openOnHover}
+            placement={placement}
         >
             {children}
         </Popover>

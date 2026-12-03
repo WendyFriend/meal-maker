@@ -120,6 +120,7 @@ export default function JournalMealIngredients({
     initialDraft,
     onDiscardNew,
     onHeaderActions,
+    onDraftChange,
     editRequest,
     nameChanged = false,
     onDiscardName,
@@ -165,6 +166,11 @@ export default function JournalMealIngredients({
             onSave: () => void;
         } | null,
     ) => void;
+    /**
+     * The ingredients as edited so far (null when not editing), so the
+     * day's totals follow each change before it is saved.
+     */
+    onDraftChange?: (ingredients: MealIngredient[] | null) => void;
 }) {
     const [editing, setEditing] = useState(isNew);
     const [draft, setDraft] = useState<MealIngredient[]>(
@@ -886,6 +892,16 @@ export default function JournalMealIngredients({
         return () => onHeaderActionsRef.current?.(null);
     }, [headerEditing]);
 
+    const onDraftChangeRef = useRef(onDraftChange);
+    useLayoutEffect(() => {
+        onDraftChangeRef.current = onDraftChange;
+    });
+    const liveDraft = editing || saving ? draft : null;
+    useEffect(() => {
+        onDraftChangeRef.current?.(liveDraft);
+    }, [liveDraft]);
+    useEffect(() => () => onDraftChangeRef.current?.(null), []);
+
     // Moving on without ✓ saves the edit; only ✕ discards it.
     useSaveOnLeave({
         active: editing,
@@ -1177,9 +1193,10 @@ export default function JournalMealIngredients({
                     </div>
                 )}
             </IngredientSection>
-            {/* A new meal has nothing to total yet, and while typing the
-                total steps aside; it returns, updated, with the keyboard. */}
-            {ingredients.length > 0 && !keyboardUp && (
+            {/* A new meal has nothing to total yet. It stays while weights
+                are typed, following each one; only entering a name (with
+                its suggestions) moves it aside. */}
+            {ingredients.length > 0 && !(editing && adding) && (
                 <MealTotal ingredients={ingredients} />
             )}
             {/* Outside the card, so Undo still works if the meal collapses. */}
