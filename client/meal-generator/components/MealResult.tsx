@@ -42,12 +42,18 @@ import { useSheetRenameKeys } from '../../hooks/useSheetRenameKeys';
 import { IngredientCollectionContext } from '../../ingredients/IngredientCollectionContext';
 import { fromSheet } from '../../utils/mealIngredient';
 import { useCalorieBars } from '../../settings';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { mealHighlights } from './mealHighlights';
+import NutrientIcon from './NutrientIcon';
+import { useMicronutrientLookup } from '../../hooks/useMicronutrientLookup';
+import { micronutrientTotals } from '../../utils/micronutrientTotals';
 import {
     amountOf,
     amountStep,
     servingPortion,
     weightFromAmount,
 } from '../../utils/servings';
+import StarIconPath from '../../components/StarIcon';
 
 type MealResultProps = {
     meal: GenerateMealResponse;
@@ -109,6 +115,13 @@ type MealResultProps = {
     servingsControl?: ReactNode;
     /** A picture before the name (Recipe Detail's photo). */
     photo?: ReactNode;
+    /**
+     * "listing" lays a wide screen out as an Airbnb listing: a summary
+     * line, the totals and the details beside a sticky card with the
+     * highlights and Save to My Recipes. Narrower screens keep the usual
+     * layout.
+     */
+    layout?: 'stacked' | 'listing';
 };
 
 const detailTabs = [
@@ -155,10 +168,13 @@ export default function MealResult({
     servings = 1,
     servingsControl,
     photo,
+    layout = 'stacked',
 }: MealResultProps) {
     const ingredientCollection = useContext(IngredientCollectionContext);
     // Profile › Calorie bars, wherever a meal's ingredients are listed.
     const showCalorieBars = useCalorieBars();
+    const wide = useMediaQuery('(min-width: 1024px)');
+    const listing = layout === 'listing' && wide;
     // Sheet saves resolve after a request; apply them to the latest meal.
     const latestMeal = useRef(meal);
     useLayoutEffect(() => {
@@ -253,6 +269,10 @@ export default function MealResult({
         toggleBookmark,
     } = useMealBookmark(meal, onSavedRecipesChange, () =>
         onAuthRequired?.('save-meal'),
+    );
+    // The highlights' vitamins and minerals (shared cache with Key Nutrients).
+    const { data: micronutrientLookups } = useMicronutrientLookup(
+        listing ? meal.ingredients.filter(({ weight }) => weight > 0) : [],
     );
     const [openSwipeIndex, setOpenSwipeIndex] = useState<number | null>(null);
     const renameKeys = useSheetRenameKeys();
@@ -372,130 +392,56 @@ export default function MealResult({
         });
     }
 
-    return (
-        <section
-            className={`meal-result${showCalorieBars ? '' : ' hide-calorie-bars'}`}
+    const highlights =
+        listing && !incompleteNutrition
+            ? mealHighlights({
+                  calories: nutrition.calories,
+                  protein: nutrition.protein,
+                  percentages: macroPercentages,
+                  fibre: fiber.available ? fiber.grams : undefined,
+                  micronutrients: micronutrientTotals(
+                      servingIngredients,
+                      micronutrientLookups,
+                  ).totals,
+              })
+            : [];
+    // Wide screens: the card's one action, as Airbnb's Reserve. It saves to
+    // My Recipes (the header's ☆ is left out), and a second tap takes it out.
+    const saveButton = listing && showBookmark && (
+        <button
+            type="button"
+            className="meal-result-save-recipe"
+            onClick={toggleBookmark}
+            aria-busy={isSavingMeal}
+            aria-pressed={isBookmarked}
+            title={isBookmarked ? 'Remove from My Recipes' : undefined}
         >
-            <div className="meal-result-header">
-                {photo}
-                <div className="meal-result-title-block">
-                    {onNameChange ? (
-                        <textarea
-                            ref={nameInputRef}
-                            className="meal-result-name-input"
-                            aria-label="Meal name"
-                            placeholder="Meal name"
-                            rows={1}
-                            form={nameFormId}
-                            enterKeyHint="done"
-                            value={meal.mealName}
-                            onChange={(event) =>
-                                // A name is one line; pasted breaks become spaces.
-                                onNameChange(
-                                    event.target.value.replace(
-                                        /\s*\n\s*/g,
-                                        ' ',
-                                    ),
-                                )
-                            }
-                            onKeyDown={(event) => {
-                                if (event.nativeEvent.isComposing) return;
-                                const form = event.currentTarget.form;
-                                if (event.key === 'Enter') {
-                                    event.preventDefault();
-                                    form?.requestSubmit();
-                                } else if (event.key === 'Escape') {
-                                    event.preventDefault();
-                                    form?.reset();
-                                }
-                            }}
-                        />
-                    ) : onNameEdit ? (
-                        <h2>
-                            <button
-                                type="button"
-                                className="meal-result-name-edit-trigger"
-                                aria-label={`Edit recipe name, ${meal.mealName}`}
-                                disabled={nameEditDisabled}
-                                onClick={onNameEdit}
-                            >
-                                {meal.mealName}
-                            </button>
-                        </h2>
-                    ) : (
-                        <h2>{meal.mealName}</h2>
-                    )}
-                </div>
-
-                {(showBookmark || showJournalButton) && (
-                    <div className="meal-result-actions">
-                        {showBookmark && (
-                            <button
-                                type="button"
-                                className="meal-bookmark-button"
-                                onClick={toggleBookmark}
-                                aria-busy={isSavingMeal}
-                                aria-pressed={isBookmarked}
-                                aria-label={
-                                    isBookmarked
-                                        ? 'Remove this meal from saved'
-                                        : 'Save this meal'
-                                }
-                            >
-                                <svg
-                                    viewBox="0 0 24 24"
-                                    aria-hidden="true"
-                                    focusable="false"
-                                >
-                                    <path d="m12 2.5 2.94 5.96 6.58.96-4.76 4.64 1.12 6.55L12 17.52l-5.88 3.09 1.12-6.55-4.76-4.64 6.58-.96L12 2.5Z" />
-                                </svg>
-                            </button>
-                        )}
-                        {showJournalButton && (
-                            <LogMealButton
-                                meal={meal}
-                                servings={servings}
-                                control={journalControl}
-                                destinationLabel="My Diary"
-                                onAuthRequired={() =>
-                                    onAuthRequired?.('my-day') ?? false
-                                }
-                            />
-                        )}
-                    </div>
-                )}
-            </div>
-
-            {bookmarkError && (
-                <p className="meal-bookmark-error" role="alert">
-                    {bookmarkError}
-                </p>
-            )}
-            {bookmarkFeedback && (
-                <ActionToast
-                    message="Saved to My Recipes."
-                    placement="floating"
-                    colors={successToastColors}
-                    onClose={closeBookmarkFeedback}
-                />
-            )}
-            <NutritionOverview
-                ariaLabel="Meal nutrition summary"
-                className={`meal-result-summary-overview${summaryVariant === 'card' ? ' nutrition-overview-card' : ''}`}
-                nutrition={nutrition}
-                fiber={{
-                    ...fiber,
-                    hasKnown: showPartialNutrition && fiber.hasKnown,
-                }}
-                percentages={macroPercentages}
-                incomplete={
-                    incompleteNutrition ||
-                    (creating && !meal.ingredients.length)
-                }
-                partial={partialNutrition}
-                perServing={servings > 1}
-            />
-
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <StarIconPath />
+            </svg>
+            {isBookmarked ? 'Saved to My Recipes' : 'Save to My Recipes'}
+        </button>
+    );
+    const summaryLine = `${meal.ingredients.length} ${meal.ingredients.length === 1 ? 'ingredient' : 'ingredients'}`;
+    const overview = (
+        <NutritionOverview
+            ariaLabel="Meal nutrition summary"
+            className={`meal-result-summary-overview${summaryVariant === 'card' ? ' nutrition-overview-card' : ''}`}
+            nutrition={nutrition}
+            fiber={{
+                ...fiber,
+                hasKnown: showPartialNutrition && fiber.hasKnown,
+            }}
+            percentages={macroPercentages}
+            incomplete={
+                incompleteNutrition || (creating && !meal.ingredients.length)
+            }
+            partial={partialNutrition}
+            perServing={servings > 1}
+        />
+    );
+    const details = (
+        <>
             {!showAllSections && (
                 <DetailTabs
                     className="meal-result-tabs"
@@ -680,6 +626,7 @@ export default function MealResult({
                         <MealMicronutrients
                             ingredients={servingIngredients}
                             perServing={servings > 1}
+                            colored={listing}
                             onNutritionFound={onNutritionFound}
                         />
                     </div>
@@ -698,6 +645,7 @@ export default function MealResult({
                     stepPhotos={meal.stepPhotos}
                     editor={instructionEditor}
                     onStartEditing={stepsActions ? undefined : onStepsEdit}
+                    showTimes={layout === 'listing'}
                     headerAction={
                         stepsActions ??
                         (onStepsEdit && (
@@ -714,6 +662,151 @@ export default function MealResult({
                     }
                 />
             </DetailTabPanel>
+        </>
+    );
+
+    return (
+        <section
+            className={`meal-result${layout === 'listing' ? ' meal-result-timeline' : ''}${listing ? ' meal-result-listing' : ''}${showCalorieBars ? '' : ' hide-calorie-bars'}`}
+        >
+            <div className="meal-result-header">
+                {photo}
+                <div className="meal-result-title-block">
+                    {onNameChange ? (
+                        <textarea
+                            ref={nameInputRef}
+                            className="meal-result-name-input"
+                            aria-label="Meal name"
+                            placeholder="Meal name"
+                            rows={1}
+                            form={nameFormId}
+                            enterKeyHint="done"
+                            value={meal.mealName}
+                            onChange={(event) =>
+                                // A name is one line; pasted breaks become spaces.
+                                onNameChange(
+                                    event.target.value.replace(
+                                        /\s*\n\s*/g,
+                                        ' ',
+                                    ),
+                                )
+                            }
+                            onKeyDown={(event) => {
+                                if (event.nativeEvent.isComposing) return;
+                                const form = event.currentTarget.form;
+                                if (event.key === 'Enter') {
+                                    event.preventDefault();
+                                    form?.requestSubmit();
+                                } else if (event.key === 'Escape') {
+                                    event.preventDefault();
+                                    form?.reset();
+                                }
+                            }}
+                        />
+                    ) : onNameEdit ? (
+                        <h2>
+                            <button
+                                type="button"
+                                className="meal-result-name-edit-trigger"
+                                aria-label={`Edit recipe name, ${meal.mealName}`}
+                                disabled={nameEditDisabled}
+                                onClick={onNameEdit}
+                            >
+                                {meal.mealName}
+                            </button>
+                        </h2>
+                    ) : (
+                        <h2>{meal.mealName}</h2>
+                    )}
+                </div>
+
+                {!listing && (showBookmark || showJournalButton) && (
+                    <div className="meal-result-actions">
+                        {showBookmark && (
+                            <button
+                                type="button"
+                                className="meal-bookmark-button"
+                                onClick={toggleBookmark}
+                                aria-busy={isSavingMeal}
+                                aria-pressed={isBookmarked}
+                                aria-label={
+                                    isBookmarked
+                                        ? 'Remove this meal from saved'
+                                        : 'Save this meal'
+                                }
+                            >
+                                <svg
+                                    viewBox="0 0 24 24"
+                                    aria-hidden="true"
+                                    focusable="false"
+                                >
+                                    <StarIconPath />
+                                </svg>
+                            </button>
+                        )}
+                        {showJournalButton && (
+                            <LogMealButton
+                                meal={meal}
+                                servings={servings}
+                                control={journalControl}
+                                destinationLabel="My Diary"
+                                onAuthRequired={() =>
+                                    onAuthRequired?.('my-day') ?? false
+                                }
+                            />
+                        )}
+                    </div>
+                )}
+            </div>
+
+            {bookmarkError && (
+                <p className="meal-bookmark-error" role="alert">
+                    {bookmarkError}
+                </p>
+            )}
+            {bookmarkFeedback && (
+                <ActionToast
+                    message="Saved to My Recipes."
+                    placement="floating"
+                    colors={successToastColors}
+                    onClose={closeBookmarkFeedback}
+                />
+            )}
+            {listing ? (
+                <div className="meal-result-listing-body">
+                    <div className="meal-result-listing-main">
+                        <p className="meal-result-summary-line">
+                            {summaryLine}
+                        </p>
+                        {overview}
+                        {details}
+                    </div>
+                    <aside
+                        className="meal-result-listing-card"
+                        aria-label="Highlights"
+                    >
+                        {highlights.length > 0 && (
+                            <ul className="meal-highlights">
+                                {highlights.map(({ id, title, detail }) => (
+                                    <li key={id} data-nutrient={id}>
+                                        <NutrientIcon id={id} />
+                                        <span>
+                                            <strong>{title}</strong>
+                                            {detail}
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                        {saveButton}
+                    </aside>
+                </div>
+            ) : (
+                <>
+                    {overview}
+                    {details}
+                </>
+            )}
         </section>
     );
 }

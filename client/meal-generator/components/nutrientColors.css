@@ -1,0 +1,69 @@
+/* Each nutrient's colour and soft tint, set by `data-nutrient` (see
+   NutrientIcon): macros as the nutrition overview's, vitamins and minerals
+   each their own (magnesium and choline take the default violet). */
+[data-nutrient] {
+    --nutrient-color: #9a7bc8;
+    --nutrient-tint: #f3eefa;
+}
+
+[data-nutrient='protein'] {
+    --nutrient-color: var(--macro-protein);
+    --nutrient-tint: var(--macro-protein-tint);
+}
+
+[data-nutrient='fibre'] {
+    --nutrient-color: var(--macro-fibre);
+    --nutrient-tint: var(--macro-fibre-tint);
+}
+
+[data-nutrient='carbs'] {
+    --nutrient-color: var(--macro-carbs);
+    --nutrient-tint: var(--macro-carbs-tint);
+}
+
+[data-nutrient='ironPer100g'] {
+    --nutrient-color: #d9625b;
+    --nutrient-tint: #fcecea;
+}
+
+[data-nutrient='calciumPer100g'] {
+    --nutrient-color: #6f8fc9;
+    --nutrient-tint: #edf1fa;
+}
+
+[data-nutrient='vitaminCPer100g'] {
+    --nutrient-color: #f0a033;
+    --nutrient-tint: #fef3e1;
+}
+
+[data-nutrient='zincPer100g'],
+[data-nutrient='seleniumPer100g'] {
+    --nutrient-color: #6e78d0;
+    --nutrient-tint: #eeeffb;
+}
+
+[data-nutrient='folatePer100g'] {
+    --nutrient-color: #3fa59c;
+    --nutrient-tint: #e5f4f2;
+}
+
+[data-nutrient='vitaminB12Per100g'] {
+    --nutrient-color: #d26a9a;
+    --nutrient-tint: #fbedf3;
+}
+
+/* The icon: white line drawing on a filled circle. */
+.nutrient-icon {
+    flex: none;
+    box-sizing: border-box;
+    width: 40px;
+    height: 40px;
+    padding: 9px;
+    border-radius: 50%;
+    background: var(--nutrient-color);
+    fill: none;
+    stroke: #fff;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}

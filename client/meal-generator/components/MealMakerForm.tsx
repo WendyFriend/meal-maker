@@ -1,4 +1,5 @@
 import {
+    useEffect,
     useRef,
     useState,
     type Dispatch,
@@ -13,8 +14,10 @@ import type {
 } from '../../../shared/types/types';
 import emptyStateIllustration from '../../assets/meal-maker-empty-state.svg';
 import LoadingSpinner from '../../components/LoadingSpinner';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useSmoothHeight } from '../../hooks/useSmoothLayout';
 import IngredientInput from './IngredientInput';
+import MealGoalsPanel from './MealGoalsPanel';
 import MealMakerPreferencesSheet from './MealMakerPreferencesSheet';
 import PopularIngredients from './PopularIngredients';
 import SelectedIngredients from './SelectedIngredients';
@@ -76,6 +79,52 @@ export default function MealMakerForm({
     // The basket eases between its empty look and its first foods.
     const basketRef = useRef<HTMLDivElement>(null);
     useSmoothHeight(basketRef, hasSelection);
+    // Wide screens: See recipes ends Your meal, as Checkout ends a basket,
+    // beside the foods it acts on; phones keep it at the form's end.
+    const wide = useMediaQuery('(min-width: 800px)');
+    // There the goals drop from the bar as a panel (Airbnb's "Who"), closed
+    // by a click outside it or Escape.
+    const preferencesRef = useRef<HTMLElement>(null);
+    const panelOpen = wide && preferencesOpen;
+    useEffect(() => {
+        if (!panelOpen) return;
+        function onPointerDown(event: PointerEvent) {
+            if (!preferencesRef.current?.contains(event.target as Node))
+                setPreferencesOpen(false);
+        }
+        function onKeyDown(event: KeyboardEvent) {
+            if (event.key !== 'Escape') return;
+            setPreferencesOpen(false);
+            preferencesRef.current
+                ?.querySelector<HTMLElement>('.meal-maker-preferences-toggle')
+                ?.focus();
+        }
+        document.addEventListener('pointerdown', onPointerDown);
+        document.addEventListener('keydown', onKeyDown);
+        return () => {
+            document.removeEventListener('pointerdown', onPointerDown);
+            document.removeEventListener('keydown', onKeyDown);
+        };
+    }, [panelOpen]);
+    const createButton = (
+        <button
+            type="button"
+            className="create-button meal-maker-create-button"
+            onClick={onCreate}
+            disabled={generating || ingredients.length === 0}
+        >
+            {generating ? (
+                <>
+                    <LoadingSpinner size="small" tone="inherit" />
+                    Creating your meal…
+                </>
+            ) : (
+                <>
+                    See recipes <span aria-hidden="true">→</span>
+                </>
+            )}
+        </button>
+    );
     const goalSummary = [
         calories === undefined
             ? undefined
@@ -114,6 +163,7 @@ export default function MealMakerForm({
                                 photos={photos}
                                 onOpenPhoto={onOpenPhoto}
                                 onRemovePhoto={onRemovePhoto}
+                                photoFoods={wide}
                                 removeIngredient={onRemoveIngredient}
                                 onIngredientClick={onIngredientClick}
                                 isSaved={(name) =>
@@ -138,6 +188,11 @@ export default function MealMakerForm({
                                 <p>Add ingredients to get started</p>
                             </div>
                         )}
+                        {wide && (
+                            <div className="meal-maker-basket-action">
+                                {createButton}
+                            </div>
+                        )}
                     </div>
                     <PopularIngredients
                         ingredients={ingredients}
@@ -151,15 +206,17 @@ export default function MealMakerForm({
                     />
                 </section>
             </div>
-            <section className="meal-maker-preferences">
+            <section className="meal-maker-preferences" ref={preferencesRef}>
                 <button
                     className="meal-maker-preferences-toggle"
                     type="button"
                     aria-expanded={preferencesOpen}
                     aria-controls={
-                        preferencesOpen
-                            ? 'meal-maker-preferences-dialog'
-                            : undefined
+                        wide
+                            ? 'meal-maker-goals-panel'
+                            : preferencesOpen
+                              ? 'meal-maker-preferences-dialog'
+                              : undefined
                     }
                     onClick={() => setPreferencesOpen((open) => !open)}
                 >
@@ -191,8 +248,20 @@ export default function MealMakerForm({
                         <path d="m6 9 6 6 6-6" />
                     </svg>
                 </button>
+                {wide && (
+                    <MealGoalsPanel
+                        id="meal-maker-goals-panel"
+                        open={preferencesOpen}
+                        calories={calories}
+                        proteinGrams={proteinGrams}
+                        preferences={preferences}
+                        onCaloriesChange={onCaloriesChange}
+                        onProteinChange={onProteinGramsChange}
+                        onPreferencesChange={onPreferencesChange}
+                    />
+                )}
             </section>
-            {preferencesOpen && (
+            {preferencesOpen && !wide && (
                 <MealMakerPreferencesSheet
                     calories={calories}
                     proteinGrams={proteinGrams}
@@ -203,44 +272,9 @@ export default function MealMakerForm({
                     onClose={() => setPreferencesOpen(false)}
                 />
             )}
-            <div className="meal-maker-create-action">
-                <button
-                    type="button"
-                    className="create-button meal-maker-create-button"
-                    onClick={onCreate}
-                    disabled={generating || ingredients.length === 0}
-                >
-                    {generating ? (
-                        <>
-                            <LoadingSpinner size="small" tone="inherit" />
-                            Creating your meal…
-                        </>
-                    ) : (
-                        <>
-                            {/* Wide screens: Airbnb's coral search button,
-                                a magnifier that grows its label once there
-                                is something to look for. */}
-                            <svg
-                                className="meal-maker-create-icon"
-                                viewBox="0 0 24 24"
-                                aria-hidden="true"
-                            >
-                                <circle cx="11" cy="11" r="6.5" />
-                                <path d="m16 16 4.5 4.5" />
-                            </svg>
-                            <span className="meal-maker-create-label">
-                                See recipes
-                            </span>
-                            <span
-                                className="meal-maker-create-arrow"
-                                aria-hidden="true"
-                            >
-                                →
-                            </span>
-                        </>
-                    )}
-                </button>
-            </div>
+            {!wide && (
+                <div className="meal-maker-create-action">{createButton}</div>
+            )}
         </div>
     );
 }

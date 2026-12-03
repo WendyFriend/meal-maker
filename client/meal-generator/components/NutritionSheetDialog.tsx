@@ -4,6 +4,7 @@ import {
     CancelButton,
     ConfirmButton,
 } from '../../components/ConfirmCancelButtons';
+import BackIcon from '../../components/BackIcon';
 import './IngredientNutritionSheet.css';
 
 export default function NutritionSheetDialog({
@@ -25,7 +26,7 @@ export default function NutritionSheetDialog({
         saving: boolean;
         saveLabel?: string;
     };
-    /** Shows a leading ✕ that returns to the nutrition view. */
+    /** Shows a leading ‹ Back that returns to the nutrition view. */
     onBack?: () => void;
     /** Opens to full height, e.g. while searching, so it never grows. */
     fullHeight?: boolean;
@@ -36,7 +37,7 @@ export default function NutritionSheetDialog({
     return (
         <SlidingSheet
             label={label}
-            className={`ingredient-nutrition-sheet${fullHeight ? ' ingredient-nutrition-sheet-full' : ''}`}
+            className={`ingredient-nutrition-sheet${fullHeight ? ' ingredient-nutrition-sheet-full' : ''}${editor || onBack || headerAction ? '' : ' ingredient-nutrition-sheet-bare'}`}
             onClose={onClose}
             dismissible={!editor?.saving}
             header={
@@ -70,12 +71,18 @@ export default function NutritionSheetDialog({
                         />
                     </>
                 ) : onBack ? (
-                    <CancelButton
+                    // Back, not ✕: it returns to the food's nutrition.
+                    <button
                         key="back"
-                        className="ingredient-sheet-cancel"
-                        label="Back to nutrition"
+                        type="button"
+                        className="ingredient-sheet-back"
+                        aria-label="Back to nutrition"
+                        title="Back to nutrition"
                         onClick={onBack}
-                    />
+                    >
+                        <BackIcon />
+                        <span aria-hidden="true">Back</span>
+                    </button>
                 ) : (
                     headerAction
                 )

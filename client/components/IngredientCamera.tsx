@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useCloseTransition } from '../hooks/useCloseTransition';
 import { useModalDialog } from '../hooks/useModalDialog';
+import { readPhotoFile } from '../services/nutritionPhotoService';
 import './IngredientCamera.css';
 
 export default function IngredientCamera({
@@ -233,12 +234,7 @@ export default function IngredientCamera({
                     onChange={(event) => {
                         const file = event.target.files?.[0];
                         if (!file) return;
-                        const reader = new FileReader();
-                        reader.onload = () => {
-                            if (typeof reader.result === 'string')
-                                setPreview(reader.result);
-                        };
-                        reader.readAsDataURL(file);
+                        void readPhotoFile(file).then(setPreview);
                     }}
                 />
             </div>

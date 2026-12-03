@@ -19,6 +19,7 @@ function setup() {
         onOpenIngredient: vi.fn(),
         onRemoveIngredient: vi.fn(),
         onRemovePhoto: vi.fn(),
+        onBack: vi.fn(),
     };
     render(
         <MealPhotoPage

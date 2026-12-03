@@ -31,7 +31,8 @@ function joinNames(names: string[]) {
 }
 
 /**
- * Meal Maker's Photo: the camera, then Nutrition Lab finds the foods in the
+ * Meal Maker's Photo: the camera (or a photo already chosen, as wide
+ * screens upload by default), then Nutrition Lab finds the foods in the
  * picture and adds each one as a chip, with its matched nutrition.
  */
 export default function IngredientPhotoScan({
@@ -41,7 +42,10 @@ export default function IngredientPhotoScan({
     onScanningChange,
     onPhotosChange,
     onClose,
+    photo,
 }: {
+    /** A chosen photo to read at once, skipping the camera. */
+    photo?: string;
     ingredients: string[];
     onChange: (ingredients: string[]) => void;
     onIngredientNutritionSelected?: (
@@ -54,7 +58,9 @@ export default function IngredientPhotoScan({
     /** Called once the camera and any status are gone. */
     onClose: () => void;
 }) {
-    const [step, setStep] = useState<'camera' | 'scanning' | 'done'>('camera');
+    const [step, setStep] = useState<'camera' | 'scanning' | 'done'>(
+        photo ? 'scanning' : 'camera',
+    );
     const [toast, setToast] = useState<Toast>();
     // Chips can change while the photo is read; always add to the latest.
     const latest = useRef(ingredients);
@@ -125,6 +131,15 @@ export default function IngredientPhotoScan({
         setStep('done');
         onScanningChange(false);
     }
+
+    // An uploaded photo is read once, as the scan mounts.
+    const started = useRef(false);
+    useEffect(() => {
+        if (!photo || started.current) return;
+        started.current = true;
+        void scan(photo);
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on mount
+    }, []);
 
     function undo(added: string[]) {
         const removed = new Set(added);

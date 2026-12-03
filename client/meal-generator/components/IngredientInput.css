@@ -331,6 +331,12 @@
         transform 100ms ease;
 }
 
+/* Upload photo is a wide-screen pill (MealMakerForm.css); phones have
+   the camera, whose own button chooses from the library. */
+.ingredient-input-action.ingredient-input-action-upload {
+    display: none;
+}
+
 .ingredient-input-action:active {
     background: var(--accent-bg);
     transform: scale(0.92);

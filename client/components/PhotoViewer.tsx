@@ -10,6 +10,7 @@ import PhotoCaptionEditor, {
 } from './PhotoCaptionEditor';
 import PhotoStrip from './PhotoStrip';
 import './PhotoViewer.css';
+import StarIconPath from './StarIcon';
 
 /**
  * Photos full screen on black, as in Photos: each whole (never cropped),
@@ -243,7 +244,7 @@ export default function PhotoViewer({
                                     onClick={() => onMakeCover(current)}
                                 >
                                     <svg viewBox="0 0 24 24" aria-hidden="true">
-                                        <path d="m12 2.5 2.94 5.96 6.58.96-4.76 4.64 1.12 6.55L12 17.52l-5.88 3.09 1.12-6.55-4.76-4.64 6.58-.96L12 2.5Z" />
+                                        <StarIconPath />
                                     </svg>
                                     {current === cover
                                         ? 'Cover Photo'

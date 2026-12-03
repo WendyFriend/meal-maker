@@ -3,6 +3,19 @@ import type { FoodSearchResult } from './foodSearchService';
 
 const MAX_SIDE = 1600;
 
+/** Reads a picked photo as a data URL. */
+export function readPhotoFile(file: Blob): Promise<string> {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () =>
+            typeof reader.result === 'string'
+                ? resolve(reader.result)
+                : reject(new Error('Could not read the photo.'));
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(file);
+    });
+}
+
 /**
  * Shrinks a photo so it uploads quickly and stays under request limits, or
  * to a thumbnail with a smaller `maxSide`.

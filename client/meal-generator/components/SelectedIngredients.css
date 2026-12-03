@@ -155,11 +155,6 @@
     border-radius: 50%;
 }
 
-/* The atlas's neighbouring pictures can peek in at the edges. */
-.ingredient-chip-picture span.meal-ingredient-thumbnail {
-    clip-path: circle(44%);
-}
-
 .ingredient-chip-picture .meal-ingredient-thumbnail-fallback {
     clip-path: none;
     background: var(--surface);
@@ -319,6 +314,8 @@
     display: inline-grid;
     flex: 0 0 auto;
     place-items: center;
+    /* The images fill the tile rather than size its row. */
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
     width: 72px;
     height: 72px;
     padding: 0;

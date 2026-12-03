@@ -1,7 +1,12 @@
 {
 	"folders": [
 		{
+			"name": "meal-maker",
 			"path": ".."
+		},
+		{
+			"name": "Voicecode",
+			"path": "../../../../Downloads/Voicecode"
 		}
 	],
 	"settings": {}

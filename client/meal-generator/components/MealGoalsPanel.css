@@ -1,0 +1,280 @@
+/* Airbnb's "Who" panel, dropped from the search bar's preferences
+   segment: white, rounded, a soft shadow, a row per goal with a number
+   box and a slider (Airbnb's price filter). It fades
+   and drops in (and back out) without moving anything else. */
+.meal-goals-panel {
+    position: absolute;
+    top: calc(100% + 12px);
+    right: 0;
+    z-index: 20;
+    width: 400px;
+    box-sizing: border-box;
+    padding: 4px 32px 20px;
+    border: 1px solid var(--border-hairline);
+    border-radius: 32px;
+    background: var(--surface);
+    box-shadow: 0 8px 28px rgb(84 60 46 / 16%);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-6px);
+    transform-origin: top right;
+    transition:
+        opacity var(--motion-fade) var(--motion-ease),
+        transform var(--motion-fade) var(--motion-ease),
+        visibility 0s linear var(--motion-fade);
+}
+
+.meal-goals-panel[data-open='true'] {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition:
+        opacity var(--motion-fade) var(--motion-ease),
+        transform var(--motion-fade) var(--motion-ease);
+}
+
+.meal-goals-intro {
+    margin: 16px 0 0;
+    color: var(--text-muted);
+    font-size: 14px;
+}
+
+/* Label on the left, the number box on the right, the slider under both. */
+.meal-goal-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 14px 16px;
+    align-items: center;
+    padding: 20px 0;
+    border-bottom: 1px solid var(--border-hairline);
+}
+
+.meal-goal-row-copy {
+    display: grid;
+    gap: 2px;
+    cursor: text;
+}
+
+.meal-goal-row-copy strong {
+    color: var(--text-h);
+    font-size: 16px;
+    font-weight: var(--font-weight-semibold);
+}
+
+.meal-goal-row-copy span {
+    color: var(--text-muted);
+    font-size: 14px;
+}
+
+/* Airbnb's price boxes: an outlined field, ink ring while typing, with
+   the unit after the number. */
+.meal-goal-field {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 132px;
+    height: 48px;
+    box-sizing: border-box;
+    padding: 0 14px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    cursor: text;
+    transition:
+        border-color 150ms ease,
+        box-shadow 150ms ease;
+}
+
+.meal-goal-field:hover {
+    border-color: var(--text-muted);
+}
+
+.meal-goal-field:focus-within {
+    border-color: var(--text-h);
+    box-shadow: inset 0 0 0 1px var(--text-h);
+}
+
+.meal-goal-field input {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--text-h);
+    font: inherit;
+    font-size: 17px;
+    font-weight: var(--font-weight-medium);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.meal-goal-field input::placeholder {
+    color: var(--text-muted);
+    font-weight: normal;
+}
+
+.meal-goal-field span {
+    color: var(--text-muted);
+    font-size: 14px;
+}
+
+.meal-goal-field[data-empty='true'] span {
+    visibility: hidden;
+}
+
+/* The slider: a coral fill up to a white thumb with a soft shadow; with no
+   goal the fill is gone and the thumb rests, quiet, at the start. */
+.meal-goal-slider {
+    grid-column: 1 / -1;
+}
+
+.meal-goal-slider input {
+    --track: color-mix(in srgb, var(--border) 80%, transparent);
+
+    display: block;
+    width: 100%;
+    height: 28px;
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+    appearance: none;
+}
+
+.meal-goal-slider input::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 999px;
+    background: linear-gradient(
+        to right,
+        var(--coral) var(--fill),
+        var(--track) var(--fill)
+    );
+}
+
+.meal-goal-slider input::-moz-range-track {
+    height: 4px;
+    border-radius: 999px;
+    background: linear-gradient(
+        to right,
+        var(--coral) var(--fill),
+        var(--track) var(--fill)
+    );
+}
+
+.meal-goal-slider input::-webkit-slider-thumb {
+    width: 24px;
+    height: 24px;
+    margin-top: -10px;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 2px 6px rgb(84 60 46 / 18%);
+    appearance: none;
+    transition: transform 140ms ease;
+}
+
+.meal-goal-slider input::-moz-range-thumb {
+    width: 24px;
+    height: 24px;
+    box-sizing: border-box;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 2px 6px rgb(84 60 46 / 18%);
+}
+
+.meal-goal-slider input:hover::-webkit-slider-thumb {
+    transform: scale(1.08);
+}
+
+.meal-goal-slider input:active::-webkit-slider-thumb {
+    transform: scale(1.12);
+}
+
+.meal-goal-slider[data-empty='true'] input::-webkit-slider-thumb {
+    box-shadow: 0 1px 3px rgb(84 60 46 / 12%);
+}
+
+.meal-goal-slider input:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+    border-radius: 8px;
+}
+
+.meal-goal-slider-scale {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 2px;
+    color: var(--text-muted);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+.meal-goal-pills {
+    display: flex;
+    flex-wrap: wrap;
+    grid-column: 1 / -1;
+    gap: 8px;
+}
+
+.meal-goal-pills button {
+    min-height: 32px;
+    padding: 0 14px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--text-h);
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+    transition:
+        border-color 150ms ease,
+        background-color 150ms ease;
+}
+
+.meal-goal-pills button:hover {
+    border-color: var(--text-h);
+}
+
+.meal-goal-pills button[aria-pressed='true'] {
+    border-color: var(--text-h);
+    background: var(--surface-muted);
+    box-shadow: inset 0 0 0 1px var(--text-h);
+}
+
+.meal-goal-pills button:focus-visible,
+.meal-goals-clear:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.meal-goals-footer {
+    padding-top: 16px;
+}
+
+.meal-goals-clear {
+    padding: 4px 0;
+    border: 0;
+    background: none;
+    color: var(--text-h);
+    font: inherit;
+    font-size: 15px;
+    font-weight: var(--font-weight-semibold);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+
+.meal-goals-clear:disabled {
+    color: var(--text-muted);
+    opacity: 0.5;
+    cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .meal-goals-panel,
+    .meal-goals-panel[data-open='true'] {
+        transform: none;
+        transition: none;
+    }
+}

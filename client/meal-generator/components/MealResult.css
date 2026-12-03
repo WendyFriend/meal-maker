@@ -703,3 +703,357 @@ button.ingredient-name-button:focus-visible {
     scroll-snap-stop: normal;
     scroll-margin-top: 0;
 }
+
+/* Wide screens (MealResult `layout="listing"`, Meal Maker's result): an
+   Airbnb listing. The title, then the summary, totals and tabs beside a
+   sticky card with the highlights and the one action, Save to My Recipes. */
+.meal-result-listing {
+    max-width: 1120px;
+    margin-inline: auto;
+}
+
+.meal-result-listing .meal-result-header h2 {
+    font-size: 30px;
+    letter-spacing: -0.6px;
+}
+
+.meal-result-listing-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(320px, 30vw, 372px);
+    gap: clamp(48px, 6vw, 88px);
+    align-items: start;
+    margin-top: 4px;
+}
+
+.meal-result-summary-line {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 17px;
+    font-weight: var(--font-weight-medium);
+}
+
+.meal-result-listing-main .meal-result-summary-overview {
+    margin-top: 20px;
+}
+
+.meal-result-listing-main .meal-result-tabs {
+    margin-top: 16px;
+}
+
+/* The card beside the details, in view while they scroll: what stands
+   out about the meal, each in its nutrient's colour (as the overview's
+   macros, vitamins and minerals in colours of their own), then Save to
+   My Recipes. */
+.meal-result-listing-card {
+    position: sticky;
+    top: 24px;
+    display: grid;
+    gap: 20px;
+    padding: 20px;
+    border: 1px solid var(--border-hairline);
+    border-radius: 20px;
+    background: var(--surface);
+    box-shadow: 0 6px 24px rgb(84 60 46 / 12%);
+}
+
+.meal-highlights {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.meal-highlights li {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    padding: 14px 16px 14px 14px;
+    border-radius: 16px;
+    background: var(--nutrient-tint);
+    animation: motion-content-in var(--motion-screen) var(--motion-ease) both;
+}
+
+.meal-highlights li:nth-child(2) {
+    animation-delay: 60ms;
+}
+
+.meal-highlights li:nth-child(3) {
+    animation-delay: 120ms;
+}
+
+.meal-highlights li:nth-child(4) {
+    animation-delay: 180ms;
+}
+
+/* The overview's macro colours. */
+.meal-highlights span {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+    color: color-mix(in srgb, var(--nutrient-color) 30%, var(--text-muted));
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+.meal-highlights strong {
+    color: var(--text-h-strong);
+    font-size: 16px;
+    font-weight: var(--font-weight-semibold);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .meal-highlights li {
+        animation: none;
+    }
+}
+
+/* The listing card's one action, as Airbnb's Reserve: full width, coral;
+   once saved, a soft coral with a filled ★. */
+.meal-result-save-recipe {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 52px;
+    padding: 0 20px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--coral);
+    color: #fff;
+    font: inherit;
+    font-size: 16px;
+    font-weight: var(--font-weight-semibold);
+    cursor: pointer;
+    transition:
+        background-color 150ms ease,
+        color 150ms ease,
+        transform 140ms ease;
+}
+
+.meal-result-save-recipe svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linejoin: round;
+    stroke-width: 1.8;
+}
+
+.meal-result-save-recipe[aria-pressed='true'] {
+    background: var(--accent-bg);
+    color: var(--coral);
+}
+
+.meal-result-save-recipe[aria-pressed='true'] svg {
+    fill: var(--star);
+    stroke: var(--star);
+    animation: meal-save-star-pop 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes meal-save-star-pop {
+    from {
+        transform: scale(0.6);
+    }
+
+    to {
+        transform: scale(1);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .meal-result-save-recipe[aria-pressed='true'] svg {
+        animation: none;
+    }
+}
+
+.meal-result-save-recipe:active {
+    transform: scale(0.98);
+}
+
+.meal-result-save-recipe:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .meal-result-save-recipe:hover {
+        background: color-mix(in srgb, var(--coral) 88%, #000);
+    }
+
+    .meal-result-save-recipe[aria-pressed='true']:hover {
+        background: color-mix(in srgb, var(--accent-bg) 80%, var(--coral));
+    }
+}
+
+/* Key Nutrients on the wide result, as Airbnb's "What this place offers":
+   two columns of tiles, each led by its nutrient's icon in its own colour
+   (as in the highlights card), the amount, then a bar of the Daily Value
+   in that colour. */
+.meal-result-listing .meal-micronutrients .ingredient-micronutrients {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    align-items: start;
+}
+
+.meal-result-listing .meal-micronutrients .ingredient-micronutrients > li {
+    padding: 14px 16px 16px;
+    border: 1px solid var(--border-hairline);
+    border-radius: 16px;
+    background: var(--surface);
+    animation: motion-content-in var(--motion-screen) var(--motion-ease) both;
+    transition:
+        border-color 150ms ease,
+        box-shadow 150ms ease;
+}
+
+.meal-result-listing
+    .meal-micronutrients
+    .ingredient-micronutrients
+    > li:hover {
+    border-color: color-mix(in srgb, var(--nutrient-color) 35%, transparent);
+    box-shadow: 0 6px 18px rgb(84 60 46 / 8%);
+}
+
+.meal-result-listing .meal-micronutrients .ingredient-micronutrient-label {
+    gap: 12px;
+    margin-bottom: 10px;
+    font-size: 15px;
+}
+
+.meal-result-listing .meal-micronutrients .ingredient-micronutrient-icon {
+    width: 36px;
+    height: 36px;
+    padding: 8px;
+}
+
+.meal-result-listing .meal-micronutrients .ingredient-micronutrient-trigger {
+    font-size: 15px;
+}
+
+.meal-result-listing .meal-micronutrients progress {
+    height: 6px;
+}
+
+.meal-result-listing
+    .meal-micronutrients
+    .ingredient-micronutrient-track
+    > span {
+    color: color-mix(in srgb, var(--nutrient-color) 70%, var(--text-h));
+    font-size: 12px;
+    font-weight: var(--font-weight-semibold);
+}
+
+/* Steps on Meal Maker's result (phones and wide screens): a numbered coral
+   circle per step on a dotted line that runs down to the next, the step
+   beside it, and how long it takes (when it says) as a small clock pill
+   under it. */
+.meal-result-timeline .recipe-steps {
+    gap: 0;
+}
+
+.meal-result-timeline .recipe-step {
+    position: relative;
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: 8px 20px;
+    align-content: start;
+    padding-bottom: 28px;
+    animation: motion-content-in var(--motion-screen) var(--motion-ease) both;
+}
+
+.meal-result-timeline .recipe-step:not(:last-child)::before {
+    position: absolute;
+    top: 48px;
+    bottom: 8px;
+    left: 19px;
+    border-left: 2px dotted color-mix(in srgb, var(--coral) 40%, transparent);
+    content: '';
+}
+
+.meal-result-timeline .recipe-step > * {
+    grid-column: 2;
+}
+
+.meal-result-timeline .recipe-step-number {
+    display: grid;
+    grid-row: 1 / span 3;
+    grid-column: 1;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--coral) 16%, var(--surface));
+    color: var(--coral);
+    font-size: 16px;
+    font-weight: var(--font-weight-bold, 700);
+    line-height: 1;
+}
+
+.meal-result-timeline .recipe-step-word {
+    display: none;
+}
+
+.meal-result-timeline .recipe-step-text {
+    order: 2;
+    padding-top: 8px;
+    font-size: 17px;
+    line-height: 1.6;
+}
+
+.meal-result-timeline .recipe-step-time {
+    display: inline-flex;
+    order: 3;
+    gap: 6px;
+    align-items: center;
+    justify-self: start;
+    padding: 4px 12px 4px 10px;
+    border-radius: 999px;
+    background: #fef3e1;
+    color: #a8651a;
+    font-size: 13px;
+    font-weight: var(--font-weight-semibold);
+    font-variant-numeric: tabular-nums;
+}
+
+.meal-result-timeline .recipe-step-time svg {
+    width: 15px;
+    height: 15px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-width: 2;
+}
+
+/* Phones: a smaller circle and gap, the text in the page's size. */
+@media (max-width: 640px) {
+    .meal-result-timeline .recipe-step {
+        grid-template-columns: 34px minmax(0, 1fr);
+        column-gap: 14px;
+        padding-bottom: 22px;
+    }
+
+    .meal-result-timeline .recipe-step-number {
+        width: 34px;
+        height: 34px;
+        font-size: 15px;
+    }
+
+    .meal-result-timeline .recipe-step:not(:last-child)::before {
+        top: 42px;
+        left: 16px;
+    }
+
+    .meal-result-timeline .recipe-step-text {
+        padding-top: 5px;
+        font-size: 16px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .meal-result-listing .meal-micronutrients .ingredient-micronutrients > li,
+    .meal-result-timeline .recipe-step {
+        animation: none;
+    }
+}

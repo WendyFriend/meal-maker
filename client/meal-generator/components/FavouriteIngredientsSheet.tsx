@@ -6,26 +6,36 @@ import { normalizeIngredientName } from '../../utils/Ingredient';
 import grainsPhoto from '../../assets/ingredients/grains-oats.webp';
 import proteinPhoto from '../../assets/ingredients/protein-chickpeas.webp';
 import veggiesPhoto from '../../assets/ingredients/veggies-spinach.webp';
+import nutsPhoto from '../../assets/ingredients/nuts-walnuts.png';
 import IngredientThumbnail from './IngredientThumbnail';
 import useSavedIngredientFoodIds from '../../hooks/useSavedIngredientFoodIds';
 import {
     getIngredientSearchOptions,
     groupQuickAddIngredients,
-    type QuickAddCategoryId,
+    ingredientShelves,
+    shelfOptions,
+    type IngredientShelf,
 } from './quickAddIngredients';
 import './FavouriteIngredientsSheet.css';
 
-type Category = Extract<
-    QuickAddCategoryId,
-    'saved' | 'vegetables' | 'proteins' | 'grains'
->;
-
-const categories: { id: Category; label: string; image?: string }[] = [
-    { id: 'saved', label: 'Favourites' },
-    { id: 'vegetables', label: 'Veggies', image: veggiesPhoto },
-    { id: 'proteins', label: 'Protein', image: proteinPhoto },
-    { id: 'grains', label: 'Grains', image: grainsPhoto },
-];
+// The same shelves as the wide-screen picker, each with a photo or an icon.
+const shelfPictures: Record<
+    IngredientShelf,
+    { photo: string } | { icon: string }
+> = {
+    vegetables: { photo: veggiesPhoto },
+    proteins: { photo: proteinPhoto },
+    grains: { photo: grainsPhoto },
+    'nuts-seeds': { photo: nutsPhoto },
+    // A thumbs up: what most people like (a heart would read as another
+    // kind of favourite beside My Foods' ★).
+    popular: {
+        icon: 'M1 21h4V9H1v12Zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2Z',
+    },
+    saved: {
+        icon: 'M12 2.4c.5 0 .91.29 1.13.74l2.4 4.88 5.39.78c1.03.15 1.44 1.41.69 2.14l-3.9 3.8.92 5.36c.18 1.02-.9 1.8-1.82 1.32L12 18.89l-4.81 2.53c-.92.48-2-.3-1.82-1.32l.92-5.36-3.9-3.8c-.75-.73-.34-1.99.69-2.14l5.39-.78 2.4-4.88c.22-.45.63-.74 1.13-.74Z',
+    },
+};
 
 export default function FavouriteIngredientsSheet({
     ingredients,
@@ -38,7 +48,10 @@ export default function FavouriteIngredientsSheet({
     onChange: (ingredients: string[]) => void;
     onClose: () => void;
 }) {
-    const [category, setCategory] = useState<Category>('saved');
+    const [category, setCategory] = useState<IngredientShelf>(
+        // The Favourites button opens on My Foods, once there are some.
+        savedIngredients.length ? 'saved' : 'popular',
+    );
     const [search, setSearch] = useState('');
     const legacyFoodIds = useSavedIngredientFoodIds(savedIngredients);
     const titleId = useId();
@@ -55,7 +68,7 @@ export default function FavouriteIngredientsSheet({
         ? allOptions.filter(({ name }) =>
               normalizeIngredientName(name).includes(query),
           )
-        : groups[category];
+        : shelfOptions(category, groups);
     const selected = new Set(ingredients.map(normalizeIngredientName));
 
     function toggleIngredient(name: string) {
@@ -111,7 +124,7 @@ export default function FavouriteIngredientsSheet({
                 role="group"
                 aria-label="Ingredient categories"
             >
-                {categories.map(({ id, label, image }) => (
+                {ingredientShelves.map(({ id, label }) => (
                     <button
                         type="button"
                         key={id}
@@ -122,12 +135,15 @@ export default function FavouriteIngredientsSheet({
                             setCategory(id);
                         }}
                     >
-                        <span className="favourite-ingredient-category-icon">
-                            {image ? (
-                                <img src={image} alt="" />
+                        <span
+                            className="favourite-ingredient-category-icon"
+                            data-shelf={id}
+                        >
+                            {'photo' in shelfPictures[id] ? (
+                                <img src={shelfPictures[id].photo} alt="" />
                             ) : (
                                 <svg viewBox="0 0 24 24" aria-hidden="true">
-                                    <path d="M12 2.4c.5 0 .91.29 1.13.74l2.4 4.88 5.39.78c1.03.15 1.44 1.41.69 2.14l-3.9 3.8.92 5.36c.18 1.02-.9 1.8-1.82 1.32L12 18.89l-4.81 2.53c-.92.48-2-.3-1.82-1.32l.92-5.36-3.9-3.8c-.75-.73-.34-1.99.69-2.14l5.39-.78 2.4-4.88c.22-.45.63-.74 1.13-.74Z" />
+                                    <path d={shelfPictures[id].icon} />
                                 </svg>
                             )}
                         </span>
@@ -140,8 +156,9 @@ export default function FavouriteIngredientsSheet({
                 <h3>
                     {query
                         ? 'Search results'
-                        : category === 'saved'
-                          ? 'My ingredients'
+                        : category === 'saved' || category === 'popular'
+                          ? ingredientShelves.find(({ id }) => id === category)
+                                ?.label
                           : 'Suggested'}
                 </h3>
                 {options.length > 0 ? (
@@ -190,7 +207,7 @@ export default function FavouriteIngredientsSheet({
                     <p className="favourite-ingredient-empty">
                         {query
                             ? 'No ingredients match your search.'
-                            : 'Your saved ingredients will appear here.'}
+                            : 'Foods you save to My Foods appear here.'}
                     </p>
                 )}
             </div>

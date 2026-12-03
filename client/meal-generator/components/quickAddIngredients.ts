@@ -1,4 +1,5 @@
 import type { UserIngredient } from '../../../shared/types/types';
+import { POPULAR_FOODS } from '../../utils/commonFoods';
 import { normalizeIngredientName } from '../../utils/Ingredient';
 import {
     commonQuickAddIngredients,
@@ -85,4 +86,32 @@ export function getIngredientSearchOptions(
         seen.add(key);
         return true;
     });
+}
+
+/**
+ * The ingredient picker's shelves, the same on every screen: Meal Maker's
+ * wide-screen `PopularIngredients` and the phone's Favourites sheet.
+ */
+export const ingredientShelves = [
+    { id: 'popular', label: 'Popular' },
+    { id: 'saved', label: 'My Foods' },
+    { id: 'vegetables', label: 'Veggies' },
+    { id: 'proteins', label: 'Protein' },
+    { id: 'grains', label: 'Grains' },
+    { id: 'nuts-seeds', label: 'Nuts & Seeds' },
+] as const;
+
+export type IngredientShelf = (typeof ingredientShelves)[number]['id'];
+
+// Their pictures come from their names (`IngredientThumbnail`).
+const POPULAR_OPTIONS: QuickAddOption[] = POPULAR_FOODS.map((name) => ({
+    id: `popular:${normalizeIngredientName(name)}`,
+    name,
+}));
+
+export function shelfOptions(
+    shelf: IngredientShelf,
+    groups: Record<QuickAddCategoryId, QuickAddOption[]>,
+): QuickAddOption[] {
+    return shelf === 'popular' ? POPULAR_OPTIONS : groups[shelf];
 }

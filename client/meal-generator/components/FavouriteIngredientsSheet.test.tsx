@@ -99,7 +99,7 @@ it('opens on saved favourites and keeps the sheet open while adding ingredients'
     expect(
         screen.getByRole('dialog', { name: 'Add ingredient' }),
     ).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Favourites' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'My Foods' })).toHaveAttribute(
         'aria-pressed',
         'true',
     );
@@ -107,10 +107,15 @@ it('opens on saved favourites and keeps the sheet open while adding ingredients'
         within(screen.getByRole('group', { name: 'Ingredient categories' }))
             .getAllByRole('button')
             .map((button) => button.textContent),
-    ).toEqual(['Favourites', 'Veggies', 'Protein', 'Grains']);
-    expect(
-        screen.getByRole('heading', { name: 'My ingredients' }),
-    ).toBeVisible();
+    ).toEqual([
+        'Popular',
+        'My Foods',
+        'Veggies',
+        'Protein',
+        'Grains',
+        'Nuts & Seeds',
+    ]);
+    expect(screen.getByRole('heading', { name: 'My Foods' })).toBeVisible();
 
     await user.click(screen.getByRole('button', { name: 'Spinach' }));
     expect(screen.getByTestId('selected')).toHaveTextContent('Spinach');
@@ -175,7 +180,5 @@ it('opens the ingredient sheet from the Favourites search action', async () => {
     expect(
         screen.getByRole('dialog', { name: 'Add ingredient' }),
     ).toBeVisible();
-    expect(
-        screen.getByRole('heading', { name: 'My ingredients' }),
-    ).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'My Foods' })).toBeVisible();
 });

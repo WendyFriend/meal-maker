@@ -1134,6 +1134,7 @@ function App() {
                         removePhotoFood(openPhoto, name)
                     }
                     onRemovePhoto={() => removeMealPhoto(openPhoto)}
+                    onBack={() => navigateToPage('meal-maker')}
                 />
                 {renderMealIngredientSheet()}
             </>
@@ -1215,6 +1216,7 @@ function App() {
                             meal={meal}
                             originalMeal={originalMeal}
                             onChange={setMeal}
+                            layout="listing"
                             onAuthRequired={requestGuestAccount}
                             editableIngredientNutrition
                             onIngredientStarAuthRequired={() =>
@@ -1236,7 +1238,7 @@ function App() {
 
     if (!user) {
         return (
-            <div className="app app-public">
+            <div className="app app-public" data-page={currentPage}>
                 <header className="page-header page-header-meal-maker">
                     <div className="page-header-inner">
                         {currentPage === 'meal-photo' && (
@@ -1300,7 +1302,7 @@ function App() {
                 open: () => navigateToPage('my-ingredients'),
             }}
         >
-            <div className="app">
+            <div className="app" data-page={currentPage}>
                 <PageHeader
                     currentPage={currentPage}
                     themed={

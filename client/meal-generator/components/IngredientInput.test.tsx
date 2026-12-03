@@ -304,7 +304,7 @@ describe('Favourites sheet integration', () => {
         await user.click(trigger);
         const sheet = screen.getByRole('dialog', { name: 'Add ingredient' });
         expect(
-            within(sheet).getByRole('button', { name: 'Favourites' }),
+            within(sheet).getByRole('button', { name: 'My Foods' }),
         ).toHaveAttribute('aria-pressed', 'true');
         await user.click(
             within(sheet).getByRole('button', { name: 'Spinach' }),
@@ -340,8 +340,14 @@ describe('Favourites sheet integration', () => {
         render(<Form saved={[]} />);
 
         await user.click(screen.getByRole('button', { name: 'Favourites' }));
+        // With nothing saved yet, it opens on Popular.
+        expect(screen.getByRole('button', { name: 'Popular' })).toHaveAttribute(
+            'aria-pressed',
+            'true',
+        );
+        await user.click(screen.getByRole('button', { name: 'My Foods' }));
         expect(
-            screen.getByText('Your saved ingredients will appear here.'),
+            screen.getByText('Foods you save to My Foods appear here.'),
         ).toBeVisible();
         expect(fetch).not.toHaveBeenCalled();
     });

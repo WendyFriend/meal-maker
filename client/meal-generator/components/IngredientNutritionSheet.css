@@ -59,13 +59,46 @@
 }
 
 /* Edit actions occupy the top bar without changing its read-mode height. */
-.sliding-sheet-header :is(.ingredient-sheet-cancel, .ingredient-sheet-save) {
+.sliding-sheet-header
+    :is(
+        .ingredient-sheet-cancel,
+        .ingredient-sheet-save,
+        .ingredient-sheet-back
+    ) {
     position: absolute;
     top: -2px;
 }
 
-.sliding-sheet-header .ingredient-sheet-cancel {
+.sliding-sheet-header :is(.ingredient-sheet-cancel, .ingredient-sheet-back) {
     left: 0;
+}
+
+/* ‹ Back from the food search to the nutrition, as a page's back. */
+.ingredient-sheet-back {
+    display: inline-flex;
+    gap: 2px;
+    align-items: center;
+    height: 44px;
+    padding: 0 10px 0 2px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text-h);
+    font: inherit;
+    font-size: 16px;
+    font-weight: var(--font-weight-medium);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 150ms ease;
+}
+
+.ingredient-sheet-back:active {
+    background: var(--surface-muted);
+}
+
+.ingredient-sheet-back:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
 }
 
 .sliding-sheet-header .ingredient-sheet-save {
@@ -84,6 +117,9 @@
     position: absolute;
     top: -2px;
     right: 0;
+}
+
+.ingredient-sheet-star {
     display: grid;
     place-items: center;
     width: 44px;
@@ -157,5 +193,141 @@
 
     .nutrition-sheet-toast .action-toast {
         animation: none;
+    }
+}
+
+/* Desktop (a mouse, a wide window): an Airbnb dialog rather than a phone
+   sheet. White and centred, with no drag handle, no ✕ (a click outside or
+   Esc closes it, as Airbnb's drop-downs) and no top bar: the ☆ sits beside
+   the title. A 64px bar with a hairline shows only for ✕ / ✓ while editing
+   and ‹ Back in the food search. One column, so the calories
+   and macros lead and fibre, vitamins and minerals (in their colours, as
+   on the meal) follow, quieter, two to a row. The content scrolls inside,
+   under the header and clear of the rounded corners, so the scrollbar
+   never squares them off. */
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+    .ingredient-nutrition-sheet {
+        display: flex;
+        flex-direction: column;
+        width: 640px;
+        max-width: calc(100% - 64px);
+        max-height: min(86dvh, 880px);
+        padding: 0;
+        overflow: hidden;
+        border-radius: 24px;
+        background: var(--surface);
+        box-shadow: 0 24px 64px rgb(28 38 35 / 22%);
+    }
+
+    .ingredient-nutrition-sheet::backdrop {
+        background: rgb(28 38 35 / 45%);
+    }
+
+    .ingredient-nutrition-sheet > form {
+        flex: 1 1 auto;
+        min-height: 0;
+        /* Clear of the rounded corners top and bottom, so the scrollbar
+           never squares them off. */
+        margin: 12px 6px 12px 0;
+        padding: 20px 26px 20px 32px;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    .ingredient-nutrition-sheet .sliding-sheet-header {
+        position: relative;
+        flex: none;
+        height: 64px;
+        margin: 0;
+        padding: 0 16px;
+        border-bottom: 1px solid var(--border-hairline);
+        background: var(--surface);
+    }
+
+    .ingredient-nutrition-sheet .sliding-sheet-handle {
+        display: none;
+    }
+
+    /* No top bar when there is nothing in it: the ☆ sits beside the
+       title instead. */
+    .ingredient-nutrition-sheet-bare .sliding-sheet-header {
+        height: 0;
+        border-bottom: 0;
+    }
+
+    /* ☆ Save to My Foods on the title's row, as Airbnb's Save beside a
+       listing's title. */
+    .ingredient-nutrition-header .ingredient-sheet-star {
+        flex: none;
+        align-self: center;
+        margin: 0 -8px 0 0;
+        border-radius: 50%;
+        transition: background-color 150ms ease;
+    }
+
+    .ingredient-nutrition-header .ingredient-sheet-star:hover {
+        background: var(--surface-muted);
+    }
+
+    .ingredient-sheet-back:hover {
+        background: var(--surface-muted);
+    }
+
+    .ingredient-nutrition-sheet
+        .sliding-sheet-header
+        :is(
+            .ingredient-sheet-cancel,
+            .ingredient-sheet-save,
+            .ingredient-sheet-back
+        ) {
+        top: 10px;
+    }
+
+    .ingredient-nutrition-sheet
+        .sliding-sheet-header
+        :is(.ingredient-sheet-cancel, .ingredient-sheet-back) {
+        left: 14px;
+    }
+
+    .ingredient-nutrition-sheet .sliding-sheet-header .ingredient-sheet-save {
+        right: 14px;
+    }
+
+    .ingredient-nutrition-sheet
+        .ingredient-nutrition-content-sheet
+        .ingredient-nutrition-header {
+        gap: 20px;
+        margin-bottom: 28px;
+    }
+
+    .ingredient-nutrition-sheet
+        .ingredient-nutrition-content-sheet
+        .ingredient-nutrition-header
+        .meal-ingredient-thumbnail {
+        flex-basis: 96px;
+        width: 96px;
+        height: 96px;
+        border-radius: 18px;
+    }
+
+    .ingredient-nutrition-sheet
+        .ingredient-nutrition-content-sheet
+        .ingredient-nutrition-name {
+        font-size: 30px;
+    }
+
+    .ingredient-nutrition-sheet
+        .ingredient-nutrition-content-sheet
+        .ingredient-nutrition-details {
+        margin-top: 32px;
+    }
+
+    .ingredient-nutrition-sheet .ingredient-micronutrients {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 32px;
+    }
+
+    .ingredient-nutrition-sheet .ingredient-fiber .ingredient-micronutrients {
+        grid-template-columns: minmax(0, 1fr);
     }
 }

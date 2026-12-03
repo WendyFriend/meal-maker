@@ -11,6 +11,7 @@ import { mockPickerEnvironment } from '../../test/pickerEnvironment';
 vi.mock('../../services/nutritionPhotoService', () => ({
     scanIngredientsPhoto: vi.fn(),
     shrinkPhoto: vi.fn(async () => 'data:image/jpeg;base64,thumb'),
+    readPhotoFile: vi.fn(async () => 'data:image/jpeg;base64,x'),
 }));
 vi.mock('../../components/IngredientCamera', () => ({
     default: ({ onContinue }: { onContinue: (photo: string) => void }) => (
@@ -93,6 +94,27 @@ it('says why nothing was added when the scan fails', async () => {
     ).toBeVisible();
     expect(screen.getByLabelText('Chips')).toHaveTextContent(/^Tofu$/);
     expect(screen.getByRole('button', { name: 'Photo' })).toBeEnabled();
+});
+
+it('reads an uploaded photo straight away, without the camera', async () => {
+    vi.mocked(scanIngredientsPhoto).mockResolvedValue([
+        { name: 'tomato', food: tomato },
+    ]);
+    const user = userEvent.setup();
+    render(<Fixture />);
+    await user.upload(
+        screen.getByLabelText('Choose a photo of ingredients'),
+        new File(['x'], 'meal.jpg', { type: 'image/jpeg' }),
+    );
+
+    expect(await screen.findByText('Ingredient added.')).toBeVisible();
+    expect(
+        screen.queryByRole('button', { name: 'Use test photo' }),
+    ).not.toBeInTheDocument();
+    expect(scanIngredientsPhoto).toHaveBeenCalledWith(
+        expect.stringMatching(/^data:image\/jpeg/),
+    );
+    expect(screen.getByLabelText('Chips')).toHaveTextContent('Tofu, tomato');
 });
 
 function PhotoFixture({ onOpenPhoto }: { onOpenPhoto?: (id: string) => void }) {

@@ -47,6 +47,15 @@
     --accent-green: #dce9e8;
     /* Saved (filled) stars, e.g. Meal Detail and ingredient sheets. */
     --star: #f6b900;
+    /* Macro colours: the nutrition overview, highlights and nutrient rows. */
+    --macro-carbs: #7f9fbd;
+    --macro-carbs-tint: #f0f5fa;
+    --macro-protein: var(--coral);
+    --macro-protein-tint: #fff2f2;
+    --macro-fat: #d4a85f;
+    --macro-fat-tint: #fcf6e9;
+    --macro-fibre: #70a94c;
+    --macro-fibre-tint: #edf5e4;
 
     --error: #c8452f;
 

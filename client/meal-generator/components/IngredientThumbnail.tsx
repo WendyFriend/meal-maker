@@ -1,30 +1,9 @@
 import { useContext, useState } from 'react';
 import { IngredientCollectionContext } from '../../ingredients/IngredientCollectionContext';
-import thumbnails from '../../assets/ingredients/ingredient-thumbnails.png';
 import { getFoodThumbnailUrl } from '../../utils/foodThumbnail';
+import { commonFoodId } from '../../utils/commonFoods';
 import { normalizeIngredientName } from '../../utils/Ingredient';
 import './IngredientThumbnail.css';
-
-// Row-major order in the 4 × 4 thumbnail atlas. Match whole words so, for
-// example, "eggplant" doesn't receive an egg photo.
-const thumbnailAliases: readonly (readonly string[])[] = [
-    ['tofu'],
-    ['broccoli'],
-    ['carrot', 'carrots'],
-    ['brown rice'],
-    ['chickpea', 'chickpeas', 'chick peas', 'garbanzo'],
-    ['tahini', 'sesame paste'],
-    ['lemon', 'lemons'],
-    ['garlic'],
-    ['spinach'],
-    ['tomato', 'tomatoes'],
-    ['chicken'],
-    ['egg', 'eggs'],
-    ['oat', 'oats', 'oatmeal'],
-    ['pumpkin'],
-    ['lentil', 'lentils'],
-    ['mushroom', 'mushrooms'],
-];
 
 export default function IngredientThumbnail({
     name,
@@ -41,7 +20,7 @@ export default function IngredientThumbnail({
     /** The user's own photo (a saved food or recipe); shown before any other. */
     photoUrl?: string;
 }) {
-    const [failedFdcId, setFailedFdcId] = useState<number>();
+    const [failedFdcIds, setFailedFdcIds] = useState<number[]>([]);
     const [failedPhoto, setFailedPhoto] = useState<string>();
     // A food saved in My Foods with a photo shows it wherever its name
     // appears, including meals logged before the photo was added.
@@ -52,14 +31,13 @@ export default function IngredientThumbnail({
             (food) =>
                 food.photoUrl && normalizeIngredientName(food.name) === key,
         )?.photoUrl ?? photoUrl;
-    const words = ` ${normalizeIngredientName(name).replace(/[^a-z0-9]+/g, ' ')} `;
-    const isPantryProduct = /\b(oil|stock|broth|powder|flour)\b/.test(words);
-    const index =
-        generic || isPantryProduct
-            ? -1
-            : thumbnailAliases.findIndex((aliases) =>
-                  aliases.some((alias) => words.includes(` ${alias} `)),
-              );
+    // Its own food's picture, else (none, or none drawn yet) the common
+    // food its name means; failing both, the bowl.
+    const usable = (id: number | undefined): id is number =>
+        id !== undefined && !failedFdcIds.includes(id);
+    const own = generic ? undefined : fdcId;
+    const common = generic || usable(own) ? undefined : commonFoodId(name);
+    const pictureId = usable(own) ? own : usable(common) ? common : undefined;
 
     if (photo && failedPhoto !== photo)
         return (
@@ -73,30 +51,22 @@ export default function IngredientThumbnail({
             />
         );
 
-    // Many foods have no picture yet; those 404 and use the local thumbnail.
-    if (!generic && fdcId !== undefined && failedFdcId !== fdcId) {
+    if (pictureId !== undefined)
         return (
             <img
+                key={pictureId}
                 className="meal-ingredient-thumbnail meal-ingredient-thumbnail-photo"
-                src={getFoodThumbnailUrl(fdcId, size)}
+                src={getFoodThumbnailUrl(pictureId, size)}
                 alt=""
                 loading="lazy"
                 decoding="async"
-                onError={() => setFailedFdcId(fdcId)}
+                onError={() =>
+                    setFailedFdcIds((failed) => [...failed, pictureId])
+                }
             />
         );
-    }
 
-    return index >= 0 ? (
-        <span
-            className="meal-ingredient-thumbnail"
-            aria-hidden="true"
-            style={{
-                backgroundImage: `url(${thumbnails})`,
-                backgroundPosition: `${((index % 4) / 3) * 100}% ${(Math.floor(index / 4) / 3) * 100}%`,
-            }}
-        />
-    ) : (
+    return (
         <span
             className="meal-ingredient-thumbnail meal-ingredient-thumbnail-fallback"
             aria-hidden="true"

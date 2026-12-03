@@ -1,4 +1,5 @@
 import './SavedMark.css';
+import StarIconPath from './StarIcon';
 
 /**
  * A filled star: this ingredient is in My Foods. The same yellow ★ the
@@ -23,7 +24,7 @@ export default function SavedMark({
             role="img"
             aria-label="Saved"
         >
-            <path d="m12 2.5 2.94 5.96 6.58.96-4.76 4.64 1.12 6.55L12 17.52l-5.88 3.09 1.12-6.55-4.76-4.64 6.58-.96L12 2.5Z" />
+            <StarIconPath />
         </svg>
     );
 }
@@ -36,13 +37,14 @@ export default function SavedMark({
 export function SavedName({ name, saved }: { name: string; saved: boolean }) {
     if (!saved) return <>{name}</>;
     const split = name.indexOf(' ') + 1 || name.length;
+    // One element, so a flex parent (a chip) never gaps its parts.
     return (
-        <>
+        <span className="saved-name">
             <span className="saved-mark-nowrap">
                 <SavedMark leading />
                 {name.slice(0, split)}
             </span>
             {name.slice(split)}
-        </>
+        </span>
     );
 }

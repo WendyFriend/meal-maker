@@ -3,6 +3,9 @@
 export const DAILY_VALUE_SOURCE =
     'https://www.fda.gov/food/nutrition-facts-label/daily-value-nutrition-and-supplement-facts-labels';
 
+/** FDA Daily Value for dietary fiber, in grams. */
+export const FIBER_DAILY_VALUE_GRAMS = 28;
+
 export const MICRONUTRIENTS = [
     {
         key: 'ironPer100g',

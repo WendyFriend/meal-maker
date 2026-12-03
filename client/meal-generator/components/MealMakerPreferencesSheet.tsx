@@ -4,14 +4,8 @@ import type { MealPreference } from '../../../shared/types/types';
 import MealGoalWheel from './MealGoalWheel';
 import { ConfirmButton } from '../../components/ConfirmCancelButtons';
 import { mealPreferencesEnabled } from '../../features';
+import { mealGoals, mealPreferences } from './mealPreferenceOptions';
 import './MealMakerPreferencesSheet.css';
-
-const mealPreferences = [
-    { id: 'high-protein', label: 'High protein' },
-    { id: 'under-25-minutes', label: 'Under 25 mins' },
-    { id: 'plant-based', label: 'Plant based' },
-    { id: 'low-carb', label: 'Low carb' },
-] as const;
 
 type MealMakerPreferencesSheetProps = {
     calories: number | undefined;
@@ -23,21 +17,19 @@ type MealMakerPreferencesSheetProps = {
     onClose: () => void;
 };
 
-const calorieOptions = [
-    { label: 'No preference', value: undefined },
-    ...Array.from({ length: 61 }, (_, index) => {
-        const value = index * 50;
-        return { label: value.toLocaleString(), value };
-    }),
-];
-const proteinOptions = [
-    { label: 'No preference', value: undefined },
-    ...Array.from({ length: 41 }, (_, index) => {
-        const value = index * 5;
-        return { label: String(value), value };
-    }),
-];
+/** Each step from 0 to the goal's ceiling, after "No preference". */
+function wheelOptions({ step, max }: { step: number; max: number }) {
+    return [
+        { label: 'No preference', value: undefined },
+        ...Array.from({ length: max / step + 1 }, (_, index) => {
+            const value = index * step;
+            return { label: value.toLocaleString(), value };
+        }),
+    ];
+}
 
+const calorieOptions = wheelOptions(mealGoals.calories);
+const proteinOptions = wheelOptions(mealGoals.protein);
 export default function MealMakerPreferencesSheet({
     calories,
     proteinGrams,

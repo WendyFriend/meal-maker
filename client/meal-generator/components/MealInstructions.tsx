@@ -16,6 +16,7 @@ import { useAccountGate } from '../../auth/AccountGate';
 import { preparePhoto, uploadPhoto } from '../../services/photoService';
 import { revealAboveKeyboard } from '../../utils/revealAboveKeyboard';
 import { stepsOf, stepText, type RecipeStep } from '../../utils/recipeSteps';
+import { stepTime } from '../../utils/stepTime';
 import './MealInstructions.css';
 
 export type InstructionEditor = {
@@ -43,6 +44,7 @@ export default function MealInstructions({
     editor,
     headerAction,
     onStartEditing,
+    showTimes = false,
 }: {
     instructions: string[];
     stepPhotos?: string[][];
@@ -50,6 +52,8 @@ export default function MealInstructions({
     headerAction?: ReactNode;
     /** Enters edit mode, rendering it at once (called in flushSync). */
     onStartEditing?: () => void;
+    /** A clock pill with each step's time, when it names one. */
+    showTimes?: boolean;
 }) {
     const steps = stepsOf(instructions, stepPhotos);
     const section = useRef<HTMLElement>(null);
@@ -76,6 +80,7 @@ export default function MealInstructions({
                 <StepsView
                     steps={steps}
                     onStart={onStartEditing ? startWith : undefined}
+                    showTimes={showTimes}
                 />
             )}
         </section>
@@ -85,9 +90,11 @@ export default function MealInstructions({
 function StepsView({
     steps,
     onStart,
+    showTimes,
 }: {
     steps: RecipeStep[];
     onStart?: (control: 'photo' | 'text') => void;
+    showTimes: boolean;
 }) {
     const shown = steps
         .map((step) => ({ ...step, text: stepText(step.text) }))
@@ -120,17 +127,34 @@ function StepsView({
         return <p className="meal-instructions-empty">No steps yet.</p>;
     return (
         <ol className="recipe-steps">
-            {shown.map((step, index) => (
-                <li key={index} className="recipe-step">
-                    <span className="recipe-step-number" aria-hidden="true">
-                        Step {index + 1}
-                    </span>
-                    <StepPhotos photos={step.photos} step={index + 1} />
-                    {step.text && (
-                        <p className="recipe-step-text">{step.text}</p>
-                    )}
-                </li>
-            ))}
+            {shown.map((step, index) => {
+                const time = showTimes ? stepTime(step.text) : undefined;
+                return (
+                    <li key={index} className="recipe-step">
+                        <span className="recipe-step-number" aria-hidden="true">
+                            <span className="recipe-step-word">Step </span>
+                            {index + 1}
+                        </span>
+                        {/* aria-hidden: the step's text says it too. */}
+                        {time && (
+                            <span
+                                className="recipe-step-time"
+                                aria-hidden="true"
+                            >
+                                <svg viewBox="0 0 24 24">
+                                    <circle cx="12" cy="12" r="8.5" />
+                                    <path d="M12 7.5V12l3 2" />
+                                </svg>
+                                {time}
+                            </span>
+                        )}
+                        <StepPhotos photos={step.photos} step={index + 1} />
+                        {step.text && (
+                            <p className="recipe-step-text">{step.text}</p>
+                        )}
+                    </li>
+                );
+            })}
         </ol>
     );
 }

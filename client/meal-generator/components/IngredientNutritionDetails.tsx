@@ -10,6 +10,7 @@ import MicronutrientList, {
     type MicronutrientEditor,
 } from './MicronutrientList';
 import NutritionInfo from './NutritionInfo';
+import FiberRow from './FiberRow';
 import './IngredientNutritionDetails.css';
 import type { useMicronutrientLookup } from '../../hooks/useMicronutrientLookup';
 import { micronutrientLookupKey } from '../../services/micronutrientService';
@@ -21,6 +22,7 @@ export default function IngredientNutritionDetails({
     footer,
     servingWeight,
     statusShown = false,
+    colored = false,
 }: {
     ingredient: IngredientInfo;
     lookupState: ReturnType<typeof useMicronutrientLookup>;
@@ -30,6 +32,8 @@ export default function IngredientNutritionDetails({
     servingWeight?: number;
     /** Why the lookup failed is already shown above. */
     statusShown?: boolean;
+    /** Each nutrient's icon, and its bar in its own colour (desktop). */
+    colored?: boolean;
 }) {
     const { data, loading, failed, unmatched, retry } = lookupState;
     const lookup = data[micronutrientLookupKey(ingredient.name)];
@@ -64,8 +68,33 @@ export default function IngredientNutritionDetails({
           )
         : amounts;
 
+    const fiberPer100g = ingredient.fiberPer100g;
+    const fiber =
+        typeof fiberPer100g === 'number' && Number.isFinite(fiberPer100g)
+            ? perServing
+                ? (fiberPer100g * servingWeight) / 100
+                : fiberPer100g
+            : undefined;
+    const basisLabel = `${perServing ? 'Per serving' : 'Per 100 g'} · % DV`;
+
     return (
         <div className="ingredient-nutrition-details">
+            {/* Fibre isn't a vitamin or mineral, so it stands on its own,
+                a row like theirs just before their heading. Correcting the
+                numbers edits it in the table above. */}
+            {!micronutrientEditor && fiber !== undefined && (
+                <section className="ingredient-fiber" aria-label="Fiber">
+                    <ul
+                        className={`ingredient-micronutrients${colored ? ' ingredient-micronutrients-colored' : ''}`}
+                    >
+                        <FiberRow
+                            grams={fiber}
+                            basis={perServing ? 'per serving' : 'per 100 grams'}
+                            colored={colored}
+                        />
+                    </ul>
+                </section>
+            )}
             <section aria-label="Micronutrients" aria-busy={loading}>
                 <div className="ingredient-details-heading">
                     <div className="ingredient-details-title">
@@ -101,9 +130,7 @@ export default function IngredientNutritionDetails({
                             )}
                         </NutritionInfo>
                     </div>
-                    <span>
-                        {perServing ? 'Per serving' : 'Per 100 g'} · % DV
-                    </span>
+                    <span>{basisLabel}</span>
                 </div>
                 {micronutrientEditor && !micronutrientEditor.hideHint && (
                     <p className="ingredient-details-note">
@@ -141,6 +168,7 @@ export default function IngredientNutritionDetails({
                             </p>
                         )}
                         <MicronutrientList
+                            colored={colored}
                             editor={micronutrientEditor}
                             amounts={shownAmounts}
                             basis={perServing ? 'per serving' : 'per 100 grams'}

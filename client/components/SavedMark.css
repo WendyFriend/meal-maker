@@ -9,6 +9,10 @@
     fill: var(--star);
 }
 
+.saved-name {
+    min-width: 0;
+}
+
 .saved-mark-nowrap {
     white-space: nowrap;
 }

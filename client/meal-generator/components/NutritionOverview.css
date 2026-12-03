@@ -37,23 +37,23 @@
 }
 
 .nutrition-overview-carbohydrate {
-    --macro-color: #7f9fbd;
-    --macro-tint: #f0f5fa;
+    --macro-color: var(--macro-carbs);
+    --macro-tint: var(--macro-carbs-tint);
 }
 
 .nutrition-overview-protein {
-    --macro-color: #f4796c;
-    --macro-tint: #fff2f2;
+    --macro-color: var(--macro-protein);
+    --macro-tint: var(--macro-protein-tint);
 }
 
 .nutrition-overview-fat {
-    --macro-color: #d4a85f;
-    --macro-tint: #fcf6e9;
+    --macro-color: var(--macro-fat);
+    --macro-tint: var(--macro-fat-tint);
 }
 
 .nutrition-overview-macro.nutrition-overview-fiber {
-    --macro-color: #70a94c;
-    --macro-tint: #edf5e4;
+    --macro-color: var(--macro-fibre);
+    --macro-tint: var(--macro-fibre-tint);
 }
 
 .nutrition-overview-segment {

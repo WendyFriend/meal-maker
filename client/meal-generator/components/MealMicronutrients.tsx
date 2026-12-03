@@ -8,118 +8,60 @@ import {
 } from '../../../shared/micronutrients';
 import MicronutrientList from './MicronutrientList';
 import NutritionInfo from './NutritionInfo';
-import type { MicronutrientContributions } from './MicronutrientContributors';
+import FiberRow from './FiberRow';
 import MicronutrientContributors from './MicronutrientContributors';
 import { useMicronutrientLookup } from '../../hooks/useMicronutrientLookup';
+import { micronutrientLookupKey } from '../../services/micronutrientService';
 import {
-    hasMicronutrientValue,
-    micronutrientLookupKey,
-} from '../../services/micronutrientService';
+    micronutrientTotals,
+    nutrientTotal,
+} from '../../utils/micronutrientTotals';
 import {
     recipeNutritionEnrichments,
     type RecipeNutritionEnrichment,
 } from '../../utils/recipeNutrition';
 
-const FIBER_DAILY_VALUE_GRAMS = 28;
-
 function MealFiber({
     ingredients,
     scope,
+    colored,
 }: {
     ingredients: MealIngredient[];
     scope: 'meal' | 'day';
+    colored: boolean;
 }) {
-    let total = 0;
-    let hasKnownValue = false;
-    const missing: string[] = [];
-    const byIngredient = new Map<string, { name: string; amount: number }>();
-
-    for (const ingredient of ingredients) {
-        const { weight, fiberPer100g, name } = ingredient;
-        if (!Number.isFinite(weight) || weight < 0) {
-            missing.push(name);
-            continue;
-        }
-        if (weight === 0) continue;
-        if (
-            typeof fiberPer100g !== 'number' ||
-            !Number.isFinite(fiberPer100g) ||
-            fiberPer100g < 0
-        ) {
-            missing.push(name);
-            continue;
-        }
-        const amount = (fiberPer100g * weight) / 100;
-        total += amount;
-        hasKnownValue = true;
-        if (amount > 0) {
-            const key = micronutrientLookupKey(name);
-            const previous = byIngredient.get(key);
-            byIngredient.set(key, {
-                name,
-                amount: (previous?.amount ?? 0) + amount,
-            });
-        }
-    }
-
-    const contribution = {
-        ingredients: [...byIngredient.values()].sort(
-            (a, b) => b.amount - a.amount,
-        ),
-        missing: [...new Set(missing)],
-    };
-    const percentage = (total / FIBER_DAILY_VALUE_GRAMS) * 100;
-    const percentageText =
-        percentage > 0 && percentage < 1 ? '<1%' : `${Math.round(percentage)}%`;
-    const label = scope === 'day' ? 'Fibre' : 'Fiber';
-    const track = (
-        <>
-            <progress
-                max={100}
-                value={Math.min(100, percentage)}
-                aria-label={`${label} daily value ${scope === 'day' ? 'for this day' : 'in this meal'}`}
-                aria-valuetext={`${percentageText} of Daily Value${missing.length ? ' from ingredients with available data' : ''}`}
-            />
-            <span aria-hidden="true">{percentageText} DV</span>
-        </>
+    const { total, contribution } = nutrientTotal(
+        ingredients,
+        ({ fiberPer100g }) => fiberPer100g,
     );
-
+    const label = scope === 'day' ? 'Fibre' : 'Fiber';
+    const missing = contribution.missing.length > 0;
     return (
-        <li>
-            <div className="ingredient-micronutrient-label">
-                <span className="ingredient-micronutrient-trigger meal-fiber-label">
-                    {label}
-                </span>
-                <span className="ingredient-micronutrient-value">
-                    <span>
-                        {hasKnownValue
-                            ? `${Number(total.toFixed(2))} g`
-                            : 'N/A'}
-                    </span>
-                    {!hasKnownValue && missing.length > 0 && (
-                        <small>Missing</small>
-                    )}
-                </span>
-            </div>
-            {hasKnownValue || missing.length > 0 ? (
-                <MicronutrientContributors
-                    label={label}
-                    unit="g"
-                    contribution={contribution}
-                    scopeLabel={scope === 'day' ? 'this day' : 'this meal'}
-                    percentageText={hasKnownValue ? percentageText : 'N/A'}
-                    trigger={
-                        hasKnownValue ? (
-                            track
-                        ) : (
-                            <span className="micronutrient-missing-trigger">
-                                See missing ingredients
-                            </span>
-                        )
-                    }
-                />
-            ) : null}
-        </li>
+        <FiberRow
+            grams={total}
+            label={label}
+            basis={scope === 'day' ? 'for this day' : 'in this meal'}
+            missing={missing}
+            colored={colored}
+            trackWrapper={(track, percentageText) =>
+                (track || missing) && (
+                    <MicronutrientContributors
+                        label={label}
+                        unit="g"
+                        contribution={contribution}
+                        scopeLabel={scope === 'day' ? 'this day' : 'this meal'}
+                        percentageText={track ? percentageText : 'N/A'}
+                        trigger={
+                            track || (
+                                <span className="micronutrient-missing-trigger">
+                                    See missing ingredients
+                                </span>
+                            )
+                        }
+                    />
+                )
+            }
+        />
     );
 }
 
@@ -127,12 +69,15 @@ export default function MealMicronutrients({
     ingredients,
     scope = 'meal',
     perServing = false,
+    colored = false,
     onNutritionFound,
 }: {
     ingredients: MealIngredient[];
     scope?: 'meal' | 'day';
     /** One serving of a batch recipe. */
     perServing?: boolean;
+    /** Each nutrient's icon, and its bar in its own colour. */
+    colored?: boolean;
     onNutritionFound?: (enrichments: RecipeNutritionEnrichment[]) => void;
 }) {
     const { data, loading, failed, unmatched, retry } = useMicronutrientLookup(
@@ -160,70 +105,15 @@ export default function MealMicronutrients({
         lastReported.current = fingerprint;
         onNutritionFound(enrichments);
     }, [ingredients, data, onNutritionFound]);
-    const contributions: MicronutrientContributions = {};
-    const totals: MicronutrientValues = Object.fromEntries(
-        MICRONUTRIENTS.map(({ key }) => {
-            let total = 0;
-            let hasKnownValue = false;
-            const missing: string[] = [];
-            const byIngredient = new Map<
-                string,
-                { name: string; amount: number }
-            >();
-            for (const ingredient of ingredients) {
-                if (
-                    !Number.isFinite(ingredient.weight) ||
-                    ingredient.weight < 0
-                ) {
-                    missing.push(ingredient.name);
-                    continue;
-                }
-                if (ingredient.weight === 0) continue;
-                const value = hasMicronutrientValue(ingredient[key])
-                    ? ingredient[key]
-                    : ingredient.unavailableMicronutrients?.includes(key)
-                      ? undefined
-                      : data[micronutrientLookupKey(ingredient.name)]?.[key];
-                if (
-                    typeof value !== 'number' ||
-                    !Number.isFinite(value) ||
-                    value < 0
-                ) {
-                    missing.push(ingredient.name);
-                    continue;
-                }
-                const amount = (value * ingredient.weight) / 100;
-                if (!Number.isFinite(amount)) {
-                    missing.push(ingredient.name);
-                    continue;
-                }
-                total += amount;
-                hasKnownValue = true;
-                if (amount > 0) {
-                    const nameKey = micronutrientLookupKey(ingredient.name);
-                    const previous = byIngredient.get(nameKey);
-                    byIngredient.set(nameKey, {
-                        name: ingredient.name,
-                        amount: (previous?.amount ?? 0) + amount,
-                    });
-                }
-            }
-            contributions[key] = {
-                ingredients: [...byIngredient.values()].sort(
-                    (a, b) => b.amount - a.amount,
-                ),
-                missing: [...new Set(missing)],
-            };
-            return [
-                key,
-                (hasKnownValue ||
-                    (scope === 'day' && ingredients.length === 0)) &&
-                Number.isFinite(total)
-                    ? total
-                    : undefined,
-            ];
-        }),
+    const { totals: knownTotals, contributions } = micronutrientTotals(
+        ingredients,
+        data,
     );
+    // An empty day has nothing in it: zero, not unknown.
+    const totals: MicronutrientValues =
+        scope === 'day' && ingredients.length === 0
+            ? Object.fromEntries(MICRONUTRIENTS.map(({ key }) => [key, 0]))
+            : knownTotals;
 
     return (
         <section
@@ -293,8 +183,13 @@ export default function MealMicronutrients({
                 </p>
             )}
             <MicronutrientList
+                colored={colored}
                 leadingItem={
-                    <MealFiber ingredients={ingredients} scope={scope} />
+                    <MealFiber
+                        ingredients={ingredients}
+                        scope={scope}
+                        colored={colored}
+                    />
                 }
                 amounts={totals}
                 basis={scope === 'day' ? 'for this day' : 'in this meal'}

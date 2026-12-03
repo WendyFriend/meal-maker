@@ -1,13 +1,16 @@
 import { normalizeIngredientName } from '../../utils/Ingredient';
 import type { MealPhoto } from '../mealPhotos';
 import SelectedIngredients from './SelectedIngredients';
+import BackIcon from '../../components/BackIcon';
 import './MealPhotoPage.css';
 
 /**
  * A photo taken with Meal Maker's Photo, full size, with the foods found in
  * it as the same chips as Meal Maker's (as review screens in food-scanning
  * apps do): tapping one opens its nutrition, ✕ takes it out of the meal.
- * Meal Maker itself shows only the photo.
+ * Meal Maker itself shows only the photo. On wide screens it takes the
+ * whole window, as Airbnb's photo tour does: no app header, just a round
+ * ‹ beside the content.
  */
 export default function MealPhotoPage({
     photo,
@@ -16,7 +19,10 @@ export default function MealPhotoPage({
     onOpenIngredient,
     onRemoveIngredient,
     onRemovePhoto,
+    onBack,
 }: {
+    /** The wide-screen ‹ (phones use the app's navigation bar). */
+    onBack: () => void;
     photo: MealPhoto;
     /** The meal's ingredients; only the photo's still there are shown. */
     ingredients: string[];
@@ -32,6 +38,17 @@ export default function MealPhotoPage({
 
     return (
         <div className="meal-photo-page">
+            <div className="meal-photo-page-bar">
+                <button
+                    type="button"
+                    className="meal-photo-page-back"
+                    aria-label="Back to Meal Maker"
+                    title="Back to Meal Maker"
+                    onClick={onBack}
+                >
+                    <BackIcon />
+                </button>
+            </div>
             {/* The golden ratio of the screen's height. The whole photo
                 shows; a blurred copy of it fills the rest of the frame. */}
             <div className="meal-photo-page-frame">

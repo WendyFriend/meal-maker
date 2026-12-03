@@ -21,6 +21,11 @@ type SelectedIngredientsProps = {
     onOpenPhoto?: (id: string) => void;
     /** Removes a photo with the foods found in it. */
     onRemovePhoto?: (id: string) => void;
+    /**
+     * Lists a photo's foods under it (wide screens' basket, which has the
+     * room), rather than leaving them behind the photo.
+     */
+    photoFoods?: boolean;
     /** The ✕ that clears every chip (off where it would mean more). */
     showClearAll?: boolean;
     /** Accessible name of the chips. */
@@ -45,16 +50,33 @@ type SelectedIngredientsProps = {
 function PhotoTile({
     photo,
     count,
+    cover = false,
     onOpen,
     onRemove,
 }: {
     photo: MealPhoto;
     count: number;
+    /**
+     * The photo across its foods' card: shown whole with a blurred copy
+     * filling the sides, its count spelled out.
+     */
+    cover?: boolean;
     onOpen?: () => void;
     onRemove?: () => void;
 }) {
     const [removing, setRemoving] = useState(false);
-    const image = <img src={photo.src} alt="" />;
+    const image = (
+        <>
+            {cover && (
+                <img
+                    className="ingredient-photo-backdrop"
+                    src={photo.src}
+                    alt=""
+                />
+            )}
+            <img className="ingredient-photo-image" src={photo.src} alt="" />
+        </>
+    );
     if (photo.scanning)
         return (
             <span
@@ -90,6 +112,8 @@ function PhotoTile({
                 {image}
                 <span className="ingredient-photo-count" aria-hidden="true">
                     {count}
+                    {cover &&
+                        `${count === 1 ? ' food' : ' foods'} in this photo`}
                 </span>
             </button>
             {onRemove && (
@@ -127,6 +151,7 @@ export default function SelectedIngredients({
     photos = [],
     onOpenPhoto,
     onRemovePhoto,
+    photoFoods = false,
     showClearAll = true,
     label = 'Selected ingredient list',
     removeIngredient,
@@ -191,12 +216,96 @@ export default function SelectedIngredients({
 
     // A photo's foods are shown by the photo, not as chips.
     const keys = ingredients.map(normalizeIngredientName);
-    const inPhoto = new Set<string>();
+    // Each food under the first photo it was found in.
+    const inPhoto = new Map<string, string>();
     const counts = new Map<string, number>();
     for (const photo of photos) {
         const own = new Set(photo.ingredients.map(normalizeIngredientName));
-        for (const key of own) inPhoto.add(key);
+        for (const key of own)
+            if (!inPhoto.has(key)) inPhoto.set(key, photo.id);
         counts.set(photo.id, keys.filter((key) => own.has(key)).length);
+    }
+    // The chips listed under each photo (wide screens).
+    const photoChips = new Map<string, number[]>();
+    keys.forEach((key, index) => {
+        const photoId = inPhoto.get(key);
+        if (photoId)
+            photoChips.set(photoId, [
+                ...(photoChips.get(photoId) ?? []),
+                index,
+            ]);
+    });
+
+    function chip(ingredient: string, index: number) {
+        const isDeleting = deletingIngredient === ingredient;
+
+        return (
+            <div
+                key={ingredient}
+                data-flip-id={ingredient}
+                className={`ingredient-chip-wrapper ${
+                    isDeleting ? 'ingredient-chip-wrapper-deleting' : ''
+                }`}
+                onAnimationEnd={(event) =>
+                    handleDeleteAnimationEnd(event, ingredient)
+                }
+            >
+                <span className="ingredient-chip">
+                    <button
+                        type="button"
+                        className="ingredient-chip-label"
+                        onClick={() => onIngredientClick(index)}
+                        aria-label={`Edit nutrition for ${ingredient}${isSaved?.(ingredient) ? ', saved' : ''}`}
+                        disabled={isDeleting}
+                    >
+                        <span
+                            className="ingredient-chip-picture"
+                            aria-hidden="true"
+                        >
+                            <IngredientThumbnail
+                                name={ingredient}
+                                fdcId={foodIdOf?.(ingredient)}
+                                size={64}
+                            />
+                        </span>
+                        <SavedName
+                            name={ingredient}
+                            saved={isSaved?.(ingredient) ?? false}
+                        />
+                    </button>
+                    <button
+                        type="button"
+                        className="ingredient-chip-delete"
+                        onClick={() => handleDeleteIngredient(ingredient)}
+                        aria-label={`Remove ${ingredient}`}
+                        disabled={isDeleting}
+                    >
+                        <svg
+                            viewBox="0 0 24 24"
+                            aria-hidden="true"
+                            focusable="false"
+                        >
+                            <path d="M6 6l12 12M18 6L6 18" />
+                        </svg>
+                    </button>
+                </span>
+            </div>
+        );
+    }
+
+    function photoTile(photo: MealPhoto) {
+        return (
+            <PhotoTile
+                key={photo.id}
+                photo={photo}
+                count={counts.get(photo.id) ?? 0}
+                cover={photoFoods}
+                onOpen={() => onOpenPhoto?.(photo.id)}
+                onRemove={
+                    onRemovePhoto ? () => onRemovePhoto(photo.id) : undefined
+                }
+            />
+        );
     }
 
     return (
@@ -212,89 +321,37 @@ export default function SelectedIngredients({
                 aria-label={label}
                 tabIndex={0}
             >
-                {photos.length > 0 && (
-                    <div className="ingredient-photos">
-                        {photos.map((photo) => (
-                            <PhotoTile
+                {photos.length > 0 &&
+                    (photoFoods ? (
+                        // Each photo with its foods listed under it.
+                        photos.map((photo) => (
+                            <div
                                 key={photo.id}
-                                photo={photo}
-                                count={counts.get(photo.id) ?? 0}
-                                onOpen={() => onOpenPhoto?.(photo.id)}
-                                onRemove={
-                                    onRemovePhoto
-                                        ? () => onRemovePhoto(photo.id)
-                                        : undefined
-                                }
-                            />
-                        ))}
-                    </div>
-                )}
+                                className="ingredient-photo-group"
+                            >
+                                <div className="ingredient-photos">
+                                    {photoTile(photo)}
+                                </div>
+                                {photoChips
+                                    .get(photo.id)
+                                    ?.map((index) =>
+                                        chip(ingredients[index], index),
+                                    )}
+                            </div>
+                        ))
+                    ) : (
+                        <div className="ingredient-photos">
+                            {photos.map(photoTile)}
+                        </div>
+                    ))}
                 {ingredients.length === 0 && photos.length === 0 && (
                     <p className="ingredient-chips-empty">
                         Ingredients you add will appear here.
                     </p>
                 )}
-                {ingredients.map((ingredient, index) => {
-                    if (inPhoto.has(keys[index])) return null;
-                    const isDeleting = deletingIngredient === ingredient;
-
-                    return (
-                        <div
-                            key={ingredient}
-                            data-flip-id={ingredient}
-                            className={`ingredient-chip-wrapper ${
-                                isDeleting
-                                    ? 'ingredient-chip-wrapper-deleting'
-                                    : ''
-                            }`}
-                            onAnimationEnd={(event) =>
-                                handleDeleteAnimationEnd(event, ingredient)
-                            }
-                        >
-                            <span className="ingredient-chip">
-                                <button
-                                    type="button"
-                                    className="ingredient-chip-label"
-                                    onClick={() => onIngredientClick(index)}
-                                    aria-label={`Edit nutrition for ${ingredient}${isSaved?.(ingredient) ? ', saved' : ''}`}
-                                    disabled={isDeleting}
-                                >
-                                    <span
-                                        className="ingredient-chip-picture"
-                                        aria-hidden="true"
-                                    >
-                                        <IngredientThumbnail
-                                            name={ingredient}
-                                            fdcId={foodIdOf?.(ingredient)}
-                                            size={64}
-                                        />
-                                    </span>
-                                    <SavedName
-                                        name={ingredient}
-                                        saved={isSaved?.(ingredient) ?? false}
-                                    />
-                                </button>
-                                <button
-                                    type="button"
-                                    className="ingredient-chip-delete"
-                                    onClick={() =>
-                                        handleDeleteIngredient(ingredient)
-                                    }
-                                    aria-label={`Remove ${ingredient}`}
-                                    disabled={isDeleting}
-                                >
-                                    <svg
-                                        viewBox="0 0 24 24"
-                                        aria-hidden="true"
-                                        focusable="false"
-                                    >
-                                        <path d="M6 6l12 12M18 6L6 18" />
-                                    </svg>
-                                </button>
-                            </span>
-                        </div>
-                    );
-                })}
+                {ingredients.map((ingredient, index) =>
+                    inPhoto.has(keys[index]) ? null : chip(ingredient, index),
+                )}
                 {showClearAll && ingredients.length > 0 && (
                     <button
                         type="button"

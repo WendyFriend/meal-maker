@@ -95,3 +95,10 @@ export function calorieScale(ingredients: MealIngredient[]) {
     );
     return Math.max(500, Math.ceil((largest * 2) / 100) * 100);
 }
+
+/** A share of a Daily Value as shown beside its bar: "<1%" below one. */
+export function dailyValueText(percentage: number) {
+    return percentage > 0 && percentage < 1
+        ? '<1%'
+        : `${Math.round(percentage)}%`;
+}

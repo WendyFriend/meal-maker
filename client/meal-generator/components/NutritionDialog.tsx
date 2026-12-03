@@ -49,6 +49,8 @@ import {
     type NutritionForm,
 } from './nutritionForm';
 import './NutritionDialog.css';
+import StarIconPath from '../../components/StarIcon';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 
 type MatchState =
     | { status: 'identifying' }
@@ -91,6 +93,11 @@ const TAP_SLOP = 10;
  * The ingredient nutrition sheet. Its "Doesn't look right?" menu fixes a
  * wrong food match (search or photo) or wrong numbers (label scan or typing).
  */
+/** A mouse and a wide window: IngredientNutritionSheet.css makes the sheet
+    a centred dialog here, with the ☆ beside the title. */
+const DESKTOP_DIALOG_QUERY =
+    '(min-width: 900px) and (hover: hover) and (pointer: fine)';
+
 export default function NutritionDialog({
     ingredientInfo: suppliedIngredient,
     onClose,
@@ -132,6 +139,7 @@ export default function NutritionDialog({
             : undefined);
 
     const formId = useId();
+    const desktop = useMediaQuery(DESKTOP_DIALOG_QUERY);
     const [editing, setEditing] = useState(false);
     const [form, setForm] = useState<NutritionForm>(() =>
         nutritionForm(ingredientInfo),
@@ -574,6 +582,23 @@ export default function NutritionDialog({
             />
         );
 
+    // The ☆ is on every sheet, read-only ones too (Recipe Detail, Food
+    // List), wherever My Foods is available.
+    const starButton = (collection || onStarAuthRequired || accountGate) && (
+        <button
+            type="button"
+            className="ingredient-sheet-star"
+            aria-pressed={starred}
+            aria-label={starLabel}
+            title={starLabel}
+            onClick={() => void toggleStar()}
+        >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <StarIconPath />
+            </svg>
+        </button>
+    );
+
     return (
         <>
             <NutritionSheetDialog
@@ -592,24 +617,8 @@ export default function NutritionDialog({
                 }
                 onBack={match ? closeMatching : undefined}
                 fullHeight={Boolean(match)}
-                // The ☆ is on every sheet, read-only ones too (Recipe
-                // Detail, Food List), wherever My Foods is available.
-                headerAction={
-                    (collection || onStarAuthRequired || accountGate) && (
-                        <button
-                            type="button"
-                            className="ingredient-sheet-star"
-                            aria-pressed={starred}
-                            aria-label={starLabel}
-                            title={starLabel}
-                            onClick={() => void toggleStar()}
-                        >
-                            <svg viewBox="0 0 24 24" aria-hidden="true">
-                                <path d="m12 2.5 2.94 5.96 6.58.96-4.76 4.64 1.12 6.55L12 17.52l-5.88 3.09 1.12-6.55-4.76-4.64 6.58-.96L12 2.5Z" />
-                            </svg>
-                        </button>
-                    )
-                }
+                // Phones: the ☆ is the top bar's trailing action.
+                headerAction={desktop ? undefined : starButton}
                 saveButtonRef={saveButtonRef}
             >
                 <form
@@ -641,7 +650,15 @@ export default function NutritionDialog({
                             ingredient={ingredientInfo}
                             servingWeight={servingWeight}
                             variant="sheet"
+                            colored={desktop}
                             titleAccessory={fixMenu('icon')}
+                            // Desktop: no top bar, so the ☆ sits on the
+                            // title's row, as Airbnb's Save beside a title.
+                            headerAction={
+                                desktop && !editing && !startedRenaming
+                                    ? starButton
+                                    : undefined
+                            }
                             onTitleClick={
                                 onRename && editable && !editing
                                     ? startRenaming

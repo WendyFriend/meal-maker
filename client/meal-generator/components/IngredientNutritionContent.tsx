@@ -5,6 +5,7 @@ import IngredientNutritionDetails from './IngredientNutritionDetails';
 import './IngredientNutritionContent.css';
 import type { MicronutrientEditor } from './MicronutrientList';
 import './NutritionOverview.css';
+
 import type {
     IngredientInfo,
     MealIngredient,
@@ -38,6 +39,8 @@ type IngredientNutritionContentProps = {
     headingLevel?: 'h1' | 'h4';
     headerAction?: ReactNode;
     variant?: 'page' | 'sheet';
+    /** Each nutrient's icon and colour, as on the meal (desktop dialog). */
+    colored?: boolean;
     editor?: IngredientNutritionEditor;
     onNutritionResolved?: (ingredient: IngredientInfo) => void;
     /** Shown beside the title, e.g. a small "Doesn't look right?" icon. */
@@ -111,6 +114,7 @@ export default function IngredientNutritionContent({
     headingLevel = 'h4',
     headerAction,
     variant = 'page',
+    colored = false,
     editor,
     onNutritionResolved,
     titleAccessory,
@@ -701,6 +705,7 @@ export default function IngredientNutritionContent({
                             servingWeight={servingWeight}
                             footer={detailsFooter}
                             statusShown={lookupProblem !== undefined}
+                            colored={colored}
                         />
                     </div>
                 </div>

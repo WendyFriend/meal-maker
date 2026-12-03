@@ -9,36 +9,11 @@ import { commonQuickAddIngredients } from './commonQuickAddIngredients';
 import IngredientThumbnail from './IngredientThumbnail';
 import {
     groupQuickAddIngredients,
-    type QuickAddOption,
+    ingredientShelves,
+    shelfOptions,
+    type IngredientShelf,
 } from './quickAddIngredients';
 import './PopularIngredients.css';
-
-/** Everyday foods with a picture in the local thumbnail atlas, in order. */
-const POPULAR = [
-    'Eggs',
-    'Chicken breast',
-    'Tofu',
-    'Chickpeas',
-    'Lentils',
-    'Brown rice',
-    'Oats',
-    'Tomato',
-    'Spinach',
-    'Broccoli',
-    'Carrots',
-    'Mushrooms',
-];
-
-const shelves = [
-    { id: 'popular', label: 'Popular' },
-    { id: 'saved', label: 'My Foods' },
-    { id: 'vegetables', label: 'Veggies' },
-    { id: 'proteins', label: 'Protein' },
-    { id: 'grains', label: 'Grains' },
-    { id: 'nuts-seeds', label: 'Nuts & Seeds' },
-] as const;
-
-type Shelf = (typeof shelves)[number]['id'];
 
 const curated = new Map(
     Object.values(commonQuickAddIngredients)
@@ -67,7 +42,7 @@ export default function PopularIngredients({
     /** Takes out an ingredient, by the name it was added under. */
     onRemove: (ingredient: string) => void;
 }) {
-    const [shelf, setShelf] = useState<Shelf>('popular');
+    const [shelf, setShelf] = useState<IngredientShelf>('popular');
     const groups = useMemo(
         () => groupQuickAddIngredients(savedIngredients),
         [savedIngredients],
@@ -81,10 +56,7 @@ export default function PopularIngredients({
     const added = new Map(
         ingredients.map((name) => [normalizeIngredientName(name), name]),
     );
-    const options: QuickAddOption[] =
-        shelf === 'popular'
-            ? POPULAR.map((name) => ({ id: name, name }))
-            : groups[shelf];
+    const options = shelfOptions(shelf, groups);
 
     return (
         <section
@@ -102,7 +74,7 @@ export default function PopularIngredients({
                 role="group"
                 aria-label="Ingredient categories"
             >
-                {shelves.map(({ id, label }) => (
+                {ingredientShelves.map(({ id, label }) => (
                     <button
                         key={id}
                         type="button"

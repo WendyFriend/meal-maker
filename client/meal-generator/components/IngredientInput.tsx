@@ -27,6 +27,11 @@ import type {
 import { commonQuickAddIngredients } from './commonQuickAddIngredients';
 import { useNutritionLabFoodSearch } from '../../hooks/useNutritionLabFoodSearch';
 import LoadingSpinner from '../../components/LoadingSpinner';
+import { ActionSheetIcon } from '../../components/ActionSheet';
+import {
+    readPhotoFile,
+    shrinkPhoto,
+} from '../../services/nutritionPhotoService';
 import { ingredientDraftFromFoodSearch } from '../../services/foodSearchService';
 
 const commonSearchIngredients = Object.values(commonQuickAddIngredients).flat();
@@ -79,7 +84,13 @@ function IngredientInput({
     const [comingSoon, setComingSoon] = useState<'voice'>();
     // Each tap on Photo starts a new scan (a showing result toast is replaced);
     // 0 means closed. Disabled while a photo is read.
-    const [photoScan, setPhotoScan] = useState(0);
+    // Each scan gets a new key; an uploaded photo skips the camera.
+    const [photoScan, setPhotoScan] = useState<{
+        key: number;
+        photo?: string;
+    }>();
+    // Wide screens upload a photo by default; its data URL, read at once.
+    const uploadRef = useRef<HTMLInputElement>(null);
     const [scanningPhoto, setScanningPhoto] = useState(false);
 
     // Keyboard navigation: index of the highlighted row in the dropdown,
@@ -385,24 +396,43 @@ function IngredientInput({
                             title="Add by voice"
                             onClick={() => setComingSoon('voice')}
                         >
-                            <svg viewBox="0 0 24 24">
-                                <rect
-                                    x="9"
-                                    y="3"
-                                    width="6"
-                                    height="12"
-                                    rx="3"
-                                />
-                                <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 18v3m-4 0h8" />
-                            </svg>
+                            <ActionSheetIcon symbol="photo" />
                         </button>
+                        <input
+                            ref={uploadRef}
+                            type="file"
+                            accept="image/*"
+                            hidden
+                            aria-label="Choose a photo of ingredients"
+                            onChange={(event) => {
+                                const input = event.currentTarget;
+                                const file = input.files?.[0];
+                                input.value = '';
+                                if (!file) return;
+                                // Shrunk once, so a full-size photo is
+                                // never kept or decoded again.
+                                void readPhotoFile(file)
+                                    .then((photo) => shrinkPhoto(photo))
+                                    .then((photo) =>
+                                        setPhotoScan((scan) => ({
+                                            key: (scan?.key ?? 0) + 1,
+                                            photo,
+                                        })),
+                                    );
+                            }}
+                        />
                         <button
                             type="button"
                             className="ingredient-input-action"
                             aria-label="Photo"
+                            data-label="Take photo"
                             title="Add from a photo"
                             disabled={scanningPhoto}
-                            onClick={() => setPhotoScan((scan) => scan + 1)}
+                            onClick={() =>
+                                setPhotoScan((scan) => ({
+                                    key: (scan?.key ?? 0) + 1,
+                                }))
+                            }
                         >
                             <svg viewBox="0 0 24 24">
                                 <path d="M4 8h3l1.5-2h7L17 8h3a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 20 19H4a1.5 1.5 0 0 1-1.5-1.5v-8A1.5 1.5 0 0 1 4 8Z" />
@@ -543,9 +573,10 @@ function IngredientInput({
                 />
             )}
 
-            {photoScan > 0 && (
+            {photoScan && (
                 <IngredientPhotoScan
-                    key={photoScan}
+                    key={photoScan.key}
+                    photo={photoScan.photo}
                     ingredients={ingredients}
                     onChange={onChange}
                     onIngredientNutritionSelected={
@@ -553,7 +584,7 @@ function IngredientInput({
                     }
                     onScanningChange={setScanningPhoto}
                     onPhotosChange={onPhotosChange}
-                    onClose={() => setPhotoScan(0)}
+                    onClose={() => setPhotoScan(undefined)}
                 />
             )}
 
