@@ -57,9 +57,7 @@ export function useCollectionSelection<T>({
         pressStart.current = { x: event.clientX, y: event.clientY };
         timer.current = window.setTimeout(() => {
             suppressClick.current = true;
-            onSelectionStart?.();
-            setSelection(new Set([getId(item)]));
-            endPress();
+            selectFrom(item);
         }, 500);
     }
     function movePress(event: PointerEvent<HTMLButtonElement>) {
@@ -101,6 +99,15 @@ export function useCollectionSelection<T>({
             setSelection(new Set());
         }
     }
+    /** Starts selecting with `item` already chosen (a long press, or a
+        card's hover check). */
+    function selectFrom(item: T) {
+        const id = getId(item);
+        if (!id || selecting) return;
+        endPress();
+        onSelectionStart?.();
+        setSelection(new Set([id]));
+    }
     function toggleVisible() {
         setSelection((current) => {
             const next = new Set(current);
@@ -138,6 +145,7 @@ export function useCollectionSelection<T>({
         endPress,
         clickItem,
         cancelSelection,
+        selectFrom,
         toggleSelection,
         toggleVisible,
         deleteSelected,

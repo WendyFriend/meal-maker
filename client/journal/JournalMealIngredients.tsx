@@ -124,6 +124,7 @@ export default function JournalMealIngredients({
     editRequest,
     nameChanged = false,
     onDiscardName,
+    draggable = false,
 }: {
     entry: JournalEntry;
     /** Whether the meal card is open; header actions only show while it is. */
@@ -171,6 +172,8 @@ export default function JournalMealIngredients({
      * day's totals follow each change before it is saved.
      */
     onDraftChange?: (ingredients: MealIngredient[] | null) => void;
+    /** Its foods can be dragged to other meals with a mouse (view mode). */
+    draggable?: boolean;
 }) {
     const [editing, setEditing] = useState(isNew);
     const [draft, setDraft] = useState<MealIngredient[]>(
@@ -978,6 +981,14 @@ export default function JournalMealIngredients({
                                 editing
                                     ? undefined
                                     : 'journal-ingredient-read-item'
+                            }
+                            data-ingredient-drag={
+                                draggable && !editing ? index : undefined
+                            }
+                            title={
+                                draggable && !editing
+                                    ? 'Drag to another meal'
+                                    : undefined
                             }
                         >
                             {editing ? (

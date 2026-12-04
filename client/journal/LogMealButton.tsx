@@ -8,8 +8,8 @@ import MyDayIcon from '../components/MyDayIcon';
 import ActionToast from '../components/ActionToast';
 import { successToastColors } from '../components/actionToastColors';
 import { useAccountGate } from '../auth/AccountGate';
-import { servingPortion } from '../utils/servings';
 import { PortionSheet } from './PortionPicker';
+import { canAddToDiary, diaryPortion } from './useAddToDiary';
 import './LogMealButton.css';
 
 const stop = (event: SyntheticEvent) => event.stopPropagation();
@@ -58,15 +58,7 @@ export default function LogMealButton({
             setChoosingPortion(true);
             return;
         }
-        const portion = {
-            eatenAt: new Date().toISOString(),
-            mealName: meal.mealName,
-            ingredients: servingPortion(
-                meal.ingredients,
-                eaten ?? servings,
-                servings,
-            ),
-        };
+        const portion = diaryPortion(meal, eaten ?? servings, servings);
         // A guest (shared recipe) is asked to create an account; the
         // portion is added once they have.
         if (!entryId && accountGate?.({ kind: 'meals', meals: [portion] })) {
@@ -115,13 +107,7 @@ export default function LogMealButton({
                 aria-busy={saving}
                 // Stays enabled while saving (taps are ignored until it
                 // settles) so the instant feedback is not dimmed.
-                disabled={
-                    disabled ||
-                    (!added &&
-                        !meal.ingredients.some(
-                            (ingredient) => ingredient.weight > 0,
-                        ))
-                }
+                disabled={disabled || (!added && !canAddToDiary(meal))}
                 onClick={() => void toggleMeal()}
             >
                 <MyDayIcon remove={added} />

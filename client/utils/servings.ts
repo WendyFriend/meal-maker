@@ -68,6 +68,14 @@ export function amountOf(portion: Portion) {
           });
 }
 
+/** The amount as shown: grams to 0.1 ("12.5"), or servings and pieces in
+    halves ("1½"). */
+export function formatAmount(portion: Portion) {
+    return amountUnit(portion) === 'g'
+        ? String(Number(portion.weight.toFixed(1)))
+        : formatServings(amountOf(portion));
+}
+
 /** Grams for an amount typed or stepped in the row's unit (to 0.1 g). */
 export function weightFromAmount(portion: Portion, amount: number) {
     return Math.round(amount * unitWeight(portion) * 10) / 10;

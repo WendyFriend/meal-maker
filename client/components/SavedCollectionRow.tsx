@@ -34,6 +34,7 @@ export default function SavedCollectionRow({
     onActivate,
     onKeyActivate,
     onMenu,
+    onQuickSelect,
 }: {
     rowRef?: Ref<HTMLDivElement>;
     className?: string;
@@ -54,6 +55,11 @@ export default function SavedCollectionRow({
     /** Enter or Space, so a keyboard press is never mistaken for a hold. */
     onKeyActivate: () => void;
     onMenu: (trigger: HTMLButtonElement, x: number, y: number) => void;
+    /**
+     * Shows a check to start selecting from this row (a card's hover check,
+     * as Google Photos'); while selecting, the usual check is shown.
+     */
+    onQuickSelect?: () => void;
 }) {
     const lastPointerType = useRef<string | null>(null);
     const hasAction = Boolean(action);
@@ -132,6 +138,17 @@ export default function SavedCollectionRow({
                         </svg>
                     ))}
             </button>
+            {onQuickSelect && !selecting && !disabled && (
+                <button
+                    type="button"
+                    className="saved-collection-row-quick-select"
+                    aria-label={`Select ${name}`}
+                    title="Select"
+                    onClick={onQuickSelect}
+                >
+                    <SelectionIndicator selected={false} />
+                </button>
+            )}
             {hasAction &&
                 (selecting ? (
                     // The row button stays the keyboard target; a tap on the

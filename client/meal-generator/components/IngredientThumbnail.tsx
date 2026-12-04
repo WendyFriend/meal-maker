@@ -2,7 +2,7 @@ import { useContext, useState } from 'react';
 import { IngredientCollectionContext } from '../../ingredients/IngredientCollectionContext';
 import { getFoodThumbnailUrl } from '../../utils/foodThumbnail';
 import { commonFoodId } from '../../utils/commonFoods';
-import { normalizeIngredientName } from '../../utils/Ingredient';
+import { savedFoodPhoto } from '../../utils/foodPicture';
 import './IngredientThumbnail.css';
 
 export default function IngredientThumbnail({
@@ -14,7 +14,9 @@ export default function IngredientThumbnail({
 }: {
     name: string;
     fdcId?: number;
-    size?: 64 | 128;
+    /** Pixels, or 'full' (the picture as stored, unscaled) for a large
+        tile such as a recipe card. */
+    size?: 64 | 128 | 'full';
     /** The default bowl whatever the name, e.g. a recipe (no photo yet). */
     generic?: boolean;
     /** The user's own photo (a saved food or recipe); shown before any other. */
@@ -25,12 +27,7 @@ export default function IngredientThumbnail({
     // A food saved in My Foods with a photo shows it wherever its name
     // appears, including meals logged before the photo was added.
     const saved = useContext(IngredientCollectionContext)?.ingredients;
-    const key = normalizeIngredientName(name);
-    const photo =
-        saved?.find(
-            (food) =>
-                food.photoUrl && normalizeIngredientName(food.name) === key,
-        )?.photoUrl ?? photoUrl;
+    const photo = savedFoodPhoto(saved, name) ?? photoUrl;
     // Its own food's picture, else (none, or none drawn yet) the common
     // food its name means; failing both, the bowl.
     const usable = (id: number | undefined): id is number =>
@@ -56,7 +53,10 @@ export default function IngredientThumbnail({
             <img
                 key={pictureId}
                 className="meal-ingredient-thumbnail meal-ingredient-thumbnail-photo"
-                src={getFoodThumbnailUrl(pictureId, size)}
+                src={getFoodThumbnailUrl(
+                    pictureId,
+                    size === 'full' ? undefined : size,
+                )}
                 alt=""
                 loading="lazy"
                 decoding="async"

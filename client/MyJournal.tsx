@@ -54,6 +54,7 @@ import ActionToast from './components/ActionToast';
 import { successToastColors } from './components/actionToastColors';
 import AddMealSheet from './journal/AddMealSheet';
 import { recipeServings, servingPortion } from './utils/servings';
+import { ingredientPicture } from './utils/foodPicture';
 import MealNameField from './journal/MealNameField';
 import MealNote from './journal/MealNote';
 import { defaultMealName, nextPlanTime } from './journal/planMeal';
@@ -70,6 +71,12 @@ import IngredientThumbnail from './meal-generator/components/IngredientThumbnail
 import { useMediaQuery } from './hooks/useMediaQuery';
 import { LISTING_QUERY, PHONE_QUERY } from './utils/breakpoints';
 import DayStepper from './journal/DayStepper';
+import IngredientDragGhost from './journal/IngredientDragGhost';
+import {
+    NEW_MEAL_DROP,
+    useIngredientDrag,
+    type IngredientDragSource,
+} from './journal/useIngredientDrag';
 
 /**
  * A meal at a glance: its calories and, on wide screens, its foods'
@@ -85,10 +92,7 @@ function MealGlance({ ingredients }: { ingredients: MealIngredient[] }) {
                     {shown.map((ingredient, index) => (
                         <span key={`${ingredient.name}-${index}`}>
                             <IngredientThumbnail
-                                name={ingredient.name}
-                                fdcId={ingredient.nutritionSource?.fdcId}
-                                generic={ingredient.servingWeight !== undefined}
-                                photoUrl={ingredient.photoUrl}
+                                {...ingredientPicture(ingredient)}
                             />
                         </span>
                     ))}
@@ -545,6 +549,34 @@ export default function MyJournal({
                 saveMealOrder(ids);
             },
         });
+    // A mouse drags a food from an open meal to another, or to a new one.
+    const moveToast = useUndoToast();
+    /** Meals a food can go to: saved ones not being edited, not its own. */
+    const canTakeFood = (target: string, source: IngredientDragSource) =>
+        target === NEW_MEAL_DROP ||
+        (target !== source.mealId &&
+            entries.some((entry) => entry.id === target) &&
+            !editingEntryIds.has(rowKey(target)));
+    const foodDrag = useIngredientDrag({
+        listRef: mealListRef,
+        enabled:
+            isActive && view === 'meals' && !liftedId && entries.length > 0,
+        canDrop: canTakeFood,
+        onDrop: (source, target, copy) =>
+            void moveIngredient(source, target, copy),
+    });
+    const draggedFood = foodDrag.dragging
+        ? entries.find((entry) => entry.id === foodDrag.dragging!.mealId)
+              ?.ingredients[foodDrag.dragging.index]
+        : undefined;
+
+    /** A meal's foods, with the dragged one while it is over the meal, so
+     *  its kcal (and pictures) preview the drop. */
+    const glanceOf = (entry: JournalEntry) =>
+        draggedFood && foodDrag.over === entry.id
+            ? [...entry.ingredients, draggedFood]
+            : entry.ingredients;
+
     const refresh = () => {
         if (!current || current.error || refreshingRef.current || liftedId)
             return;
@@ -677,6 +709,94 @@ export default function MyJournal({
                 day,
             );
         }
+    }
+
+    /**
+     * Moves (or with `copy`, copies) one food to another meal, or to a new
+     * meal made for it: shown at once, saved to the meal it goes to first
+     * (so a failure never loses it), with an Undo toast.
+     */
+    async function moveIngredient(
+        source: IngredientDragSource,
+        target: string,
+        copy: boolean,
+    ) {
+        const mealDay = day;
+        const from = entries.find((entry) => entry.id === source.mealId);
+        const ingredient = from?.ingredients[source.index];
+        const to = entries.find((entry) => entry.id === target);
+        if (!from || !ingredient || (!to && target !== NEW_MEAL_DROP)) return;
+        finishRemoval();
+        moveToast.dismiss();
+        const fromNext = from.ingredients.filter(
+            (_, index) => index !== source.index,
+        );
+        const verb = copy ? 'Copied' : 'Moved';
+        let created: JournalEntry | undefined;
+        try {
+            if (!copy) showEntry({ ...from, ingredients: fromNext }, mealDay);
+            if (to) {
+                showEntry(
+                    { ...to, ingredients: [...to.ingredients, ingredient] },
+                    mealDay,
+                );
+                await saveMealIngredients(to, [...to.ingredients, ingredient]);
+            } else {
+                created = await store.save(
+                    {
+                        eatenAt: nextPlanTime(mealDay, current?.entries ?? []),
+                        mealName: defaultMealName(mealDay, [ingredient]),
+                        ingredients: [ingredient],
+                    },
+                    journalChangeSource.current,
+                );
+                showEntry(created, mealDay);
+            }
+            if (!copy) await saveMealIngredients(from, fromNext);
+        } catch {
+            // Put both back as they were.
+            showEntry(from, mealDay);
+            if (to) {
+                showEntry(to, mealDay);
+                void saveMealIngredients(to, to.ingredients).catch(() => {});
+            }
+            if (created) void forgetMeal(created.id, mealDay);
+            showMenuToast(
+                `Could not move ${ingredient.name}. Try again.`,
+                true,
+            );
+            return;
+        }
+        const made = created;
+        moveToast.show(
+            `${verb} ${ingredient.name} to ${to ? to.mealName : 'a new meal'}.`,
+            () => {
+                showEntry(from, mealDay);
+                if (to) showEntry(to, mealDay);
+                if (made) void forgetMeal(made.id, mealDay);
+                void Promise.all([
+                    copy
+                        ? undefined
+                        : saveMealIngredients(from, from.ingredients),
+                    to ? saveMealIngredients(to, to.ingredients) : undefined,
+                ]).catch(() =>
+                    showMenuToast('Could not undo the move. Try again.', true),
+                );
+            },
+        );
+    }
+
+    /** Removes a meal made by a move that was undone or failed. */
+    async function forgetMeal(id: string, mealDay: string) {
+        setResult((value) =>
+            value?.day === mealDay
+                ? {
+                      ...value,
+                      entries: value.entries.filter((item) => item.id !== id),
+                  }
+                : value,
+        );
+        await store.remove(id, journalChangeSource.current).catch(() => {});
     }
 
     /** A meal's note or photos: shown at once, put back if saving fails. */
@@ -1295,6 +1415,17 @@ export default function MyJournal({
                                             data-reorder-id={
                                                 isNew ? undefined : entry.id
                                             }
+                                            // Takes a food dragged from
+                                            // another meal.
+                                            data-drop-meal={
+                                                isNew || editingMeal
+                                                    ? undefined
+                                                    : entry.id
+                                            }
+                                            data-drop-target={
+                                                foodDrag.over === entry.id ||
+                                                undefined
+                                            }
                                             style={exitStyle(entry.id)}
                                             key={key}
                                         >
@@ -1402,9 +1533,9 @@ export default function MyJournal({
                                                         >
                                                             {wide && (
                                                                 <MealGlance
-                                                                    ingredients={
-                                                                        entry.ingredients
-                                                                    }
+                                                                    ingredients={glanceOf(
+                                                                        entry,
+                                                                    )}
                                                                 />
                                                             )}
                                                             <svg
@@ -1439,9 +1570,9 @@ export default function MyJournal({
                                                                 !wide &&
                                                                 !editingMeal && (
                                                                     <MealGlance
-                                                                        ingredients={
-                                                                            entry.ingredients
-                                                                        }
+                                                                        ingredients={glanceOf(
+                                                                            entry,
+                                                                        )}
                                                                     />
                                                                 )
                                                             }
@@ -1543,6 +1674,7 @@ export default function MyJournal({
                                                         <JournalMealIngredients
                                                             entry={entry}
                                                             expanded={expanded}
+                                                            draggable={!isNew}
                                                             onDraftChange={(
                                                                 draft,
                                                             ) =>
@@ -1672,6 +1804,24 @@ export default function MyJournal({
                                         </li>
                                     );
                                 })}
+                                {/* While a food is dragged: drop it here
+                                    to make it a meal of its own. */}
+                                {foodDrag.dragging && (
+                                    <li
+                                        className="journal-new-meal-drop"
+                                        data-drop-meal={NEW_MEAL_DROP}
+                                        data-drop-target={
+                                            foodDrag.over === NEW_MEAL_DROP ||
+                                            undefined
+                                        }
+                                        aria-hidden="true"
+                                    >
+                                        <svg viewBox="0 0 24 24">
+                                            <path d="M12 5v14M5 12h14" />
+                                        </svg>
+                                        New meal
+                                    </li>
+                                )}
                             </ol>
                         ) : (
                             <div className="saved-collection-empty journal-empty">
@@ -1785,6 +1935,14 @@ export default function MyJournal({
             )}
             {undoToast}
             {discardToast.undoToast}
+            {moveToast.undoToast}
+            {draggedFood && (
+                <IngredientDragGhost
+                    ghostRef={foodDrag.ghostRef}
+                    ingredient={draggedFood}
+                    copying={foodDrag.copying}
+                />
+            )}
         </section>
     );
 }

@@ -1,6 +1,13 @@
 import DuplicateIconPaths from './components/DuplicateIcon';
 import { createPortal } from 'react-dom';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+    memo,
+    useEffect,
+    useLayoutEffect,
+    useMemo,
+    useRef,
+    useState,
+} from 'react';
 import type { Recipe } from '../shared/types/recipe';
 import {
     getRecipes,
@@ -11,6 +18,8 @@ import ActionToast from './components/ActionToast';
 import { successToastColors } from './components/actionToastColors';
 import defaultMealPhoto from './assets/default-meal-photo.jpg';
 import LogMealButton from './journal/LogMealButton';
+import { canAddToDiary, useAddToDiary } from './journal/useAddToDiary';
+import AddToDiaryIconPaths from './components/AddToDiaryIcon';
 import { useCollectionSelection } from './hooks/useCollectionSelection';
 import {
     CollectionTitle,
@@ -34,6 +43,9 @@ import {
     totalNutrition,
 } from './utils/nutrition';
 import { recipeServings, servingPortion } from './utils/servings';
+import { useMediaQuery } from './hooks/useMediaQuery';
+import { LISTING_QUERY } from './utils/breakpoints';
+import RecipeCardPicture from './components/RecipeCardPicture';
 
 const SHOW_NUTRITION_KEY = 'meal-maker:show-recipe-nutrition';
 const EMPTY_UPDATED_RECIPES: Record<string, Recipe> = {};
@@ -46,22 +58,66 @@ type RecipeMenu = {
     y: number;
 };
 
-function recipeNutritionSummary(recipe: Recipe): string {
+/** One serving's headline numbers (a batch recipe shows one serving, as on its page), or null when unknown. */
+function recipeNutrition(recipe: Recipe) {
     if (
         !recipe.ingredients.length ||
         hasUnavailableNutrition(recipe.ingredients)
     )
-        return 'Nutrition unavailable';
-    // A batch recipe shows one serving, as on its page.
+        return null;
     const servings = recipeServings(recipe.servings);
     const serving = servingPortion(recipe.ingredients, 1, servings);
     const { calories, protein } = totalNutrition(serving);
-    if (!Number.isFinite(calories) || !Number.isFinite(protein))
-        return 'Nutrition unavailable';
+    if (!Number.isFinite(calories) || !Number.isFinite(protein)) return null;
     const fiber = totalFiber(serving);
-    const amounts = `${Math.round(calories)} kcal · ${Math.round(protein)} g protein · ${fiber.available ? Math.round(fiber.grams) : '—'} g fibre`;
-    return servings > 1 ? `Per serving: ${amounts}` : amounts;
+    return {
+        calories: Math.round(calories),
+        protein: Math.round(protein),
+        fiber: fiber.available ? Math.round(fiber.grams) : undefined,
+        perServing: servings > 1,
+    };
 }
+
+function recipeNutritionSummary(recipe: Recipe): string {
+    const nutrition = recipeNutrition(recipe);
+    if (!nutrition) return 'Nutrition unavailable';
+    const { calories, protein, fiber, perServing } = nutrition;
+    const amounts = `${calories} kcal · ${protein} g protein · ${fiber ?? '—'} g fibre`;
+    return perServing ? `Per serving: ${amounts}` : amounts;
+}
+
+/**
+ * A recipe card's lines under its name, as an Airbnb listing's: how many
+ * foods, then its calories (one serving's for a batch), always shown, as
+ * Airbnb always shows a stay's price.
+ */
+// Memoised: recipes are stable objects, so a search keystroke or a
+// selection change never recomputes an unchanged card's nutrition.
+const RecipeCardDetail = memo(function RecipeCardDetail({
+    recipe,
+}: {
+    recipe: Recipe;
+}) {
+    const count = recipe.ingredients.length;
+    const nutrition = recipeNutrition(recipe);
+    return (
+        <>
+            <span>
+                {count} {count === 1 ? 'ingredient' : 'ingredients'}
+            </span>
+            <span className="my-meals-card-nutrition">
+                {nutrition ? (
+                    <>
+                        <b>{nutrition.calories} kcal</b>
+                        {nutrition.perServing && ' per serving'}
+                    </>
+                ) : (
+                    'Nutrition unavailable'
+                )}
+            </span>
+        </>
+    );
+});
 
 export default function MyMeals({
     onOpenRecipe,
@@ -93,6 +149,8 @@ export default function MyMeals({
         ].map((recipe) => (recipe.id && updatedRecipes[recipe.id]) || recipe);
     }, [createdRecipes, loadedRecipes, updatedRecipes]);
     const [search, setSearch] = useState('');
+    // Wide screens show recipes as a grid of cards, as Airbnb's listings.
+    const wide = useMediaQuery(LISTING_QUERY);
     // New recipes (made elsewhere or duplicated here) are briefly highlighted once.
     const newestId = createdRecipes[0]?.id;
     const [highlightedIds, setHighlightedIds] = useState<ReadonlySet<string>>(
@@ -217,7 +275,8 @@ export default function MyMeals({
     }, [visibleRecipes, search]);
     const nutritionSummaries = useMemo(
         () =>
-            showNutrition
+            // The phone's rows; wide cards work out their own.
+            showNutrition && !wide
                 ? new Map(
                       filtered.map((recipe) => [
                           recipe,
@@ -225,7 +284,7 @@ export default function MyMeals({
                       ]),
                   )
                 : null,
-        [filtered, showNutrition],
+        [filtered, showNutrition, wide],
     );
 
     function deleteMeal(recipe: Recipe) {
@@ -234,6 +293,7 @@ export default function MyMeals({
         setSwipeError(undefined);
         remove([recipe.id], 'Recipe removed.');
     }
+    const addToDiary = useAddToDiary();
     const {
         selecting,
         selectedItems,
@@ -246,6 +306,7 @@ export default function MyMeals({
         endPress,
         clickItem,
         cancelSelection,
+        selectFrom,
         toggleSelection,
         toggleVisible,
         deleteSelected,
@@ -362,10 +423,60 @@ export default function MyMeals({
         onRefresh: refreshMeals,
     });
 
+    const searchField = (
+        <div className="saved-collection-search-field">
+            <span className="saved-collection-search-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none">
+                    <circle cx="10.8" cy="10.8" r="6.8" />
+                    <path d="m16 16 4.2 4.2" />
+                </svg>
+            </span>
+            <input
+                type="search"
+                className="saved-collection-search-input"
+                value={search}
+                onChange={(event) => {
+                    setSearch(event.target.value);
+                    setOpenSwipeId(null);
+                    setRecipeMenu(null);
+                }}
+                placeholder="Search meals..."
+                aria-label="Search meals"
+            />
+        </div>
+    );
+
+    const selectionActions = (
+        <SelectionActions
+            count={selectedItems.length}
+            noun="recipe"
+            allVisibleSelected={allVisibleSelected}
+            toggleAllLabel={selectAllLabel}
+            selectableCount={selectableCount}
+            actions={[
+                {
+                    label: 'Duplicate',
+                    icon: <DuplicateIconPaths />,
+                    busy: duplicating,
+                    onClick: () => void duplicateRecipes(selectedItems),
+                },
+            ]}
+            onToggleAll={toggleVisible}
+            onDelete={deleteSelected}
+            onCancel={cancelSelection}
+        />
+    );
+    const canSelect =
+        !isLoading && !error && recipes.some((recipe) => recipe.id);
+    const newRecipeButton = onCreate && (
+        <CollectionAddButton label="New recipe" onClick={onCreate} />
+    );
+    const recipeCount = recipes.filter((recipe) => recipe.id).length;
+
     return (
         <section
             ref={containerRef}
-            className={`my-meals saved-collection${isActive ? ' pull-refresh-active' : ''}`}
+            className={`my-meals saved-collection${wide ? ' my-meals-wide' : ''}${isActive ? ' pull-refresh-active' : ''}`}
             aria-labelledby="my-meals-heading"
             hidden={!isActive}
             inert={!isActive}
@@ -389,26 +500,19 @@ export default function MyMeals({
                         selecting={selecting}
                         count={selectedItems.length}
                     />
-                    {selecting ? (
-                        <SelectionActions
-                            count={selectedItems.length}
-                            noun="recipe"
-                            allVisibleSelected={allVisibleSelected}
-                            toggleAllLabel={selectAllLabel}
-                            selectableCount={selectableCount}
-                            actions={[
-                                {
-                                    label: 'Duplicate',
-                                    icon: <DuplicateIconPaths />,
-                                    busy: duplicating,
-                                    onClick: () =>
-                                        void duplicateRecipes(selectedItems),
-                                },
-                            ]}
-                            onToggleAll={toggleVisible}
-                            onDelete={deleteSelected}
-                            onCancel={cancelSelection}
-                        />
+                    {wide ? (
+                        <>
+                            {/* Its count beside it in the shared chip, as
+                                Pinterest's boards. */}
+                            {!selecting && recipeCount > 0 && (
+                                <span>
+                                    {recipeCount}{' '}
+                                    {recipeCount === 1 ? 'recipe' : 'recipes'}
+                                </span>
+                            )}
+                        </>
+                    ) : selecting ? (
+                        selectionActions
                     ) : (
                         <div className="my-meals-title-actions">
                             <button
@@ -461,48 +565,41 @@ export default function MyMeals({
                                     )}
                                 </svg>
                             </button>
-                            {!isLoading &&
-                                !error &&
-                                recipes.some((recipe) => recipe.id) && (
-                                    <SelectionToggle
-                                        selecting={false}
-                                        noun="recipe"
-                                        onClick={toggleSelection}
-                                    />
-                                )}
-                            {onCreate && (
-                                <CollectionAddButton
-                                    label="New recipe"
-                                    onClick={onCreate}
+                            {canSelect && (
+                                <SelectionToggle
+                                    selecting={false}
+                                    noun="recipe"
+                                    onClick={toggleSelection}
                                 />
                             )}
+                            {newRecipeButton}
                         </div>
                     )}
                 </div>
+                {/* Wide screens: one toolbar over the grid, as Google
+                    Drive's: search fills it from the grid's left edge, then
+                    New recipe (the selection's actions take its place).
+                    Selecting starts from a card's hover check, as Google
+                    Photos', and nutrition always shows, so neither needs a
+                    button here. */}
+                {wide && (
+                    <div className="my-meals-toolbar">
+                        {searchField}
+                        <div className="my-meals-toolbar-end">
+                            {/* Kept (hidden) while selecting, so the
+                                search never changes width. */}
+                            <div
+                                className="my-meals-toolbar-buttons"
+                                inert={selecting}
+                            >
+                                {newRecipeButton}
+                            </div>
+                            {selecting && selectionActions}
+                        </div>
+                    </div>
+                )}
             </header>
-            <div className="saved-collection-search-field">
-                <span
-                    className="saved-collection-search-icon"
-                    aria-hidden="true"
-                >
-                    <svg viewBox="0 0 24 24" fill="none">
-                        <circle cx="10.8" cy="10.8" r="6.8" />
-                        <path d="m16 16 4.2 4.2" />
-                    </svg>
-                </span>
-                <input
-                    type="search"
-                    className="saved-collection-search-input"
-                    value={search}
-                    onChange={(event) => {
-                        setSearch(event.target.value);
-                        setOpenSwipeId(null);
-                        setRecipeMenu(null);
-                    }}
-                    placeholder="Search meals..."
-                    aria-label="Search meals"
-                />
-            </div>
+            {!wide && searchField}
             {error && hasLoaded && (
                 <div
                     className="my-meals-error my-meals-refresh-error"
@@ -548,7 +645,10 @@ export default function MyMeals({
                     </button>
                 </div>
             ) : filtered.length ? (
-                <div className="saved-collection-list" ref={listRef}>
+                <div
+                    className={`saved-collection-list${wide ? ' my-meals-grid' : ''}`}
+                    ref={listRef}
+                >
                     {filtered.map((recipe, index) => {
                         const selected = isSelected(recipe);
                         return (
@@ -557,7 +657,9 @@ export default function MyMeals({
                                     recipe.id ?? `${recipe.recipeName}-${index}`
                                 }
                                 name={recipe.recipeName}
-                                enabled={Boolean(recipe.id) && !selecting}
+                                enabled={
+                                    !wide && Boolean(recipe.id) && !selecting
+                                }
                                 open={
                                     isActive &&
                                     !selecting &&
@@ -584,42 +686,56 @@ export default function MyMeals({
                                     }}
                                     name={recipe.recipeName}
                                     detail={
-                                        showNutrition && (
-                                            <span className="my-meals-row-nutrition">
-                                                {nutritionSummaries?.get(
-                                                    recipe,
-                                                )}
-                                            </span>
+                                        wide ? (
+                                            <RecipeCardDetail recipe={recipe} />
+                                        ) : (
+                                            showNutrition && (
+                                                <span className="my-meals-row-nutrition">
+                                                    {nutritionSummaries?.get(
+                                                        recipe,
+                                                    )}
+                                                </span>
+                                            )
                                         )
                                     }
                                     media={
-                                        <img
-                                            className="meal-ingredient-thumbnail meal-ingredient-thumbnail-photo"
-                                            src={
-                                                recipe.photoUrl ??
-                                                defaultMealPhoto
-                                            }
-                                            alt=""
-                                            width="40"
-                                            height="40"
-                                            loading="lazy"
-                                            decoding="async"
-                                        />
+                                        wide ? (
+                                            <RecipeCardPicture
+                                                recipe={recipe}
+                                            />
+                                        ) : (
+                                            <img
+                                                className="meal-ingredient-thumbnail meal-ingredient-thumbnail-photo"
+                                                src={
+                                                    recipe.photoUrl ??
+                                                    defaultMealPhoto
+                                                }
+                                                alt=""
+                                                width="40"
+                                                height="40"
+                                                loading="lazy"
+                                                decoding="async"
+                                            />
+                                        )
                                     }
+                                    // Wide: in the card's menu instead.
                                     action={
-                                        <LogMealButton
-                                            meal={{
-                                                mealName: recipe.recipeName,
-                                                ingredients: recipe.ingredients,
-                                                instructions:
-                                                    recipe.instructions,
-                                            }}
-                                            servings={recipeServings(
-                                                recipe.servings,
-                                            )}
-                                            destinationLabel="My Diary"
-                                            feedbackDurationMs={1000}
-                                        />
+                                        !wide && (
+                                            <LogMealButton
+                                                meal={{
+                                                    mealName: recipe.recipeName,
+                                                    ingredients:
+                                                        recipe.ingredients,
+                                                    instructions:
+                                                        recipe.instructions,
+                                                }}
+                                                servings={recipeServings(
+                                                    recipe.servings,
+                                                )}
+                                                destinationLabel="My Diary"
+                                                feedbackDurationMs={1000}
+                                            />
+                                        )
                                     }
                                     selecting={selecting}
                                     selected={selected}
@@ -632,6 +748,11 @@ export default function MyMeals({
                                     onKeyActivate={resetClickSuppression}
                                     onMenu={(trigger, x, y) =>
                                         openMenu(recipe, trigger, x, y)
+                                    }
+                                    onQuickSelect={
+                                        wide && recipe.id
+                                            ? () => selectFrom(recipe)
+                                            : undefined
                                     }
                                 />
                             </SwipeableCollectionRow>
@@ -681,12 +802,42 @@ export default function MyMeals({
                     trigger={recipeMenu.trigger}
                     canDelete={Boolean(recipeMenu.recipe.id)}
                     onClose={() => setRecipeMenu(null)}
-                    onEdit={() => {
-                        if (onEditRecipe) onEditRecipe(recipeMenu.recipe);
-                        else onOpenRecipe(recipeMenu.recipe);
-                    }}
-                    actions={
-                        recipeMenu.recipe.id
+                    // Add to My Diary first (wide screens have no button
+                    // for it on the card), then Edit and Duplicate.
+                    leadingActions={
+                        canAddToDiary(recipeMenu.recipe)
+                            ? [
+                                  {
+                                      label: 'Add to My Diary',
+                                      icon: <AddToDiaryIconPaths />,
+                                      onSelect: () =>
+                                          void addToDiary.add(
+                                              {
+                                                  mealName:
+                                                      recipeMenu.recipe
+                                                          .recipeName,
+                                                  ingredients:
+                                                      recipeMenu.recipe
+                                                          .ingredients,
+                                                  instructions:
+                                                      recipeMenu.recipe
+                                                          .instructions,
+                                              },
+                                              recipeServings(
+                                                  recipeMenu.recipe.servings,
+                                              ),
+                                          ),
+                                  },
+                              ]
+                            : []
+                    }
+                    onEdit={() =>
+                        onEditRecipe
+                            ? onEditRecipe(recipeMenu.recipe)
+                            : onOpenRecipe(recipeMenu.recipe)
+                    }
+                    actions={[
+                        ...(recipeMenu.recipe.id
                             ? [
                                   {
                                       label: 'Duplicate',
@@ -697,11 +848,12 @@ export default function MyMeals({
                                           ]),
                                   },
                               ]
-                            : []
-                    }
+                            : []),
+                    ]}
                     onDelete={() => deleteMeal(recipeMenu.recipe)}
                 />
             )}
+            {addToDiary.ui}
             {duplicated && (
                 <ActionToast
                     key={duplicated.key}

@@ -11,8 +11,9 @@ import {
     amountOf,
     amountStep,
     amountUnit,
-    formatServings,
+    formatAmount,
 } from '../utils/servings';
+import { ingredientPicture } from '../utils/foodPicture';
 import './IngredientSectionRow.css';
 
 type WeightControls = {
@@ -83,20 +84,12 @@ export default function IngredientSectionRow({
             ? 'ingredient-name-chevron ingredient-name-chevron-space'
             : 'ingredient-name-chevron';
     const thumbnail = (
-        <IngredientThumbnail
-            name={ingredient.name}
-            fdcId={ingredient.nutritionSource?.fdcId}
-            // A recipe has no photo yet; its name can't pick one either.
-            generic={ingredient.servingWeight !== undefined}
-            photoUrl={ingredient.photoUrl}
-        />
+        <IngredientThumbnail {...ingredientPicture(ingredient)} />
     );
     // Grams, servings for a recipe food ("1½ srv") or pieces ("2 pc").
     const unit = amountUnit(ingredient);
     const counted = unit !== 'g';
-    const amount = counted
-        ? formatServings(amountOf(ingredient))
-        : String(Number(ingredient.weight.toFixed(1)));
+    const amount = formatAmount(ingredient);
     // The unit is its own span, so a page can line it up with the edit
     // field's unit column.
     const amountText = (

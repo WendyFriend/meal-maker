@@ -6,7 +6,6 @@ import {
 } from '../components/ConfirmCancelButtons';
 import type { HeaderEditActions } from '../navigation/PageHeader';
 import { pageScroller } from '../utils/pageScroll';
-import { macroShares } from '../utils/nutrition';
 import './DayTotalsBar.css';
 
 const NUTRIENTS = [
@@ -19,9 +18,9 @@ const NUTRIENTS = [
 /**
  * Phones: the day's totals in a compact sticky header, laid out as the
  * day's overview (kcal, then carbs, protein, fat and fibre, each label
- * over its grams). It fades in with a soft shadow once the overview has
- * scrolled away, as the App Store and Airbnb's apps turn a page's big
- * header into a slim bar. While a meal is edited it is the one header:
+ * over its grams), in a frosted capsule floating over a cream fade. It
+ * drops in once the overview has scrolled away, as iOS 26 and Airbnb's
+ * apps turn a page's big header into a slim floating bar. While a meal is edited it is the one header:
  * ✕ and ✓ fade in at its ends, in places always kept for them (the app
  * header's edit bar steps aside), and it follows every weight as it is
  * typed. It floats over the page, so nothing moves.
@@ -81,16 +80,6 @@ export default function DayTotalsBar({
                 ? undefined
                 : Number(fibre.toFixed(1))
             : Math.round(totals[key]);
-    // The calories' split along the bottom edge, as the overview's bar.
-    const shares = macroShares(totals);
-    let offset = 0;
-    const segments = (['carbohydrate', 'protein', 'fat'] as const).map(
-        (key) => {
-            const segment = { key, share: shares[key], offset };
-            offset += shares[key];
-            return segment;
-        },
-    );
 
     return createPortal(
         <div
@@ -145,17 +134,6 @@ export default function DayTotalsBar({
                     );
                 })}
             </div>
-            <span className="day-totals-bar-split" aria-hidden="true">
-                {segments.map(({ key, share, offset }) => (
-                    <span
-                        key={key}
-                        data-nutrient={key}
-                        style={{
-                            transform: `translateX(${offset * 100}%) scaleX(${share})`,
-                        }}
-                    />
-                ))}
-            </span>
             {editActions ? (
                 <ConfirmButton
                     key="save-bar-edit"

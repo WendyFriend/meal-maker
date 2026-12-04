@@ -2,12 +2,15 @@ import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import './CollectionContextMenu.css';
 
+type MenuAction = { label: string; icon: ReactNode; onSelect: () => void };
+
 export default function CollectionContextMenu({
     name,
     x,
     y,
     trigger,
     onEdit,
+    leadingActions = [],
     actions = [],
     onDelete,
     onClose,
@@ -18,8 +21,10 @@ export default function CollectionContextMenu({
     y: number;
     trigger: HTMLElement | null;
     onEdit?: () => void;
+    /** Items before Edit (a list's most common action). */
+    leadingActions?: MenuAction[];
     /** Extra items above Delete; `icon` is the inner content of a 24px SVG. */
-    actions?: { label: string; icon: ReactNode; onSelect: () => void }[];
+    actions?: MenuAction[];
     onDelete: () => void;
     onClose: () => void;
     canDelete?: boolean;
@@ -57,6 +62,25 @@ export default function CollectionContextMenu({
         };
     }, [onClose, trigger]);
 
+    const item = (action: MenuAction) => (
+        <button
+            key={action.label}
+            type="button"
+            role="menuitem"
+            onClick={() => {
+                onClose();
+                action.onSelect();
+            }}
+        >
+            {action.label}
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                {action.icon}
+            </svg>
+        </button>
+    );
+    const hasItems =
+        Boolean(onEdit) || leadingActions.length + actions.length > 0;
+
     return createPortal(
         <div
             ref={menuRef}
@@ -88,6 +112,7 @@ export default function CollectionContextMenu({
                     onClose();
             }}
         >
+            {leadingActions.map(item)}
             {onEdit && (
                 <button
                     type="button"
@@ -104,25 +129,10 @@ export default function CollectionContextMenu({
                     </svg>
                 </button>
             )}
-            {actions.map((action) => (
-                <button
-                    key={action.label}
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                        onClose();
-                        action.onSelect();
-                    }}
-                >
-                    {action.label}
-                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                        {action.icon}
-                    </svg>
-                </button>
-            ))}
+            {actions.map(item)}
             {canDelete && (
                 <>
-                    {(onEdit || actions.length > 0) && (
+                    {hasItems && (
                         <div
                             className="collection-context-separator"
                             role="separator"

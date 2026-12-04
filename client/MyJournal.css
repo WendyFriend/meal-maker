@@ -1823,3 +1823,182 @@
         transition: none;
     }
 }
+
+/* Dragging a food to another meal (a mouse). A row tints on hover, with
+   the grab cursor; the lifted food follows the pointer as a small card; the meal
+   under it is outlined in coral and previews its new kcal; a dashed
+   "New meal" zone at the end makes it a meal of its own. */
+@media (hover: hover) and (pointer: fine) {
+    /* A soft highlight on hover, as Notion's blocks. */
+    .journal-ingredient-read-item[data-ingredient-drag] {
+        position: relative;
+        border-radius: 12px;
+        cursor: grab;
+        transition: background 150ms ease;
+    }
+
+    .journal-ingredient-read-item[data-ingredient-drag]:hover {
+        background: color-mix(in srgb, var(--surface-muted) 55%, transparent);
+    }
+
+    body[data-ingredient-dragging],
+    body[data-ingredient-dragging] * {
+        cursor: grabbing !important;
+        user-select: none;
+    }
+
+    body[data-ingredient-dragging]
+        .journal-ingredient-read-item[data-ingredient-drag]:hover {
+        background: none;
+    }
+}
+
+/* The food's own row waits, faded, while it is carried. */
+.journal-ingredient-read-item[data-drag-source] {
+    opacity: 0.35;
+    transition: opacity 150ms ease;
+}
+
+.journal-meal-card[data-drop-target] {
+    border-radius: 20px;
+    outline: 2px solid var(--coral);
+    outline-offset: 2px;
+    background: color-mix(in srgb, var(--coral) 5%, var(--surface));
+}
+
+.journal-meal-card[data-drop-target] .saved-collection-swipe-content {
+    background: transparent;
+}
+
+/* The meal's kcal (and pictures) with the food added, shown even when the
+   meal is open. */
+.my-journal-wide
+    .journal-meal-card[data-drop-target]
+    .journal-meal-toggle
+    .journal-meal-glance {
+    opacity: 1;
+}
+
+.journal-meal-card[data-drop-target] .journal-meal-glance-kcal {
+    color: var(--coral);
+}
+
+.journal-new-meal-drop {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    justify-content: center;
+    height: 64px;
+    margin-top: 12px;
+    border: 1.5px dashed color-mix(in srgb, var(--coral) 55%, transparent);
+    border-radius: 20px;
+    background: color-mix(in srgb, var(--coral) 4%, transparent);
+    color: var(--coral);
+    font-size: 15px;
+    font-weight: 600;
+    animation: motion-fade-in var(--motion-fade) var(--motion-ease) both;
+    transition:
+        background 150ms ease,
+        border-color 150ms ease;
+}
+
+.my-journal-wide .journal-new-meal-drop {
+    margin-top: 0;
+}
+
+.journal-new-meal-drop svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-width: 2;
+}
+
+.journal-new-meal-drop[data-drop-target] {
+    border-style: solid;
+    border-color: var(--coral);
+    background: color-mix(in srgb, var(--coral) 12%, transparent);
+}
+
+.journal-ingredient-ghost {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 1000;
+    pointer-events: none;
+    will-change: transform;
+}
+
+.journal-ingredient-ghost-card {
+    position: relative;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    max-width: 320px;
+    padding: 8px 16px 8px 8px;
+    border-radius: 16px;
+    background: var(--surface);
+    box-shadow:
+        0 2px 6px rgb(28 38 35 / 8%),
+        0 14px 36px rgb(28 38 35 / 18%);
+    rotate: -2deg;
+    animation: journal-ingredient-lift 180ms var(--motion-ease) both;
+}
+
+@keyframes journal-ingredient-lift {
+    from {
+        opacity: 0;
+        scale: 0.92;
+        rotate: 0deg;
+    }
+}
+
+.journal-ingredient-ghost-card > :first-child,
+.journal-ingredient-ghost-card .meal-ingredient-thumbnail {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    object-fit: cover;
+}
+
+.journal-ingredient-ghost-name {
+    overflow: hidden;
+    color: var(--text-h-strong);
+    font-size: 15px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.journal-ingredient-ghost-amount {
+    flex: none;
+    color: var(--text-muted);
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Alt (Option) copies, as Finder: a ＋ on the card's corner. */
+.journal-ingredient-ghost-copy {
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--coral);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .journal-ingredient-ghost-card,
+    .journal-new-meal-drop {
+        animation: none;
+    }
+}

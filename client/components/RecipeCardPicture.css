@@ -1,0 +1,96 @@
+/* A recipe card's square picture (RecipeCardPicture), with a 16px radius. */
+.recipe-card-picture {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    box-sizing: border-box;
+    aspect-ratio: 1;
+    border-radius: 16px;
+    background: var(--surface);
+    transition:
+        box-shadow 200ms var(--motion-ease),
+        transform 200ms var(--motion-ease);
+}
+
+.recipe-card-picture > img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 400ms var(--motion-ease);
+}
+
+/* No photo: the first foods on a white tile, as a shop's basket. The
+   food pictures carry wide white margins, so each is drawn larger than
+   its cell and blended into the tile (its backdrop melts away), letting
+   the foods fill the tile and overlap a little without hiding each other. */
+.recipe-card-picture[data-foods] {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-content: center;
+    padding: 8%;
+    border: 1px solid var(--border-hairline);
+    isolation: isolate;
+}
+
+.recipe-card-picture[data-foods='1'] {
+    grid-template-columns: 1fr;
+    padding: 0;
+}
+
+/* Two foods: one high on the left, one low on the right. */
+.recipe-card-picture[data-foods='2'] {
+    grid-template-rows: 1fr 1fr;
+}
+
+.recipe-card-picture[data-foods='2'] > :last-child {
+    grid-row: 2;
+    grid-column: 2;
+}
+
+.recipe-card-picture[data-foods='3'] > :last-child {
+    grid-column: 1 / -1;
+    justify-self: center;
+    width: 50%;
+}
+
+.recipe-card-food {
+    display: block;
+    aspect-ratio: 1;
+    transition: transform 400ms var(--motion-ease);
+}
+
+.recipe-card-food > .meal-ingredient-thumbnail {
+    flex: none;
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+    object-fit: contain;
+}
+
+.recipe-card-food > img.meal-ingredient-thumbnail {
+    mix-blend-mode: multiply;
+    /* Their shadows reach the pictures' edges: fade the rim away. */
+    mask-image: radial-gradient(closest-side, #000 72%, transparent);
+    scale: 1.25;
+}
+
+.recipe-card-picture[data-foods='1'] img.meal-ingredient-thumbnail {
+    scale: 1.05;
+}
+
+.recipe-card-picture[data-foods='2'] img.meal-ingredient-thumbnail {
+    scale: 1.55;
+}
+
+.recipe-card-food > .meal-ingredient-thumbnail-fallback {
+    border-radius: 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .recipe-card-picture,
+    .recipe-card-picture > *,
+    .recipe-card-picture img {
+        transition: none;
+    }
+}

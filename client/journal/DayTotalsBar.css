@@ -1,37 +1,62 @@
-/* Phones only. A compact sticky header in the day overview's format: a
-   solid white card edge to edge with a soft shadow (no hard line), so it
-   lifts off the cream page and the numbers always read clearly, as
-   Airbnb's sticky headers do. It fades in with opacity only. A page with
-   its own header (a shared day) puts it below that header. */
+/* Phones only. A compact floating header in the day overview's format,
+   as iOS 26's floating bars and Airbnb's app float their search pill: a
+   frosted white capsule inset from the screen's edges with a soft
+   shadow, over a cream fade so the meals scrolling under it melt away
+   instead of crashing into it. It drops in with opacity and transform
+   only. A page with its own header (a shared day) puts it below that
+   header. */
 .day-totals-bar {
     display: none;
 }
 
 @media (max-width: 640px) {
     .day-totals-bar {
+        --bar-inset: 8px;
+
         position: fixed;
-        top: 0;
-        right: 0;
-        left: 0;
+        top: calc(var(--bar-inset) + env(safe-area-inset-top));
+        right: var(--bar-inset);
+        left: var(--bar-inset);
         z-index: 91;
         display: flex;
-        gap: 4px;
+        gap: 2px;
         align-items: center;
         box-sizing: border-box;
-        height: 56px;
-        padding: 0 4px;
-        background: var(--surface);
+        height: 60px;
+        padding: 0 2px;
+        border-radius: 22px;
+        background: color-mix(in srgb, var(--surface) 82%, transparent);
+        -webkit-backdrop-filter: saturate(180%) blur(24px);
+        backdrop-filter: saturate(180%) blur(24px);
         box-shadow:
-            0 1px 2px rgb(28 38 35 / 6%),
-            0 6px 18px rgb(28 38 35 / 8%);
+            inset 0 0 0 1px rgb(255 255 255 / 70%),
+            0 0 0 0.5px rgb(28 38 35 / 8%),
+            0 10px 30px rgb(28 38 35 / 12%);
         pointer-events: none;
         opacity: 0;
         visibility: hidden;
-        transform: translateY(-8px);
+        transform: translateY(-8px) scale(0.98);
         transition:
             opacity var(--motion-fade) var(--motion-ease),
             transform var(--motion-screen) var(--motion-ease),
             visibility 0s linear var(--motion-fade);
+    }
+
+    /* The cream fade behind it, from the screen's top edge to just
+       below the capsule (iOS 26's scroll edge effect). */
+    .day-totals-bar::before {
+        position: absolute;
+        top: calc(-1 * var(--bar-inset) - env(safe-area-inset-top));
+        right: calc(-1 * var(--bar-inset));
+        bottom: -28px;
+        left: calc(-1 * var(--bar-inset));
+        z-index: -1;
+        content: '';
+        background: linear-gradient(
+            var(--bg) 45%,
+            color-mix(in srgb, var(--bg) 0%, transparent)
+        );
+        pointer-events: none;
     }
 
     /* Drops in a few pixels as it fades, as iOS's compact title bar. */
@@ -44,29 +69,9 @@
             transform var(--motion-screen) var(--motion-ease);
     }
 
-    /* The calories' split along the bottom edge (carbs, protein, fat),
-       a thin line in the overview bar's colours. */
-    .day-totals-bar-split {
-        position: absolute;
-        right: 0;
-        bottom: 0;
-        left: 0;
-        height: 3px;
-        overflow: hidden;
-        background: var(--surface-muted);
-    }
-
-    .day-totals-bar-split > span {
-        position: absolute;
-        inset: 0;
-        background: var(--dot);
-        transform-origin: left;
-        transition: transform var(--motion-screen) var(--motion-ease);
-    }
-
     /* Below a page's own header (a shared day). */
     body:has(.shared-app) .day-totals-bar {
-        top: calc(var(--header-height) + 1px);
+        top: calc(var(--header-height) + 1px + var(--bar-inset));
     }
 
     /* ✕ and ✓ (editing) or their kept places, so nothing moves. */
@@ -108,14 +113,14 @@
         gap: 4px;
         align-items: center;
         color: var(--text-muted);
-        font-size: 10px;
+        font-size: 11px;
         font-weight: 500;
         line-height: 1.2;
     }
 
     .day-totals-bar-nutrient strong {
         color: var(--text-h-strong);
-        font-size: 13px;
+        font-size: 14px;
         font-weight: 700;
         line-height: 1.2;
         font-variant-numeric: tabular-nums;
@@ -136,7 +141,7 @@
     }
 
     .day-totals-bar-calories strong {
-        font-size: 16px;
+        font-size: 17px;
     }
 
     .day-totals-bar-nutrient[data-nutrient] small::before {
@@ -174,8 +179,13 @@
     .day-totals-bar > button {
         animation: none;
     }
+}
 
-    .day-totals-bar-split > span {
-        transition: none;
+/* Solid where people ask for less transparency. */
+@media (max-width: 640px) and (prefers-reduced-transparency: reduce) {
+    .day-totals-bar {
+        background: var(--surface);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
     }
 }

@@ -268,7 +268,10 @@ describe('My Meals collection', () => {
 
         const menu = screen.getByRole('menu', { name: 'Tofu bowl actions' });
         expect(menu).toBeInTheDocument();
-        expect(screen.getByRole('menuitem', { name: 'Edit' })).toHaveFocus();
+        // Add to My Diary leads the menu.
+        expect(
+            screen.getByRole('menuitem', { name: 'Add to My Diary' }),
+        ).toHaveFocus();
         fireEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
 
         expect(onEditRecipe).toHaveBeenCalledExactlyOnceWith(recipes[0]);
