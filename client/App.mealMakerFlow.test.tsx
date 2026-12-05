@@ -101,7 +101,7 @@ it('uses saved nutrition from Favourites, keeps nutrition edits and search/manua
     ).toBeVisible();
     expect(within(nutrition).getByRole('table')).toBeInTheDocument();
     expect(
-        within(nutrition).getByRole('heading', { name: 'Vitamins & minerals' }),
+        within(nutrition).getByRole('heading', { name: 'Key nutrients' }),
     ).toBeVisible();
     expect(
         within(nutrition).queryByRole('heading', {

@@ -143,6 +143,13 @@
     flex-wrap: wrap;
 }
 
+/* "Add photo" on its own line above the name. */
+:is(.recipe-detail, .create-recipe)
+    .meal-result-header:has(> .photo-picker-add-row) {
+    flex-wrap: wrap;
+    row-gap: 2px;
+}
+
 .meal-result-photo[data-has-photo] {
     flex: 1 0 100%;
     border-radius: 16px;
@@ -209,4 +216,11 @@
     .meal-ingredient-thumbnail {
     aspect-ratio: 3 / 2;
     max-height: 520px;
+}
+
+/* A recipe or food opened by its address, while it loads. */
+.sub-page-loading {
+    display: grid;
+    place-items: center;
+    min-height: 50svh;
 }

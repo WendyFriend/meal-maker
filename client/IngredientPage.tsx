@@ -28,6 +28,8 @@ import {
 } from './components/LabelScan';
 import { NutritionFixOptions } from './meal-generator/components/NutritionFixMenu';
 import { useLabelScan } from './hooks/useLabelScan';
+import { useMediaQuery } from './hooks/useMediaQuery';
+import { LISTING_QUERY } from './utils/breakpoints';
 import './IngredientDetail.css';
 import type { MicronutrientKey } from '../shared/micronutrients';
 const requiredFields = new Set<NutritionFieldId>([
@@ -88,6 +90,9 @@ export default function IngredientPage({
     // Why a label couldn't be read, shown in place of the numbers.
     const [scanError, setScanError] = useState<string | null>(null);
     // Label values fill the form for review; nothing saves until Save.
+    // From 1024px the picture sits large on a panel across the column
+    // (IngredientDetail.css), so it loads at full size.
+    const wide = useMediaQuery(LISTING_QUERY);
     const labelScan = useLabelScan({
         onFill: (nutrition) => {
             const { macros, micros } = labelFormValues(nutrition);
@@ -233,6 +238,7 @@ export default function IngredientPage({
                 <IngredientNutritionContent
                     ingredient={ingredient}
                     servingWeight={ingredient.servingWeight}
+                    overview
                     picture={
                         photoActions && (
                             <PhotoPicker
@@ -249,6 +255,7 @@ export default function IngredientPage({
                                             ingredient.servingWeight !==
                                             undefined
                                         }
+                                        size={wide ? 'full' : 128}
                                     />
                                 }
                                 actions={photoActions}

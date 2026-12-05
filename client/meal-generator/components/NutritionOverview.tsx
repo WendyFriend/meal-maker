@@ -22,6 +22,8 @@ type NutritionOverviewProps = {
     className?: string;
     /** For a batch recipe: the numbers are for one serving. */
     perServing?: boolean;
+    /** The calories' unit when it isn't "kcal" (e.g. "kcal per 100 g"). */
+    unitLabel?: string;
     /**
      * Nothing logged yet (an empty diary day): every number shows -- rather
      * than 0, as Apple Health and Fitness do, so no data never reads as a
@@ -47,6 +49,7 @@ export default function NutritionOverview({
     ariaLabel = 'Nutrition overview',
     className = '',
     perServing = false,
+    unitLabel,
     empty = false,
 }: NutritionOverviewProps) {
     const [hovered, setHovered] = useState<NutrientKey | null>(null);
@@ -84,6 +87,7 @@ export default function NutritionOverview({
         <section
             className={`nutrition-overview ${className}`.trim()}
             data-has-info={showInfo}
+            data-empty={empty || undefined}
             role={ariaLabel === 'Nutrition overview' ? undefined : 'group'}
             aria-label={ariaLabel}
             onPointerLeave={() => setHovered(null)}
@@ -132,9 +136,12 @@ export default function NutritionOverview({
                         serving changes words, never the layout. */}
                     <span
                         className="nutrition-overview-macro-label nutrition-overview-calories-unit"
-                        data-per-serving={perServing || undefined}
+                        data-per-serving={
+                            perServing || unitLabel ? true : undefined
+                        }
                     >
-                        {perServing ? 'kcal per serving' : 'kcal'}
+                        {unitLabel ??
+                            (perServing ? 'kcal per serving' : 'kcal')}
                     </span>
                 </div>
                 <div className="nutrition-overview-detail">

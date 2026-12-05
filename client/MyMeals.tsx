@@ -106,7 +106,7 @@ const RecipeCardDetail = memo(function RecipeCardDetail({
             <span>
                 {count} {count === 1 ? 'ingredient' : 'ingredients'}
             </span>
-            <span className="my-meals-card-nutrition">
+            <span className="collection-card-nutrition">
                 {nutrition ? (
                     <>
                         <b>{nutrition.calories} kcal</b>
@@ -490,7 +490,7 @@ export default function MyMeals({
     return (
         <section
             ref={containerRef}
-            className={`my-meals saved-collection${wide ? ' my-meals-wide' : ''}${isActive ? ' pull-refresh-active' : ''}`}
+            className={`my-meals saved-collection${wide ? ' collection-wide' : ''}${isActive ? ' pull-refresh-active' : ''}`}
             aria-labelledby="my-meals-heading"
             hidden={!isActive}
             inert={!isActive}
@@ -597,13 +597,13 @@ export default function MyMeals({
                     Photos', and nutrition always shows, so neither needs a
                     button here. */}
                 {wide && (
-                    <div className="my-meals-toolbar">
+                    <div className="collection-toolbar">
                         {searchField}
-                        <div className="my-meals-toolbar-end">
+                        <div className="collection-toolbar-end">
                             {/* Kept (hidden) while selecting, so the
                                 search never changes width. */}
                             <div
-                                className="my-meals-toolbar-buttons"
+                                className="collection-toolbar-buttons"
                                 inert={selecting}
                             >
                                 {newRecipeButton}
@@ -660,7 +660,7 @@ export default function MyMeals({
                 </div>
             ) : filtered.length ? (
                 <div
-                    className={`saved-collection-list${wide ? ' my-meals-grid' : ''}`}
+                    className={`saved-collection-list${wide ? ' collection-grid' : ''}`}
                     ref={listRef}
                 >
                     {filtered.map((recipe, index) => {

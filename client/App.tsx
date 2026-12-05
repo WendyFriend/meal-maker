@@ -10,7 +10,11 @@ import BottomNavigation from './navigation/BottomNavigation';
 import {
     mainPageFromPath,
     mainPagePaths,
+    foodPath,
+    NEW_RECIPE_PATH,
     pageConfig,
+    recipePath,
+    routeFromPath,
     subPageParent,
     type MainPage,
     type Page,
@@ -43,11 +47,13 @@ import Profile from './Profile';
 import RecipeDetail, { type RecipeNameEditor } from './RecipeDetail';
 import CreateRecipe from './CreateRecipe';
 import {
+    getRecipe,
     saveRecipe,
     setRecipePhotos,
     updateRecipe,
 } from './services/recipeService';
 import { withNewPhotos } from './services/photoService';
+import { opensCardsInNewTab } from './navigation/newTab';
 import { resetKeyboardRoom } from './utils/revealAboveKeyboard';
 import { PAGE_SCROLLER, pageScroller } from './utils/pageScroll';
 import { animate, MOTION } from './utils/motion';
@@ -115,7 +121,7 @@ function findIngredientByName<T extends IngredientInfo>(
 const NO_INGREDIENTS: UserIngredient[] = [];
 
 function initialPage(): Page {
-    return mainPageFromPath(window.location.pathname) ?? 'meal-maker';
+    return routeFromPath(window.location.pathname)?.page ?? 'meal-maker';
 }
 
 /** How far a page scrolls before reading down hides the header. */
@@ -155,8 +161,13 @@ function App() {
     const [ingredientsRefreshError, setIngredientsRefreshError] = useState('');
     const ingredientsRefreshPending = useRef(false);
     const ingredientsRequestId = useRef(0);
-    const [selectedSavedIngredientId, setSelectedSavedIngredientId] =
-        useState<string>();
+    // The saved food on its page; its address (/my-foods/<id>) may name it.
+    const [selectedSavedIngredientId, setSelectedSavedIngredientId] = useState(
+        () => {
+            const route = routeFromPath(window.location.pathname);
+            return route?.page === 'ingredient-detail' ? route.id : undefined;
+        },
+    );
     const [addIngredientDraft, setAddIngredientDraft] =
         useState<IngredientInfo>();
     const [addIngredientReferencePhoto, setAddIngredientReferencePhoto] =
@@ -186,8 +197,23 @@ function App() {
     );
 
     useEffect(() => {
-        const page = mainPageFromPath(window.location.pathname) ?? 'meal-maker';
+        const { pathname } = window.location;
+        const route = routeFromPath(pathname);
+        const page = mainPageFromPath(pathname) ?? 'meal-maker';
+        if (!route || route.page === page) {
+            window.history.replaceState({ page }, '', mainPagePaths[page]);
+            return;
+        }
+        // A sub-page's own address (a recipe, or a new one): a reload
+        // keeps its entry; opened fresh, its tab goes under it so Back
+        // returns there.
+        if (window.history.state?.page === route.page) return;
         window.history.replaceState({ page }, '', mainPagePaths[page]);
+        window.history.pushState(
+            { page: route.page, id: route.id },
+            '',
+            pathname,
+        );
     }, []);
     const ingredientDetailRef = useRef<DetailEditorHandle>(null);
     const pendingIngredientEdit = useRef(false);
@@ -258,6 +284,33 @@ function App() {
 
     // Recipe opened from the My Meals list; shown on the detail page.
     const [selectedRecipe, setSelectedRecipe] = useState<Recipe | undefined>();
+    // The recipe the address names (/my-recipes/<id>), loaded when opened
+    // by its address rather than from the list.
+    const [routeRecipeId, setRouteRecipeId] = useState(() => {
+        const route = routeFromPath(window.location.pathname);
+        return route?.page === 'recipe-detail' ? route.id : undefined;
+    });
+    // A recipe or food opened in a new tab may be changed there: its list
+    // reloads quietly when this tab is shown again.
+    const cardTabOpened = useRef<'recipe' | 'food' | undefined>(undefined);
+    const refreshAfterCardTab = useEffectEvent(() => {
+        const opened = cardTabOpened.current;
+        cardTabOpened.current = undefined;
+        if (opened === 'recipe') setRecipesRefreshKey((current) => current + 1);
+        if (opened === 'food') void refreshUserIngredients();
+    });
+    useEffect(() => {
+        function onShow() {
+            if (document.visibilityState !== 'visible') return;
+            if (cardTabOpened.current) refreshAfterCardTab();
+        }
+        document.addEventListener('visibilitychange', onShow);
+        window.addEventListener('focus', onShow);
+        return () => {
+            document.removeEventListener('visibilitychange', onShow);
+            window.removeEventListener('focus', onShow);
+        };
+    }, []);
     // A My Diary meal opened as a recipe (it may not be in My Recipes).
     const [planMealRecipe, setPlanMealRecipe] = useState<
         Recipe & { entryId: string }
@@ -499,12 +552,28 @@ function App() {
         let active = true;
 
         async function loadIngredients() {
+            let loaded: UserIngredient[] = [];
             try {
-                const ingredients = await getUserIngredients();
+                loaded = await getUserIngredients();
                 if (active && requestId === ingredientsRequestId.current)
-                    setUserIngredients(ingredients);
+                    setUserIngredients(loaded);
             } catch (error) {
                 if (active) console.error(error);
+            }
+            // A food opened by its address that isn't among this account's
+            // saved foods leaves for My Foods.
+            const route = routeFromPath(window.location.pathname);
+            if (
+                active &&
+                route?.page === 'ingredient-detail' &&
+                !loaded.some(({ ingredientId }) => ingredientId === route.id)
+            ) {
+                window.history.replaceState(
+                    { page: 'my-ingredients' },
+                    '',
+                    mainPagePaths['my-ingredients'],
+                );
+                setCurrentPage('my-ingredients');
             }
         }
 
@@ -520,15 +589,20 @@ function App() {
             const mainPage =
                 mainPageFromPath(window.location.pathname) ?? 'meal-maker';
             const detailPage = window.history.state?.page as Page | undefined;
+            const id = window.history.state?.id as string | undefined;
             const canRestoreDetail =
                 detailPage &&
                 subPageParent[detailPage] === mainPage &&
-                (detailPage !== 'recipe-detail' || selectedRecipe) &&
+                (detailPage !== 'recipe-detail' || selectedRecipe || id) &&
                 (detailPage !== 'plan-meal-detail' || planMealRecipe) &&
                 (detailPage !== 'meal-photo' || openPhoto) &&
                 (detailPage !== 'ingredient-detail' ||
-                    selectedSavedIngredientId);
+                    selectedSavedIngredientId ||
+                    id);
             const nextPage = canRestoreDetail ? detailPage : mainPage;
+            if (nextPage === 'recipe-detail' && id) setRouteRecipeId(id);
+            if (nextPage === 'ingredient-detail' && id)
+                setSelectedSavedIngredientId(id);
             setPageDirection(
                 subPageParent[currentPage] === nextPage ? 'right' : 'none',
             );
@@ -551,18 +625,62 @@ function App() {
         openPhoto,
     ]);
 
-    function navigateToPage(page: Page) {
+    // A recipe opened by its address (a reload, a bookmark, a new tab) is
+    // loaded; one that is gone, or not this account's, leaves for My
+    // Recipes.
+    const shownRecipe =
+        selectedRecipe &&
+        (!routeRecipeId || selectedRecipe.id === routeRecipeId);
+    useEffect(() => {
+        if (!userId || !routeRecipeId || currentPage !== 'recipe-detail')
+            return;
+        if (selectedRecipe?.id === routeRecipeId) return;
+        let active = true;
+        const leave = () => {
+            if (!active) return;
+            window.history.replaceState(
+                { page: 'my-recipes' },
+                '',
+                mainPagePaths['my-recipes'],
+            );
+            setRouteRecipeId(undefined);
+            setHasVisitedRecipes(true);
+            setCurrentPage('my-recipes');
+        };
+        getRecipe(routeRecipeId).then((recipe) => {
+            if (!active) return;
+            if (recipe) setSelectedRecipe(recipe);
+            else leave();
+        }, leave);
+        return () => {
+            active = false;
+        };
+    }, [userId, routeRecipeId, currentPage, selectedRecipe?.id]);
+
+    /** Opens `page`; `id` names the recipe or food it shows. */
+    function navigateToPage(page: Page, id?: string) {
         const isReturning = subPageParent[currentPage] === page;
         const isAdvancing = subPageParent[page] === currentPage;
 
         if (isAdvancing) {
+            // Create Recipe, a recipe and a saved food have addresses of
+            // their own; other sub-pages keep their tab's.
+            const path =
+                page === 'create-recipe'
+                    ? NEW_RECIPE_PATH
+                    : page === 'recipe-detail' && id
+                      ? recipePath(id)
+                      : page === 'ingredient-detail' && id
+                        ? foodPath(id)
+                        : undefined;
+            if (page === 'recipe-detail') setRouteRecipeId(id);
             if (window.history.state?.page === page) {
                 // A history entry for this sub-page is already current (e.g.
                 // after a forward gesture) — reuse it instead of stacking
                 // another one.
-                window.history.replaceState({ page }, '');
+                window.history.replaceState({ page, id }, '', path);
             } else {
-                window.history.pushState({ page }, '');
+                window.history.pushState({ page, id }, '', path);
             }
         } else if (isReturning) {
             // The in-app back button consumes the entry pushed on the way
@@ -588,7 +706,7 @@ function App() {
         pendingIngredientEdit.current = edit;
         setIngredientEditor({ editing: false, saving: false });
         setSelectedSavedIngredientId(ingredient.ingredientId);
-        navigateToPage('ingredient-detail');
+        navigateToPage('ingredient-detail', ingredient.ingredientId);
     }
 
     const getIngredientInfoFromStoredData = useCallback(
@@ -1354,6 +1472,7 @@ function App() {
                     }
                     trailing={
                         currentPage === 'recipe-detail' &&
+                        shownRecipe &&
                         selectedRecipe?.id ? (
                             <ShareButton
                                 className="page-header-share"
@@ -1409,15 +1528,36 @@ function App() {
                                         )?.scrollTop ?? 0;
                                     navigateToPage('add-ingredient');
                                 }}
-                                onOpen={(ingredient) =>
-                                    openSavedIngredient(ingredient)
-                                }
+                                onOpen={(ingredient) => {
+                                    if (opensCardsInNewTab()) {
+                                        // As recipe cards: the list stays
+                                        // here, and catches up on return.
+                                        cardTabOpened.current = 'food';
+                                        window.open(
+                                            foodPath(ingredient.ingredientId),
+                                            '_blank',
+                                            'noopener',
+                                        );
+                                        return;
+                                    }
+                                    openSavedIngredient(ingredient);
+                                }}
                                 onEdit={(ingredient) =>
                                     openSavedIngredient(ingredient, true)
                                 }
                             />
                         )}
 
+                        {currentPage === 'ingredient-detail' &&
+                            !selectedSavedIngredient && (
+                                <div
+                                    className="sub-page-loading"
+                                    role="status"
+                                    aria-label="Loading food"
+                                >
+                                    <LoadingSpinner size="large" />
+                                </div>
+                            )}
                         {currentPage === 'ingredient-detail' &&
                             selectedSavedIngredient && (
                                 <IngredientDetail
@@ -1518,31 +1658,53 @@ function App() {
                                 refreshKey={recipesRefreshKey}
                                 onCreate={() => navigateToPage('create-recipe')}
                                 onOpenRecipe={(recipe) => {
+                                    if (recipe.id && opensCardsInNewTab()) {
+                                        // As Airbnb's cards: the list stays
+                                        // here, and catches up on return.
+                                        cardTabOpened.current = 'recipe';
+                                        window.open(
+                                            recipePath(recipe.id),
+                                            '_blank',
+                                            'noopener',
+                                        );
+                                        return;
+                                    }
                                     setEditRecipeOnOpen(false);
                                     setSelectedRecipe(recipe);
-                                    navigateToPage('recipe-detail');
+                                    navigateToPage('recipe-detail', recipe.id);
                                 }}
                                 onEditRecipe={(recipe) => {
                                     setEditRecipeOnOpen(true);
                                     setSelectedRecipe(recipe);
-                                    navigateToPage('recipe-detail');
+                                    navigateToPage('recipe-detail', recipe.id);
                                 }}
                             />
                         )}
 
-                        {currentPage === 'recipe-detail' && selectedRecipe && (
-                            <RecipeDetail
-                                key={selectedRecipe.id}
-                                recipe={selectedRecipe}
-                                startInEditMode={editRecipeOnOpen}
-                                savedIngredients={userIngredients}
-                                onSave={saveMealChanges}
-                                onNameEditingChange={setRecipeNameEditor}
-                                photoActions={recipePhotoActions(
-                                    selectedRecipe,
-                                )}
-                            />
+                        {currentPage === 'recipe-detail' && !shownRecipe && (
+                            <div
+                                className="sub-page-loading"
+                                role="status"
+                                aria-label="Loading recipe"
+                            >
+                                <LoadingSpinner size="large" />
+                            </div>
                         )}
+                        {currentPage === 'recipe-detail' &&
+                            selectedRecipe &&
+                            shownRecipe && (
+                                <RecipeDetail
+                                    key={selectedRecipe.id}
+                                    recipe={selectedRecipe}
+                                    startInEditMode={editRecipeOnOpen}
+                                    savedIngredients={userIngredients}
+                                    onSave={saveMealChanges}
+                                    onNameEditingChange={setRecipeNameEditor}
+                                    photoActions={recipePhotoActions(
+                                        selectedRecipe,
+                                    )}
+                                />
+                            )}
 
                         {renderMealPhotoPage()}
 
@@ -1566,6 +1728,8 @@ function App() {
                             <CreateRecipe
                                 savedIngredients={userIngredients}
                                 onSave={createRecipe}
+                                onCancel={() => navigateToPage('my-recipes')}
+                                draftKey={user.id}
                             />
                         )}
                     </main>

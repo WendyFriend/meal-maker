@@ -154,17 +154,22 @@ export default function PageHeader({
         return (
             <header className="page-header page-header-create-recipe">
                 <div className="page-header-inner">
+                    {/* A reset, so the form discards its draft (it then
+                        leaves through its own onCancel). */}
                     <CancelButton
-                        onClick={onBack}
+                        type="reset"
+                        form={createForm.formId}
                         label={createForm.cancelLabel}
                     />
                     <span className="page-header-create-title">
                         {config.title}
                     </span>
+                    {/* Wide screens save from the form's own card. */}
                     <ConfirmButton
                         type="submit"
                         form={createForm.formId}
                         label={createForm.saveLabel}
+                        className="page-header-create-save"
                     />
                 </div>
             </header>

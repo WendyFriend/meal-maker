@@ -1,5 +1,6 @@
 import {
     act,
+    cleanup,
     fireEvent,
     render,
     screen,
@@ -10,7 +11,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import App from './App';
 import { mockPickerEnvironment } from './test/pickerEnvironment';
-import { getRecipes, saveRecipe } from './services/recipeService';
+import { getRecipe, getRecipes, saveRecipe } from './services/recipeService';
 import { getUserIngredients } from './services/ingredientService';
 import {
     getJournalEntries,
@@ -26,6 +27,7 @@ vi.mock('./services/ingredientService', () => ({
     getUserIngredients: vi.fn().mockResolvedValue([]),
 }));
 vi.mock('./services/recipeService', () => ({
+    getRecipe: vi.fn().mockResolvedValue(undefined),
     getRecipes: vi.fn().mockResolvedValue([]),
     updateRecipe: vi.fn(),
     deleteRecipe: vi.fn(),
@@ -633,4 +635,206 @@ it('still opens My Foods from the old My Ingredients address', async () => {
     expect(
         await screen.findByRole('heading', { name: 'My Foods' }),
     ).toBeInTheDocument();
+});
+
+const lentilSoup = {
+    id: 'recipe-1',
+    userId: 'user',
+    recipeName: 'Lentil soup',
+    ingredients: [],
+    instructions: [],
+};
+
+it('gives Create Recipe its own address and keeps its draft until ✕', async () => {
+    const user = userEvent.setup();
+    window.localStorage.removeItem('meal-maker:recipe-draft:user');
+    render(<App />);
+    await user.click(
+        within(screen.getByRole('navigation', { name: 'Main tabs' })).getByRole(
+            'button',
+            { name: 'Recipes' },
+        ),
+    );
+    await user.click(
+        await screen.findByRole('button', { name: 'Create recipe' }),
+    );
+    expect(window.location.pathname).toBe('/my-recipes/new');
+    await user.type(
+        screen.getByRole('textbox', { name: 'Recipe name' }),
+        'Lentil soup',
+    );
+
+    // Leaving by Back keeps the draft; coming back brings it.
+    act(() => window.history.back());
+    await waitFor(() => expect(window.location.pathname).toBe('/my-recipes'));
+    await user.click(screen.getByRole('button', { name: 'Create recipe' }));
+    expect(screen.getByRole('textbox', { name: 'Recipe name' })).toHaveValue(
+        'Lentil soup',
+    );
+
+    // ✕ discards it.
+    await user.click(
+        screen.getByRole('button', { name: 'Cancel creating recipe' }),
+    );
+    await waitFor(() => expect(window.location.pathname).toBe('/my-recipes'));
+    expect(
+        window.localStorage.getItem('meal-maker:recipe-draft:user'),
+    ).toBeNull();
+});
+
+it('opens /my-recipes/new directly, with My Recipes behind it', async () => {
+    window.history.replaceState(null, '', '/my-recipes/new');
+    render(<App />);
+    expect(
+        screen.getByRole('textbox', { name: 'Recipe name' }),
+    ).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/my-recipes/new');
+    act(() => window.history.back());
+    expect(
+        await screen.findByRole('heading', { name: 'My Recipes' }),
+    ).toBeInTheDocument();
+});
+
+it('gives a recipe its own address, loading it when opened directly', async () => {
+    const user = userEvent.setup();
+    vi.mocked(getRecipes).mockResolvedValue([lentilSoup]);
+    render(<App />);
+    await user.click(
+        within(screen.getByRole('navigation', { name: 'Main tabs' })).getByRole(
+            'button',
+            { name: 'Recipes' },
+        ),
+    );
+    await user.click(await screen.findByText('Lentil soup'));
+    expect(window.location.pathname).toBe('/my-recipes/recipe-1');
+    expect(getRecipe).not.toHaveBeenCalled();
+    cleanup();
+
+    vi.mocked(getRecipe).mockResolvedValue(lentilSoup);
+    window.history.replaceState(null, '', '/my-recipes/recipe-1');
+    render(<App />);
+    expect(
+        await screen.findByRole('heading', { name: 'Lentil soup' }),
+    ).toBeInTheDocument();
+    expect(getRecipe).toHaveBeenCalledWith('recipe-1');
+    act(() => window.history.back());
+    expect(
+        await screen.findByRole('heading', { name: 'My Recipes' }),
+    ).toBeInTheDocument();
+});
+
+it('leaves for My Recipes when a recipe’s address finds nothing', async () => {
+    vi.mocked(getRecipe).mockResolvedValue(undefined);
+    window.history.replaceState(null, '', '/my-recipes/gone');
+    render(<App />);
+    expect(
+        await screen.findByRole('heading', { name: 'My Recipes' }),
+    ).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/my-recipes');
+});
+
+it('opens a recipe card in a new tab on computers, as Airbnb does', async () => {
+    const user = userEvent.setup();
+    vi.mocked(getRecipes).mockResolvedValue([lentilSoup]);
+    vi.stubGlobal(
+        'matchMedia',
+        (query: string) =>
+            ({
+                matches: !query.includes('standalone'),
+                media: query,
+                addEventListener: () => {},
+                removeEventListener: () => {},
+                addListener: () => {},
+                removeListener: () => {},
+            }) as unknown as MediaQueryList,
+    );
+    const open = vi.fn();
+    vi.stubGlobal('open', open);
+    render(<App />);
+    await user.click(
+        within(screen.getByRole('navigation', { name: 'Primary' })).getByRole(
+            'button',
+            { name: 'Recipes' },
+        ),
+    );
+    await user.click(await screen.findByText('Lentil soup'));
+    expect(open).toHaveBeenCalledWith(
+        '/my-recipes/recipe-1',
+        '_blank',
+        'noopener',
+    );
+    expect(window.location.pathname).toBe('/my-recipes');
+});
+
+const savedLentils = {
+    ingredientId: 'food-1',
+    name: 'Lentils',
+    caloriesPer100g: 116,
+    proteinPer100g: 9,
+    carbohydratePer100g: 20,
+    fatPer100g: 0.4,
+};
+
+it('gives a saved food its own address, and opens it directly', async () => {
+    const user = userEvent.setup();
+    vi.mocked(getUserIngredients).mockResolvedValue([savedLentils]);
+    render(<App />);
+    await user.click(
+        within(screen.getByRole('navigation', { name: 'Main tabs' })).getByRole(
+            'button',
+            { name: 'Foods' },
+        ),
+    );
+    await user.click(await screen.findByText('Lentils'));
+    expect(window.location.pathname).toBe('/my-foods/food-1');
+    cleanup();
+
+    window.history.replaceState(null, '', '/my-foods/food-1');
+    render(<App />);
+    expect(
+        await screen.findByRole('heading', { name: 'Lentils' }),
+    ).toBeInTheDocument();
+    act(() => window.history.back());
+    expect(
+        await screen.findByRole('heading', { name: 'My Foods' }),
+    ).toBeInTheDocument();
+});
+
+it('leaves for My Foods when a food’s address finds nothing', async () => {
+    vi.mocked(getUserIngredients).mockResolvedValue([savedLentils]);
+    window.history.replaceState(null, '', '/my-foods/gone');
+    render(<App />);
+    expect(
+        await screen.findByRole('heading', { name: 'My Foods' }),
+    ).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/my-foods');
+});
+
+it('opens a food card in a new tab on computers, as recipe cards', async () => {
+    const user = userEvent.setup();
+    vi.mocked(getUserIngredients).mockResolvedValue([savedLentils]);
+    vi.stubGlobal(
+        'matchMedia',
+        (query: string) =>
+            ({
+                matches: !query.includes('standalone'),
+                media: query,
+                addEventListener: () => {},
+                removeEventListener: () => {},
+                addListener: () => {},
+                removeListener: () => {},
+            }) as unknown as MediaQueryList,
+    );
+    const open = vi.fn();
+    vi.stubGlobal('open', open);
+    render(<App />);
+    await user.click(
+        within(screen.getByRole('navigation', { name: 'Primary' })).getByRole(
+            'button',
+            { name: 'Foods' },
+        ),
+    );
+    await user.click(await screen.findByText('Lentils'));
+    expect(open).toHaveBeenCalledWith('/my-foods/food-1', '_blank', 'noopener');
+    expect(window.location.pathname).toBe('/my-foods');
 });

@@ -135,3 +135,57 @@
 .photo-picker-view {
     position: relative;
 }
+
+/* No photo yet on a recipe's page: a quiet line above the name, as
+   Notion's "Add cover", that fills in coral on hover. */
+.photo-picker-add-row {
+    flex: 0 0 100%;
+    display: flex;
+}
+
+.photo-picker-add {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    margin-left: -8px;
+    padding: 4px 10px 4px 8px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--text-muted);
+    font: inherit;
+    font-size: 14px;
+    font-weight: var(--font-weight-medium);
+    cursor: pointer;
+    transition:
+        background-color 150ms ease,
+        color 150ms ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.photo-picker-add svg {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.photo-picker-add:hover:not(:disabled),
+.photo-picker-add:active:not(:disabled) {
+    background: var(--accent-bg);
+    color: var(--coral);
+}
+
+.photo-picker-add:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.photo-picker-add:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}

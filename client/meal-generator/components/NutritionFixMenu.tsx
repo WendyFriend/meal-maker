@@ -23,7 +23,7 @@ const variants = {
         label: 'Doesn’t look right?',
         caption: 'Doesn’t look right?',
     },
-    // A text link under Vitamins & minerals, for wrong numbers.
+    // A text link under Key nutrients, for wrong numbers.
     link: {
         className: 'nutrition-fix-link',
         label: undefined,

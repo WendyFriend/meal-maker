@@ -10,6 +10,8 @@ import { IngredientCollectionContext } from '../../ingredients/IngredientCollect
 import IngredientThumbnail from './IngredientThumbnail';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import IngredientNutritionDetails from './IngredientNutritionDetails';
+import NutritionOverview from './NutritionOverview';
+import { macroPercentagesOf } from '../../utils/nutrition';
 import './IngredientNutritionContent.css';
 import type { MicronutrientEditor } from './MicronutrientList';
 import './NutritionOverview.css';
@@ -47,8 +49,6 @@ type IngredientNutritionContentProps = {
     headingLevel?: 'h1' | 'h4';
     headerAction?: ReactNode;
     variant?: 'page' | 'sheet';
-    /** Each nutrient's icon and colour, as on the meal (desktop dialog). */
-    colored?: boolean;
     editor?: IngredientNutritionEditor;
     onNutritionResolved?: (ingredient: IngredientInfo) => void;
     /** Shown beside the title, e.g. a small "Doesn't look right?" icon. */
@@ -76,6 +76,12 @@ type IngredientNutritionContentProps = {
      * column and vitamins show one serving, so the numbers read as eaten.
      */
     servingWeight?: number;
+    /**
+     * A food's own page: the totals as Recipe Detail's overview card (kcal
+     * and grams) instead of the macro energy line, so the two pages read
+     * alike. Sheets keep the line.
+     */
+    overview?: boolean;
 };
 
 const nutrients = [
@@ -122,7 +128,6 @@ export default function IngredientNutritionContent({
     headingLevel = 'h4',
     headerAction,
     variant = 'page',
-    colored = false,
     editor,
     onNutritionResolved,
     titleAccessory,
@@ -135,6 +140,7 @@ export default function IngredientNutritionContent({
     nutritionCover,
     detailsFooter,
     servingWeight,
+    overview = false,
 }: IngredientNutritionContentProps) {
     const lookupState = useMicronutrientLookup([ingredient], {
         // A recipe food is not a database food: never look one up for it.
@@ -226,6 +232,26 @@ export default function IngredientNutritionContent({
                 ) * 9,
         },
     ];
+    // The page's overview: one serving for a food added by servings, else
+    // 100 g; a new food's empty form shows a quiet zero, as Create Recipe.
+    const amountOf = (field: NutritionFieldId) => {
+        const value = editor ? editor.values[field] : resolvedIngredient[field];
+        return value === '' || value === undefined || value === null
+            ? NaN
+            : Number(value);
+    };
+    const overviewScale = servingWeight ? servingWeight / 100 : 1;
+    const overviewTotals = {
+        calories: amountOf('caloriesPer100g') * overviewScale,
+        carbohydrate: amountOf('carbohydratePer100g') * overviewScale,
+        protein: amountOf('proteinPer100g') * overviewScale,
+        fat: amountOf('fatPer100g') * overviewScale,
+    };
+    const overviewFiber = amountOf('fiberPer100g') * overviewScale;
+    const overviewBlank =
+        Boolean(editor) &&
+        Object.values(overviewTotals).every((value) => Number.isNaN(value));
+    const overviewKnown = Object.values(overviewTotals).every(Number.isFinite);
     const hasMacroData = macroEnergy.every(
         ({ calories }) => Number.isFinite(calories) && calories >= 0,
     );
@@ -462,156 +488,219 @@ export default function IngredientNutritionContent({
                             className="nutrition-facts"
                             aria-label="Nutrition facts"
                         >
-                            <section
-                                className="ingredient-macro-breakdown"
-                                aria-label="Macro energy breakdown"
-                                onPointerLeave={() => setHoveredMacro(null)}
-                                onBlur={(event) => {
-                                    if (
-                                        !event.currentTarget.contains(
-                                            event.relatedTarget,
-                                        )
-                                    )
-                                        setFocusedMacro(null);
-                                }}
-                                onKeyDown={(event) => {
-                                    if (
-                                        event.key === 'Escape' &&
-                                        activeKey !== null
-                                    ) {
-                                        event.preventDefault();
-                                        event.stopPropagation();
-                                        setHoveredMacro(null);
-                                        setFocusedMacro(null);
+                            {overview ? (
+                                <NutritionOverview
+                                    className={`nutrition-overview-card ingredient-nutrition-overview${overviewBlank ? ' nutrition-overview-quiet' : ''}`}
+                                    nutrition={
+                                        overviewBlank
+                                            ? {
+                                                  calories: 0,
+                                                  carbohydrate: 0,
+                                                  protein: 0,
+                                                  fat: 0,
+                                              }
+                                            : overviewTotals
                                     }
-                                }}
-                            >
-                                <ul className="ingredient-macro-legend">
-                                    {breakdown.map(
-                                        ({ key, label, color, percentage }) => (
-                                            <li
-                                                key={key}
-                                                data-macro={key}
-                                                data-active={activeKey === key}
-                                            >
-                                                <span
-                                                    className="ingredient-macro-dot"
-                                                    style={{
-                                                        background: color,
-                                                    }}
-                                                    aria-hidden="true"
-                                                />
-                                                <span>{label}</span>
-                                                <strong>
-                                                    {macroTotal > 0
-                                                        ? `${percentage}%`
-                                                        : '—'}
-                                                </strong>
-                                            </li>
-                                        ),
-                                    )}
-                                </ul>
-                                <div className="nutrition-overview-chart">
-                                    {activeMacro && (
-                                        <div
-                                            className="nutrition-overview-tooltip"
-                                            id={tooltipId}
-                                            role="tooltip"
-                                            style={{
-                                                left: `clamp(80px, ${tooltipCenter}%, calc(100% - 80px))`,
-                                            }}
-                                        >
-                                            <strong>{activeMacro.label}</strong>
-                                            <span>
-                                                {activeMacro.percentage}% of
-                                                macro energy
-                                            </span>
-                                        </div>
-                                    )}
-                                    <div
-                                        className="ingredient-macro-bar nutrition-overview-bar"
-                                        data-has-active={activeKey !== null}
-                                        role="group"
-                                        aria-label={
-                                            macroTotal > 0
-                                                ? breakdown
-                                                      .map(
-                                                          ({
-                                                              label,
-                                                              percentage,
-                                                          }) =>
-                                                              `${label}: ${percentage}% of macro energy`,
-                                                      )
-                                                      .join(', ')
-                                                : 'No macro energy breakdown available'
-                                        }
-                                    >
-                                        {breakdown
-                                            .filter(
-                                                ({ barPercentage }) =>
-                                                    barPercentage > 0,
+                                    fiber={{
+                                        grams: Number.isFinite(overviewFiber)
+                                            ? overviewFiber
+                                            : 0,
+                                        available:
+                                            overviewBlank ||
+                                            Number.isFinite(overviewFiber),
+                                        hasKnown:
+                                            overviewBlank ||
+                                            Number.isFinite(overviewFiber),
+                                        incomplete: false,
+                                    }}
+                                    percentages={
+                                        overviewKnown
+                                            ? macroPercentagesOf(overviewTotals)
+                                            : {
+                                                  carbohydrate: 0,
+                                                  protein: 0,
+                                                  fat: 0,
+                                              }
+                                    }
+                                    incomplete={
+                                        !overviewBlank && !overviewKnown
+                                    }
+                                    perServing={Boolean(servingWeight)}
+                                    unitLabel={
+                                        servingWeight
+                                            ? undefined
+                                            : 'kcal per 100 g'
+                                    }
+                                    showPartialInfo={false}
+                                />
+                            ) : (
+                                <section
+                                    className="ingredient-macro-breakdown"
+                                    aria-label="Macro energy breakdown"
+                                    onPointerLeave={() => setHoveredMacro(null)}
+                                    onBlur={(event) => {
+                                        if (
+                                            !event.currentTarget.contains(
+                                                event.relatedTarget,
                                             )
-                                            .map(
-                                                ({
-                                                    key,
-                                                    label,
-                                                    color,
-                                                    percentage,
-                                                    barPercentage,
-                                                }) => (
-                                                    <button
-                                                        type="button"
-                                                        key={key}
-                                                        className="nutrition-overview-segment"
-                                                        data-active={
-                                                            activeKey === key
-                                                        }
-                                                        aria-pressed={
-                                                            focusedMacro === key
-                                                        }
-                                                        aria-label={`${label}: ${percentage}% of macro energy`}
-                                                        aria-describedby={
-                                                            activeKey === key
-                                                                ? tooltipId
-                                                                : undefined
-                                                        }
-                                                        style={
-                                                            {
-                                                                '--macro-color':
-                                                                    color,
-                                                                width: `${barPercentage}%`,
-                                                            } as React.CSSProperties
-                                                        }
-                                                        onPointerEnter={(
-                                                            event,
-                                                        ) => {
-                                                            if (
-                                                                event.pointerType !==
-                                                                'touch'
-                                                            )
-                                                                setHoveredMacro(
+                                        )
+                                            setFocusedMacro(null);
+                                    }}
+                                    onKeyDown={(event) => {
+                                        if (
+                                            event.key === 'Escape' &&
+                                            activeKey !== null
+                                        ) {
+                                            event.preventDefault();
+                                            event.stopPropagation();
+                                            setHoveredMacro(null);
+                                            setFocusedMacro(null);
+                                        }
+                                    }}
+                                >
+                                    <ul className="ingredient-macro-legend">
+                                        {breakdown.map(
+                                            ({
+                                                key,
+                                                label,
+                                                color,
+                                                percentage,
+                                            }) => (
+                                                <li
+                                                    key={key}
+                                                    data-macro={key}
+                                                    data-active={
+                                                        activeKey === key
+                                                    }
+                                                >
+                                                    <span
+                                                        className="ingredient-macro-dot"
+                                                        style={{
+                                                            background: color,
+                                                        }}
+                                                        aria-hidden="true"
+                                                    />
+                                                    <span>{label}</span>
+                                                    <strong>
+                                                        {macroTotal > 0
+                                                            ? `${percentage}%`
+                                                            : '—'}
+                                                    </strong>
+                                                </li>
+                                            ),
+                                        )}
+                                    </ul>
+                                    <div className="nutrition-overview-chart">
+                                        {activeMacro && (
+                                            <div
+                                                className="nutrition-overview-tooltip"
+                                                id={tooltipId}
+                                                role="tooltip"
+                                                style={{
+                                                    left: `clamp(80px, ${tooltipCenter}%, calc(100% - 80px))`,
+                                                }}
+                                            >
+                                                <strong>
+                                                    {activeMacro.label}
+                                                </strong>
+                                                <span>
+                                                    {activeMacro.percentage}% of
+                                                    macro energy
+                                                </span>
+                                            </div>
+                                        )}
+                                        <div
+                                            className="ingredient-macro-bar nutrition-overview-bar"
+                                            data-has-active={activeKey !== null}
+                                            role="group"
+                                            aria-label={
+                                                macroTotal > 0
+                                                    ? breakdown
+                                                          .map(
+                                                              ({
+                                                                  label,
+                                                                  percentage,
+                                                              }) =>
+                                                                  `${label}: ${percentage}% of macro energy`,
+                                                          )
+                                                          .join(', ')
+                                                    : 'No macro energy breakdown available'
+                                            }
+                                        >
+                                            {breakdown
+                                                .filter(
+                                                    ({ barPercentage }) =>
+                                                        barPercentage > 0,
+                                                )
+                                                .map(
+                                                    ({
+                                                        key,
+                                                        label,
+                                                        color,
+                                                        percentage,
+                                                        barPercentage,
+                                                    }) => (
+                                                        <button
+                                                            type="button"
+                                                            key={key}
+                                                            className="nutrition-overview-segment"
+                                                            data-active={
+                                                                activeKey ===
+                                                                key
+                                                            }
+                                                            aria-pressed={
+                                                                focusedMacro ===
+                                                                key
+                                                            }
+                                                            aria-label={`${label}: ${percentage}% of macro energy`}
+                                                            aria-describedby={
+                                                                activeKey ===
+                                                                key
+                                                                    ? tooltipId
+                                                                    : undefined
+                                                            }
+                                                            style={
+                                                                {
+                                                                    '--macro-color':
+                                                                        color,
+                                                                    width: `${barPercentage}%`,
+                                                                } as React.CSSProperties
+                                                            }
+                                                            onPointerEnter={(
+                                                                event,
+                                                            ) => {
+                                                                if (
+                                                                    event.pointerType !==
+                                                                    'touch'
+                                                                )
+                                                                    setHoveredMacro(
+                                                                        key,
+                                                                    );
+                                                            }}
+                                                            onFocus={() =>
+                                                                setFocusedMacro(
+                                                                    key,
+                                                                )
+                                                            }
+                                                            onClick={(
+                                                                event,
+                                                            ) => {
+                                                                setFocusedMacro(
                                                                     key,
                                                                 );
-                                                        }}
-                                                        onFocus={() =>
-                                                            setFocusedMacro(key)
-                                                        }
-                                                        onClick={(event) => {
-                                                            setFocusedMacro(
-                                                                key,
-                                                            );
-                                                            event.currentTarget.focus(
-                                                                {
-                                                                    preventScroll: true,
-                                                                },
-                                                            );
-                                                        }}
-                                                    />
-                                                ),
-                                            )}
+                                                                event.currentTarget.focus(
+                                                                    {
+                                                                        preventScroll: true,
+                                                                    },
+                                                                );
+                                                            }}
+                                                        />
+                                                    ),
+                                                )}
+                                        </div>
                                     </div>
-                                </div>
-                            </section>
+                                </section>
+                            )}
                             <table
                                 className="nutrition-facts-table"
                                 data-per-serving={
@@ -731,7 +820,6 @@ export default function IngredientNutritionContent({
                             servingWeight={servingWeight}
                             footer={detailsFooter}
                             statusShown={lookupProblem !== undefined}
-                            colored={colored}
                         />
                     </div>
                 </div>

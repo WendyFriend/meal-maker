@@ -1,4 +1,5 @@
-const MENU_WIDTH = 188;
+/** The width context menus are drawn at. */
+export const MENU_WIDTH = 188;
 const MENU_HEIGHT = 106;
 
 export function contextMenuPosition(

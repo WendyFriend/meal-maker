@@ -22,6 +22,9 @@ import SavedCollectionRow from './components/SavedCollectionRow';
 import CollectionContextMenu from './components/CollectionContextMenu';
 import { contextMenuPosition } from './components/contextMenuPosition';
 import CollectionAddButton from './components/CollectionAddButton';
+import FoodCardPicture from './components/FoodCardPicture';
+import { useMediaQuery } from './hooks/useMediaQuery';
+import { LISTING_QUERY } from './utils/breakpoints';
 import { useUndoableDelete } from './hooks/useUndoableDelete';
 import { useArrivals } from './hooks/useRowExit';
 
@@ -45,6 +48,26 @@ type MyIngredientsProps = {
     onRefresh?: () => void;
 };
 
+/** A food card's line under its name: its calories, as a recipe card's. */
+function FoodCardDetail({ ingredient }: { ingredient: UserIngredient }) {
+    const { caloriesPer100g, servingWeight } = ingredient;
+    if (typeof caloriesPer100g !== 'number')
+        return <span>Nutrition unavailable</span>;
+    return (
+        <span className="collection-card-nutrition">
+            <b>
+                {Math.round(
+                    servingWeight
+                        ? (caloriesPer100g * servingWeight) / 100
+                        : caloriesPer100g,
+                )}{' '}
+                kcal
+            </b>
+            {servingWeight ? ' per serving' : ' per 100 g'}
+        </span>
+    );
+}
+
 export default function MyIngredients({
     ingredients,
     onDeleteMany,
@@ -58,6 +81,8 @@ export default function MyIngredients({
     onRefresh,
 }: MyIngredientsProps) {
     const [search, setSearch] = useState('');
+    // Wide screens: My Recipes' card grid (SavedCollection.css).
+    const wide = useMediaQuery(LISTING_QUERY);
     const [openSwipeId, setOpenSwipeId] = useState<string | null>(null);
     const [ingredientMenu, setIngredientMenu] = useState<IngredientMenu | null>(
         null,
@@ -111,6 +136,7 @@ export default function MyIngredients({
         endPress,
         clickItem,
         cancelSelection,
+        selectFrom,
         toggleSelection,
         toggleVisible,
         deleteSelected,
@@ -174,10 +200,51 @@ export default function MyIngredients({
         });
     }
 
+    const searchField = (
+        <div className="saved-collection-search-field">
+            <span className="saved-collection-search-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none">
+                    <circle cx="10.8" cy="10.8" r="6.8" />
+                    <path d="m16 16 4.2 4.2" />
+                </svg>
+            </span>
+            <input
+                className="saved-collection-search-input"
+                type="search"
+                value={search}
+                onChange={(event) => {
+                    setSearch(event.target.value);
+                    setOpenSwipeId(null);
+                    setIngredientMenu(null);
+                }}
+                placeholder="Search foods..."
+                aria-label="Search foods"
+            />
+        </div>
+    );
+    const selectionActions = (
+        <SelectionActions
+            count={selectedItems.length}
+            noun="food"
+            allVisibleSelected={allVisibleSelected}
+            toggleAllLabel={selectAllLabel}
+            selectableCount={selectableCount}
+            onToggleAll={toggleVisible}
+            onDelete={deleteSelected}
+            onCancel={cancelSelection}
+        />
+    );
+    const newFoodButton = (
+        <CollectionAddButton
+            label="New food"
+            onClick={() => setAddMode('choices')}
+        />
+    );
+
     return (
         <section
             ref={containerRef}
-            className={`my-ingredients saved-collection${isActive && onRefresh ? ' pull-refresh-active' : ''}`}
+            className={`my-ingredients saved-collection${wide ? ' collection-wide' : ''}${isActive && onRefresh ? ' pull-refresh-active' : ''}`}
             aria-labelledby="my-ingredients-heading"
             hidden={!isActive}
             inert={!isActive}
@@ -203,57 +270,52 @@ export default function MyIngredients({
                         selecting={selecting}
                         count={selectedItems.length}
                     />
-                    {selecting ? (
-                        <SelectionActions
-                            count={selectedItems.length}
-                            noun="ingredient"
-                            allVisibleSelected={allVisibleSelected}
-                            toggleAllLabel={selectAllLabel}
-                            selectableCount={selectableCount}
-                            onToggleAll={toggleVisible}
-                            onDelete={deleteSelected}
-                            onCancel={cancelSelection}
-                        />
+                    {wide ? (
+                        // Its count beside it in the shared chip, as on My
+                        // Recipes.
+                        !selecting &&
+                        visibleIngredients.length > 0 && (
+                            <span>
+                                {visibleIngredients.length}{' '}
+                                {visibleIngredients.length === 1
+                                    ? 'food'
+                                    : 'foods'}
+                            </span>
+                        )
+                    ) : selecting ? (
+                        selectionActions
                     ) : (
                         <div className="collection-title-actions">
                             {ingredients.length > 0 && (
                                 <SelectionToggle
                                     selecting={false}
-                                    noun="ingredient"
+                                    noun="food"
                                     onClick={toggleSelection}
                                 />
                             )}
-                            <CollectionAddButton
-                                label="New food"
-                                onClick={() => setAddMode('choices')}
-                            />
+                            {newFoodButton}
                         </div>
                     )}
                 </div>
+                {/* Wide screens: My Recipes' toolbar, search then New food
+                    (the selection's actions take its place); selecting
+                    starts from a card's hover check. */}
+                {wide && (
+                    <div className="collection-toolbar">
+                        {searchField}
+                        <div className="collection-toolbar-end">
+                            <div
+                                className="collection-toolbar-buttons"
+                                inert={selecting}
+                            >
+                                {newFoodButton}
+                            </div>
+                            {selecting && selectionActions}
+                        </div>
+                    </div>
+                )}
             </header>
-            <div className="saved-collection-search-field">
-                <span
-                    className="saved-collection-search-icon"
-                    aria-hidden="true"
-                >
-                    <svg viewBox="0 0 24 24" fill="none">
-                        <circle cx="10.8" cy="10.8" r="6.8" />
-                        <path d="m16 16 4.2 4.2" />
-                    </svg>
-                </span>
-                <input
-                    className="saved-collection-search-input"
-                    type="search"
-                    value={search}
-                    onChange={(event) => {
-                        setSearch(event.target.value);
-                        setOpenSwipeId(null);
-                        setIngredientMenu(null);
-                    }}
-                    placeholder="Search foods..."
-                    aria-label="Search foods"
-                />
-            </div>
+            {!wide && searchField}
             {refreshError && (
                 <div className="saved-collection-refresh-error" role="alert">
                     <span>{refreshError}</span>
@@ -268,14 +330,16 @@ export default function MyIngredients({
                 </p>
             )}
             {filteredIngredients.length > 0 ? (
-                <div className="saved-collection-list">
+                <div
+                    className={`saved-collection-list${wide ? ' collection-grid' : ''}`}
+                >
                     {filteredIngredients.map((ingredient) => {
                         const selected = isSelected(ingredient);
                         return (
                             <SwipeableCollectionRow
                                 key={ingredient.ingredientId}
                                 name={ingredient.name}
-                                enabled={!selecting}
+                                enabled={!wide && !selecting}
                                 open={
                                     isActive &&
                                     !selecting &&
@@ -295,25 +359,52 @@ export default function MyIngredients({
                                     style={exitStyle(ingredient.ingredientId)}
                                     id={`saved-ingredient-${ingredient.ingredientId}`}
                                     name={ingredient.name}
+                                    detail={
+                                        wide && (
+                                            <FoodCardDetail
+                                                ingredient={ingredient}
+                                            />
+                                        )
+                                    }
                                     media={
-                                        <IngredientThumbnail
-                                            name={ingredient.name}
-                                            size={64}
-                                            photoUrl={ingredient.photoUrl}
-                                            generic={
-                                                ingredient.servingWeight !==
-                                                undefined
-                                            }
-                                            fdcId={
-                                                ingredient.nutritionSource
-                                                    ?.fdcId ??
-                                                legacyFoodIds[
-                                                    normalizeIngredientName(
-                                                        ingredient.name,
-                                                    )
-                                                ]
-                                            }
-                                        />
+                                        wide ? (
+                                            <FoodCardPicture
+                                                name={ingredient.name}
+                                                photoUrl={ingredient.photoUrl}
+                                                generic={
+                                                    ingredient.servingWeight !==
+                                                    undefined
+                                                }
+                                                fdcId={
+                                                    ingredient.nutritionSource
+                                                        ?.fdcId ??
+                                                    legacyFoodIds[
+                                                        normalizeIngredientName(
+                                                            ingredient.name,
+                                                        )
+                                                    ]
+                                                }
+                                            />
+                                        ) : (
+                                            <IngredientThumbnail
+                                                name={ingredient.name}
+                                                size={64}
+                                                photoUrl={ingredient.photoUrl}
+                                                generic={
+                                                    ingredient.servingWeight !==
+                                                    undefined
+                                                }
+                                                fdcId={
+                                                    ingredient.nutritionSource
+                                                        ?.fdcId ??
+                                                    legacyFoodIds[
+                                                        normalizeIngredientName(
+                                                            ingredient.name,
+                                                        )
+                                                    ]
+                                                }
+                                            />
+                                        )
                                     }
                                     selecting={selecting}
                                     selected={selected}
@@ -326,6 +417,11 @@ export default function MyIngredients({
                                     onKeyActivate={resetClickSuppression}
                                     onMenu={(trigger, x, y) =>
                                         openMenu(ingredient, trigger, x, y)
+                                    }
+                                    onQuickSelect={
+                                        wide
+                                            ? () => selectFrom(ingredient)
+                                            : undefined
                                     }
                                 />
                             </SwipeableCollectionRow>

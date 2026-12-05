@@ -2097,7 +2097,7 @@ describe('My Diary', () => {
         ).toEqual(['Edit', 'Duplicate', 'Save to My Recipes', 'Delete']);
     });
 
-    it('opens the meal’s menu from a long press or right-click on its ingredients', async () => {
+    it('opens the meal’s menu from a long press or right-click on its ingredients, and a food’s from the food', async () => {
         render(<MyJournal />);
         const meal = await screen.findByRole('button', {
             name: 'Meal 1, Fruit snack',
@@ -2106,45 +2106,58 @@ describe('My Diary', () => {
         const ingredient = document.querySelector<HTMLElement>(
             '#journal-meal-1 .ingredient-section-row',
         )!;
-        vi.useFakeTimers();
-        try {
-            act(() => {
-                fireEvent.pointerDown(ingredient, {
-                    button: 0,
-                    pointerType: 'touch',
-                    clientX: 40,
-                    clientY: 300,
+        const area = document.querySelector<HTMLElement>(
+            '#journal-meal-1 .journal-meal-expand-pressable',
+        )!;
+        const hold = (target: HTMLElement) => {
+            vi.useFakeTimers();
+            try {
+                act(() => {
+                    fireEvent.pointerDown(target, {
+                        button: 0,
+                        pointerType: 'touch',
+                        clientX: 40,
+                        clientY: 300,
+                    });
+                    vi.advanceTimersByTime(450);
                 });
-                vi.advanceTimersByTime(450);
-            });
-        } finally {
-            vi.useRealTimers();
-        }
-        const menu = screen.getByRole('menu', { name: 'Fruit snack actions' });
-        expect(
+            } finally {
+                vi.useRealTimers();
+            }
+        };
+        const items = (menu: HTMLElement) =>
             within(menu)
                 .getAllByRole('menuitem')
-                .map((item) => item.textContent),
+                .map((item) => item.textContent);
+
+        // Held outside the foods: the meal's menu.
+        hold(area);
+        expect(
+            items(screen.getByRole('menu', { name: 'Fruit snack actions' })),
         ).toEqual(['Edit', 'Duplicate', 'Save to My Recipes', 'Delete']);
         fireEvent.keyDown(document, { key: 'Escape' });
         expect(screen.queryByRole('menu')).not.toBeInTheDocument();
 
-        // With a mouse, a food has its own menu; elsewhere in the open
-        // meal, right-click is still the meal's.
+        // A food held and let go without moving: the food's own menu.
+        hold(ingredient);
+        expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+        act(() => {
+            fireEvent.touchEnd(document);
+        });
+        const heldMenu = await screen.findByRole('menu', { name: /actions$/ });
+        expect(heldMenu).not.toHaveAccessibleName('Fruit snack actions');
+        expect(items(heldMenu)).toEqual(['Change Food', 'Duplicate', 'Delete']);
+        fireEvent.keyDown(document, { key: 'Escape' });
+
+        // With a mouse, right-click on a food is the food's, elsewhere in
+        // the open meal the meal's.
         fireEvent.pointerDown(ingredient, { button: 2, pointerType: 'mouse' });
         fireEvent.contextMenu(ingredient, { clientX: 40, clientY: 300 });
         const foodMenu = screen.getByRole('menu', { name: /actions$/ });
         expect(foodMenu).not.toHaveAccessibleName('Fruit snack actions');
-        expect(
-            within(foodMenu)
-                .getAllByRole('menuitem')
-                .map((item) => item.textContent),
-        ).toEqual(['Change Food', 'Duplicate', 'Delete']);
+        expect(items(foodMenu)).toEqual(['Change Food', 'Duplicate', 'Delete']);
         fireEvent.keyDown(document, { key: 'Escape' });
 
-        const area = document.querySelector<HTMLElement>(
-            '#journal-meal-1 .journal-meal-expand-pressable',
-        )!;
         fireEvent.pointerDown(area, { button: 2, pointerType: 'mouse' });
         fireEvent.contextMenu(area, { clientX: 40, clientY: 300 });
         expect(

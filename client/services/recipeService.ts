@@ -92,6 +92,21 @@ export async function getRecipes() {
     return (data as RecipeRow[]).map(toRecipe);
 }
 
+/** One of the user's recipes, for its own address; undefined if gone. */
+export async function getRecipe(id: string): Promise<Recipe | undefined> {
+    const { data, error } = await supabase
+        .from('recipes')
+        .select('*')
+        .eq('id', id)
+        .maybeSingle();
+
+    if (error) {
+        throw error;
+    }
+
+    return data ? toRecipe(data as RecipeRow) : undefined;
+}
+
 export async function updateRecipe(
     id: string,
     recipe: Recipe,

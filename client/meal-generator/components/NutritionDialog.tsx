@@ -650,7 +650,6 @@ export default function NutritionDialog({
                             ingredient={ingredientInfo}
                             servingWeight={servingWeight}
                             variant="sheet"
-                            colored={desktop}
                             titleAccessory={fixMenu('icon')}
                             // Desktop: no top bar, so the ☆ sits on the
                             // title's row, as Airbnb's Save beside a title.

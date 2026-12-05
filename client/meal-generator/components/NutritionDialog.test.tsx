@@ -159,7 +159,7 @@ it('offers every fix from a menu under the ingredient name', async () => {
     ).toHaveValue(34);
 });
 
-it('offers the same menu under Vitamins & minerals', async () => {
+it('offers the same menu under Key nutrients', async () => {
     const user = userEvent.setup();
     render(<Fixture />);
     const bottom = screen.getByRole('button', {

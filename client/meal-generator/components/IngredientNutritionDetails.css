@@ -204,40 +204,30 @@
     outline-offset: 3px;
 }
 
-/* Fibre's row, on its own before the vitamins and minerals. */
-.ingredient-fiber {
-    margin-bottom: 24px;
-}
-
-.ingredient-fiber .ingredient-micronutrients {
-    margin-bottom: 0;
-}
-
-/* `colored` lists (Meal Maker's wide result, the desktop ingredient
-   dialog): each row leads with its nutrient's icon, and its bar and
+/* Every list: each row leads with its nutrient's icon, and its bar and
    explanation take its colour (nutrientColors.css). */
-.ingredient-micronutrients-colored .ingredient-micronutrient-label {
+.ingredient-micronutrients .ingredient-micronutrient-label {
     gap: 10px;
 }
-.ingredient-micronutrients-colored .ingredient-micronutrient-icon {
+.ingredient-micronutrients .ingredient-micronutrient-icon {
     width: 28px;
     height: 28px;
     padding: 6px;
     stroke-width: 2;
 }
-.ingredient-micronutrients-colored .ingredient-micronutrient-trigger {
+.ingredient-micronutrients .ingredient-micronutrient-trigger {
     margin-right: auto;
 }
-.ingredient-micronutrients-colored progress,
-.ingredient-micronutrients-colored progress::-webkit-progress-bar {
+.ingredient-micronutrients progress,
+.ingredient-micronutrients progress::-webkit-progress-bar {
     background: var(--nutrient-tint);
 }
-.ingredient-micronutrients-colored progress::-webkit-progress-value {
+.ingredient-micronutrients progress::-webkit-progress-value {
     background: var(--nutrient-color);
 }
-.ingredient-micronutrients-colored progress::-moz-progress-bar {
+.ingredient-micronutrients progress::-moz-progress-bar {
     background: var(--nutrient-color);
 }
-.ingredient-micronutrients-colored .ingredient-micronutrient-explanation {
+.ingredient-micronutrients .ingredient-micronutrient-explanation {
     background: var(--nutrient-tint);
 }

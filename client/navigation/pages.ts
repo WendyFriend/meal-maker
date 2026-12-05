@@ -18,12 +18,45 @@ const legacyPaths: Record<string, MainPage> = {
     '/settings': 'profile',
 };
 
-export function mainPageFromPath(pathname: string): MainPage | undefined {
+/** Create Recipe's own address, as Shopify's /products/new. */
+export const NEW_RECIPE_PATH = '/my-recipes/new';
+
+/** A saved recipe's own address (Recipe Detail). */
+export function recipePath(id: string) {
+    return `/my-recipes/${encodeURIComponent(id)}`;
+}
+
+/** A saved food's own address (its page in My Foods). */
+export function foodPath(id: string) {
+    return `/my-foods/${encodeURIComponent(id)}`;
+}
+
+/** The page an address opens, with the recipe or food it names, if any. */
+export type Route = { page: Page; id?: string };
+
+export function routeFromPath(pathname: string): Route | undefined {
     const path = pathname.replace(/\/+$/, '') || '/';
-    if (legacyPaths[path]) return legacyPaths[path];
-    return (Object.entries(mainPagePaths) as [MainPage, string][]).find(
+    if (path === NEW_RECIPE_PATH) return { page: 'create-recipe' };
+    const recipe = /^\/my-recipes\/([^/]+)$/.exec(path);
+    if (recipe)
+        return { page: 'recipe-detail', id: decodeURIComponent(recipe[1]) };
+    const food = /^\/my-foods\/([^/]+)$/.exec(path);
+    if (food)
+        return { page: 'ingredient-detail', id: decodeURIComponent(food[1]) };
+    if (legacyPaths[path]) return { page: legacyPaths[path] };
+    const main = (Object.entries(mainPagePaths) as [MainPage, string][]).find(
         ([, route]) => route === path,
     )?.[0];
+    return main && { page: main };
+}
+
+/** The main tab an address belongs to (a sub-page's parent). */
+export function mainPageFromPath(pathname: string): MainPage | undefined {
+    const route = routeFromPath(pathname);
+    if (!route) return undefined;
+    return pageConfig[route.page].type === 'main'
+        ? (route.page as MainPage)
+        : subPageParent[route.page];
 }
 
 export const pageConfig = {

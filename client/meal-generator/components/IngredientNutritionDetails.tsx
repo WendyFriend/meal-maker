@@ -22,7 +22,6 @@ export default function IngredientNutritionDetails({
     footer,
     servingWeight,
     statusShown = false,
-    colored = false,
 }: {
     ingredient: IngredientInfo;
     lookupState: ReturnType<typeof useMicronutrientLookup>;
@@ -32,8 +31,6 @@ export default function IngredientNutritionDetails({
     servingWeight?: number;
     /** Why the lookup failed is already shown above. */
     statusShown?: boolean;
-    /** Each nutrient's icon, and its bar in its own colour (desktop). */
-    colored?: boolean;
 }) {
     const { data, loading, failed, unmatched, retry } = lookupState;
     const lookup = data[micronutrientLookupKey(ingredient.name)];
@@ -79,26 +76,12 @@ export default function IngredientNutritionDetails({
 
     return (
         <div className="ingredient-nutrition-details">
-            {/* Fibre isn't a vitamin or mineral, so it stands on its own,
-                a row like theirs just before their heading. Correcting the
-                numbers edits it in the table above. */}
-            {!micronutrientEditor && fiber !== undefined && (
-                <section className="ingredient-fiber" aria-label="Fiber">
-                    <ul
-                        className={`ingredient-micronutrients${colored ? ' ingredient-micronutrients-colored' : ''}`}
-                    >
-                        <FiberRow
-                            grams={fiber}
-                            basis={perServing ? 'per serving' : 'per 100 grams'}
-                            colored={colored}
-                        />
-                    </ul>
-                </section>
-            )}
             <section aria-label="Micronutrients" aria-busy={loading}>
                 <div className="ingredient-details-heading">
                     <div className="ingredient-details-title">
-                        <h3>Vitamins & minerals</h3>
+                        {/* As a recipe's Key Nutrients: fibre leads the
+                            vitamins and minerals. */}
+                        <h3>Key nutrients</h3>
                         <NutritionInfo>
                             {' '}
                             <p className="ingredient-details-note">
@@ -168,7 +151,19 @@ export default function IngredientNutritionDetails({
                             </p>
                         )}
                         <MicronutrientList
-                            colored={colored}
+                            leadingItem={
+                                !micronutrientEditor &&
+                                fiber !== undefined && (
+                                    <FiberRow
+                                        grams={fiber}
+                                        basis={
+                                            perServing
+                                                ? 'per serving'
+                                                : 'per 100 grams'
+                                        }
+                                    />
+                                )
+                            }
                             editor={micronutrientEditor}
                             amounts={shownAmounts}
                             basis={perServing ? 'per serving' : 'per 100 grams'}

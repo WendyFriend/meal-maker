@@ -40,8 +40,12 @@ export default function PhotoPicker({
     actions,
 }: {
     photos: PhotoSet;
-    /** Shown when there is no photo yet (the usual default picture). */
-    placeholder: ReactNode;
+    /**
+     * Shown when there is no photo yet (the usual default picture). Without
+     * one, an editable picker is a quiet "Add photo" line instead, as
+     * Notion's "Add cover" (a recipe's page), and a read-only one nothing.
+     */
+    placeholder?: ReactNode;
     /** What the photo is of, e.g. "recipe" ("Add recipe photo"). */
     label: string;
     className?: string;
@@ -215,17 +219,24 @@ export default function PhotoPicker({
             trigger={
                 shown ? (
                     badge
-                ) : (
+                ) : placeholder ? (
                     <>
                         {placeholder}
                         {busy ? spinner : badge}
+                    </>
+                ) : (
+                    <>
+                        <ActionSheetIcon symbol="photo" />
+                        Add photo
                     </>
                 )
             }
             triggerClassName={
                 shown
                     ? 'photo-picker-badge-button'
-                    : `photo-picker ${className}`.trim()
+                    : placeholder
+                      ? `photo-picker ${className}`.trim()
+                      : 'photo-picker-add'
             }
             triggerLabel={`Add ${label} photo`}
             triggerTitle="Add photo"
@@ -299,11 +310,17 @@ export default function PhotoPicker({
                     {busy ? spinner : actions && menu}
                 </span>
             ) : actions ? (
-                menu
+                placeholder ? (
+                    menu
+                ) : (
+                    <div className="photo-picker-add-row">{menu}</div>
+                )
             ) : (
-                <span className={`photo-picker ${className}`.trim()}>
-                    {placeholder}
-                </span>
+                placeholder && (
+                    <span className={`photo-picker ${className}`.trim()}>
+                        {placeholder}
+                    </span>
+                )
             )}
             {viewing && list.length > 0 && (
                 <PhotoViewer

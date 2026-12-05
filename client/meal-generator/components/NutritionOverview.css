@@ -328,3 +328,124 @@
         padding: 20px 14px 16px;
     }
 }
+
+/* As Airbnb's booking card ("$120 night", then the breakdown): the
+   calories on one line, a thin macro bar, then the macros as rows, name
+   left and amount right. My Diary's day card and Create Recipe's card on
+   wide screens. */
+.nutrition-overview.nutrition-overview-booking {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+}
+
+.nutrition-overview-booking .nutrition-overview-macros {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+}
+
+.nutrition-overview-booking
+    .nutrition-overview-macro.nutrition-overview-calories {
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: baseline;
+    gap: 6px;
+    padding: 0;
+    border: 0;
+}
+
+.nutrition-overview-booking .nutrition-overview-calories-unit {
+    height: auto;
+    color: var(--text-muted);
+    font-size: 17px;
+}
+
+.nutrition-overview-booking
+    .nutrition-overview-calories
+    .nutrition-overview-amount
+    strong {
+    font-size: 34px;
+    letter-spacing: -0.8px;
+}
+
+.nutrition-overview-booking .nutrition-overview-chart {
+    order: 1;
+    margin: 14px 0 10px;
+}
+
+.nutrition-overview-booking .nutrition-overview-bar {
+    height: 8px;
+}
+
+.nutrition-overview-booking .nutrition-overview-detail {
+    order: 2;
+}
+
+.nutrition-overview-booking .nutrition-overview-nutrients {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+}
+
+.nutrition-overview-booking
+    .nutrition-overview-nutrients
+    .nutrition-overview-macro {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    margin: 0 -10px;
+    padding: 9px 10px;
+    border-radius: 10px;
+}
+
+.nutrition-overview-booking .nutrition-overview-macro-label {
+    gap: 10px;
+    color: var(--text);
+    font-size: 15px;
+}
+
+.nutrition-overview-booking .nutrition-overview-dot {
+    flex-basis: 9px;
+    width: 9px;
+    height: 9px;
+}
+
+.nutrition-overview-booking
+    .nutrition-overview-nutrients
+    .nutrition-overview-amount {
+    gap: 3px;
+    font-size: 15px;
+}
+
+.nutrition-overview-booking
+    .nutrition-overview-nutrients
+    .nutrition-overview-amount
+    strong {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0;
+}
+
+.nutrition-overview-booking .nutrition-overview-info {
+    top: 4px;
+    right: 0;
+}
+
+/* Nothing yet: the numbers' places kept, quiet, as checkout totals before
+   anything is added. */
+.nutrition-overview-booking[data-empty] .nutrition-overview-amount strong {
+    color: var(--text-muted);
+    font-weight: 500;
+    opacity: 0.6;
+}
+
+/* Nothing entered yet (a new recipe or food): a quiet zero in the numbers'
+   places, as checkout totals show $0.00. */
+.nutrition-overview.nutrition-overview-quiet .nutrition-overview-amount,
+.nutrition-overview.nutrition-overview-quiet .nutrition-overview-amount strong {
+    color: var(--text-muted);
+    opacity: 0.7;
+}

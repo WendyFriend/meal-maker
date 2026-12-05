@@ -156,3 +156,175 @@
         transition: none;
     }
 }
+
+/* As Recipe Detail: the overview card under the title, and on wide
+   screens its 760px reading column and 30px title. */
+.ingredient-detail .ingredient-nutrition-overview {
+    margin: 0 0 24px;
+}
+
+@media (min-width: 1024px) {
+    .ingredient-detail {
+        max-width: 760px;
+    }
+
+    .ingredient-detail .ingredient-nutrition-name {
+        font-size: 30px;
+        letter-spacing: -0.6px;
+    }
+
+    /* The picture across the column above the name, as a recipe's hero.
+       The user's photo fills it (3:2, rounded, at most 520px tall). The
+       food's own picture is at most 256px, so like a product on
+       Instacart's or Apple's pages it stays near its own size, centred on
+       a full-width white panel, rather than blurring as it is enlarged. */
+    .ingredient-detail .ingredient-nutrition-header {
+        flex-wrap: wrap;
+        row-gap: 20px;
+    }
+
+    .ingredient-detail
+        .ingredient-nutrition-header
+        > :is(.meal-ingredient-thumbnail, .photo-picker) {
+        flex: 1 0 100%;
+        width: 100%;
+        height: 280px;
+        border-radius: 16px;
+    }
+
+    .ingredient-detail
+        .ingredient-nutrition-header
+        > .photo-picker[data-has-photo] {
+        flex: 1 0 100%;
+        width: 100%;
+        height: auto;
+        border-radius: 16px;
+    }
+
+    .ingredient-detail
+        .ingredient-nutrition-header
+        > .photo-picker[data-has-photo]
+        .photo-picker-image {
+        width: 100%;
+        height: auto;
+        max-height: 520px;
+        aspect-ratio: 3 / 2;
+        border-radius: 16px;
+        object-fit: cover;
+    }
+
+    /* The title takes its own line under the picture. */
+    .ingredient-detail .ingredient-nutrition-title {
+        flex: 1 0 100%;
+    }
+
+    .ingredient-detail
+        .ingredient-nutrition-header
+        > .photo-picker:not([data-has-photo]),
+    .ingredient-detail
+        .ingredient-nutrition-header
+        > .meal-ingredient-thumbnail {
+        overflow: hidden;
+        box-sizing: border-box;
+        border: 1px solid var(--border-hairline);
+        background: var(--surface);
+    }
+
+    .ingredient-detail
+        .ingredient-nutrition-header
+        > .photo-picker:not([data-has-photo]) {
+        display: grid;
+        place-items: center;
+    }
+
+    .ingredient-detail
+        .ingredient-nutrition-header
+        > .photo-picker:not([data-has-photo])
+        > .meal-ingredient-thumbnail {
+        width: 220px;
+        height: 220px;
+        border-radius: 0;
+    }
+
+    /* Without a picker (no photo actions), the picture itself is centred
+       in the panel by its padding. */
+    .ingredient-detail
+        .ingredient-nutrition-header
+        > img.meal-ingredient-thumbnail {
+        padding-block: 30px;
+        object-fit: contain;
+    }
+
+    .ingredient-detail
+        .ingredient-nutrition-header
+        > .photo-picker:not([data-has-photo])
+        > img.meal-ingredient-thumbnail {
+        object-fit: contain;
+        mix-blend-mode: multiply;
+    }
+
+    .ingredient-detail
+        .ingredient-nutrition-header
+        > .photo-picker:not([data-has-photo])
+        > .meal-ingredient-thumbnail-fallback {
+        background: none;
+    }
+
+    .ingredient-detail
+        .ingredient-nutrition-header
+        .meal-ingredient-thumbnail-fallback
+        svg {
+        width: 72px;
+        height: 72px;
+        stroke-width: 1.2;
+    }
+
+    /* The camera badge, inside the corner as on a recipe's photo. */
+    .ingredient-detail
+        .ingredient-nutrition-header
+        > .photo-picker:not([data-has-photo])
+        > .photo-picker-badge,
+    .ingredient-detail
+        .ingredient-nutrition-header
+        .photo-picker-badge-button
+        .photo-picker-badge {
+        width: 32px;
+        height: 32px;
+        border: 0;
+        box-shadow: 0 1px 4px rgb(0 0 0 / 25%);
+    }
+
+    .ingredient-detail
+        .ingredient-nutrition-header
+        > .photo-picker:not([data-has-photo])
+        > .photo-picker-badge {
+        right: 12px;
+        bottom: 12px;
+    }
+
+    .ingredient-detail .ingredient-nutrition-header .photo-picker-badge-button {
+        right: 6px;
+        bottom: 6px;
+    }
+
+    .ingredient-detail .ingredient-nutrition-header .photo-picker-badge svg {
+        width: 17px;
+        height: 17px;
+    }
+
+    /* Type as Recipe Detail's: the facts at 16px (its section headers),
+       their small print at 13px. Key nutrients are already the recipe's. */
+    .ingredient-detail .nutrition-facts-table {
+        font-size: 16px;
+    }
+
+    .ingredient-detail .nutrition-facts-table thead th,
+    .ingredient-detail .nutrition-facts-note {
+        font-size: 13px;
+    }
+
+    .ingredient-detail
+        :is(.nutrition-facts-unit, .nutrition-facts-unavailable) {
+        font-size: 14px;
+    }
+}

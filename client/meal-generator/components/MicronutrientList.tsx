@@ -31,7 +31,6 @@ export default function MicronutrientList({
     editor,
     contributionScope,
     leadingItem,
-    colored = false,
 }: {
     amounts: MicronutrientValues;
     contributionScope?: string;
@@ -39,17 +38,13 @@ export default function MicronutrientList({
     basis?: string;
     contributions?: MicronutrientContributions;
     leadingItem?: ReactNode;
-    /** Each nutrient's icon, and its bar in its own colour (wide screens). */
-    colored?: boolean;
 }) {
     const [expandedNutrient, setExpandedNutrient] = useState<
         (typeof MICRONUTRIENTS)[number]['key'] | null
     >(null);
     const detailsId = useId();
     return (
-        <ul
-            className={`ingredient-micronutrients${colored ? ' ingredient-micronutrients-colored' : ''}`}
-        >
+        <ul className="ingredient-micronutrients">
             {leadingItem}
             {MICRONUTRIENTS.map(({ key, label, unit, dailyValue }) => {
                 const inputValue =
@@ -81,12 +76,10 @@ export default function MicronutrientList({
                 return (
                     <li key={key} data-nutrient={key}>
                         <div className="ingredient-micronutrient-label">
-                            {colored && (
-                                <NutrientIcon
-                                    id={key}
-                                    className="ingredient-micronutrient-icon"
-                                />
-                            )}
+                            <NutrientIcon
+                                id={key}
+                                className="ingredient-micronutrient-icon"
+                            />
                             <button
                                 type="button"
                                 className="ingredient-micronutrient-trigger"

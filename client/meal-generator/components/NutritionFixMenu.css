@@ -38,7 +38,7 @@
     color: var(--accent);
 }
 
-/* Centred text link at the end of Vitamins & minerals. */
+/* Centred text link at the end of Key nutrients. */
 .nutrition-fix-link {
     display: flex;
     align-items: center;

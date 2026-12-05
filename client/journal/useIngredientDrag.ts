@@ -8,12 +8,16 @@ import {
 import { flushSync } from 'react-dom';
 import { reducedMotion } from '../utils/motion';
 import { pageScroller } from '../utils/pageScroll';
+import { LONG_PRESS_MS } from '../hooks/useLongPressReorder';
 
 /** The drop zone that makes a new meal from the dragged food. */
 export const NEW_MEAL_DROP = 'new-meal';
 
 /** Pixels a mouse moves before a press becomes a drag (a click otherwise). */
 const DRAG_THRESHOLD = 6;
+/** How far a finger may stray during a hold (further, and it scrolls), and
+ *  after lifting still counts as a hold that opens the menu. */
+const HOLD_TOLERANCE = 10;
 /** How close to the scroller's top or bottom edge the page starts scrolling. */
 const EDGE = 56;
 const MAX_SCROLL_SPEED = 14;
@@ -40,6 +44,8 @@ type OwnRows = {
 
 type Press = IngredientDragSource & {
     row: HTMLElement;
+    /** A finger (or pen): it lifts after a hold, as iOS lists. */
+    touch: boolean;
     x: number;
     y: number;
     offsetX: number;
@@ -56,8 +62,13 @@ type Press = IngredientDragSource & {
  * where it will land. Dragged off the meal list it is removed (the ghost
  * says so first). Esc puts it back. Near the top or bottom of the
  * page it scrolls. The pointer moves the ghost straight in the DOM, so a
- * drag only re-renders when the target changes. Touch keeps its long
- * press, which lifts the whole meal.
+ * drag only re-renders when the target changes.
+ *
+ * A finger holds first, as iOS context menus with drag: a long press lifts
+ * the food (`data-pressing` shows the hold building up), moving carries it
+ * as a mouse does (but never removes it: Delete is in its menu), and
+ * letting go without moving calls `onHold` with where it was held, to open
+ * the food's menu. Elements marked `data-no-food-drag` never start one.
  */
 export function useIngredientDrag({
     listRef,
@@ -66,6 +77,7 @@ export function useIngredientDrag({
     onDrop,
     onReorder,
     onRemove,
+    onHold,
 }: {
     listRef: RefObject<HTMLElement | null>;
     enabled: boolean;
@@ -79,6 +91,11 @@ export function useIngredientDrag({
     onReorder: (source: IngredientDragSource, to: number) => void;
     /** Removes the food (dragged away from the meals). */
     onRemove: (source: IngredientDragSource) => void;
+    /** A finger held the food and let go without moving it. */
+    onHold?: (
+        source: IngredientDragSource,
+        point: { x: number; y: number },
+    ) => void;
 }) {
     const [dragging, setDragging] = useState<IngredientDragSource | null>(null);
     const [over, setOver] = useState<string | null>(null);
@@ -86,10 +103,13 @@ export function useIngredientDrag({
     const [mode, setMode] = useState<IngredientDragMode>(null);
     const ghostRef = useRef<HTMLDivElement>(null);
     const pointer = useRef({ x: 0, y: 0, offsetX: 0, offsetY: 0 });
-    const latest = useRef({ canDrop, onDrop, onReorder, onRemove });
+    const latest = useRef({ canDrop, onDrop, onReorder, onRemove, onHold });
     useLayoutEffect(() => {
-        latest.current = { canDrop, onDrop, onReorder, onRemove };
+        latest.current = { canDrop, onDrop, onReorder, onRemove, onHold };
     });
+    // Lifts a food being held now (Android's own long press, `contextmenu`,
+    // can come first); set while a list is watched.
+    const holdNowRef = useRef<() => boolean>(() => false);
 
     // The ghost mounts after the drag starts: put it under the pointer.
     useLayoutEffect(() => {
@@ -107,6 +127,9 @@ export function useIngredientDrag({
         let own: OwnRows | null = null;
         let currentMode: IngredientDragMode = null;
         let reorderTo: number | null = null;
+        let holdTimer = 0;
+        /** How far a finger has carried the lifted food. */
+        let travel = 0;
 
         function measureOwn(row: HTMLElement): OwnRows | null {
             const list = row.parentElement;
@@ -215,7 +238,11 @@ export function useIngredientDrag({
                 return;
             }
             showReorder(null);
-            setModeTo(contains(list!, x, y, AWAY_MARGIN) ? null : 'remove');
+            setModeTo(
+                press?.touch || contains(list!, x, y, AWAY_MARGIN)
+                    ? null
+                    : 'remove',
+            );
         }
         // Scrolls while the pointer rests near an edge, then finds what is
         // under it now.
@@ -251,29 +278,60 @@ export function useIngredientDrag({
         }
 
         function onPointerDown(event: PointerEvent) {
-            if (event.pointerType !== 'mouse' || event.button !== 0) return;
+            if (event.button !== 0 || press) return;
             const target = event.target as Element;
+            if (target.closest('[data-no-food-drag]')) return;
             const row = target.closest<HTMLElement>('[data-ingredient-drag]');
             const meal = row?.closest<HTMLElement>('[data-reorder-id]');
             if (!row || !meal || !list!.contains(row)) return;
             const bounds = row.getBoundingClientRect();
+            const touch = event.pointerType !== 'mouse';
+            const offsetX = event.clientX - bounds.left;
+            const offsetY = event.clientY - bounds.top;
             press = {
                 mealId: meal.dataset.reorderId!,
                 index: Number(row.dataset.ingredientDrag),
                 row,
+                touch,
                 x: event.clientX,
                 y: event.clientY,
-                offsetX: Math.min(event.clientX - bounds.left, 48),
-                offsetY: Math.min(event.clientY - bounds.top, 28),
+                // A finger lifts the food where it lies; a mouse carries
+                // it by its corner, clear of the pointer.
+                offsetX: touch ? offsetX : Math.min(offsetX, 48),
+                offsetY: touch ? offsetY : Math.min(offsetY, 28),
             };
+            pointer.current = {
+                x: event.clientX,
+                y: event.clientY,
+                offsetX: press.offsetX,
+                offsetY: press.offsetY,
+            };
+            if (touch) {
+                row.dataset.pressing = '';
+                holdTimer = window.setTimeout(liftHeld, LONG_PRESS_MS);
+            }
             window.addEventListener('pointermove', onPointerMove);
             window.addEventListener('pointerup', onPointerUp);
-            window.addEventListener('pointercancel', finish);
+            window.addEventListener('pointercancel', onPointerCancel);
             window.addEventListener('keydown', onKeyDown);
         }
 
         function onPointerMove(event: PointerEvent) {
             if (!press) return;
+            // A finger is followed by touch events once lifted (pointer
+            // events stop when the browser thinks of scrolling); before
+            // that, moving means scrolling.
+            if (press.touch) {
+                if (
+                    !started &&
+                    Math.hypot(
+                        event.clientX - press.x,
+                        event.clientY - press.y,
+                    ) > HOLD_TOLERANCE
+                )
+                    finish();
+                return;
+            }
             pointer.current = {
                 x: event.clientX,
                 y: event.clientY,
@@ -288,20 +346,73 @@ export function useIngredientDrag({
                     ) < DRAG_THRESHOLD
                 )
                     return;
-                started = true;
-                own = measureOwn(press.row);
-                window.getSelection()?.removeAllRanges();
-                press.row.dataset.dragSource = '';
-                document.body.dataset.ingredientDragging = '';
-                setDragging({ mealId: press.mealId, index: press.index });
+                start();
             }
             event.preventDefault();
             setCopy(event.altKey);
             frame ||= requestAnimationFrame(tick);
         }
 
+        function start() {
+            if (!press) return;
+            started = true;
+            own = measureOwn(press.row);
+            window.getSelection()?.removeAllRanges();
+            press.row.dataset.dragSource = '';
+            document.body.dataset.ingredientDragging = '';
+            setDragging({ mealId: press.mealId, index: press.index });
+        }
+
+        /** A finger has held the food long enough: it lifts. */
+        function liftHeld() {
+            window.clearTimeout(holdTimer);
+            holdTimer = 0;
+            if (!press?.touch || started) return false;
+            delete press.row.dataset.pressing;
+            navigator.vibrate?.(10);
+            travel = 0;
+            start();
+            document.addEventListener('touchmove', onTouchMove, {
+                passive: false,
+                capture: true,
+            });
+            document.addEventListener('touchend', onTouchEnd, true);
+            document.addEventListener('touchcancel', onTouchEnd, true);
+            return true;
+        }
+        holdNowRef.current = liftHeld;
+
+        function onTouchMove(event: TouchEvent) {
+            if (!press || event.touches.length !== 1) return;
+            // Hold the page still while the food follows the finger.
+            if (event.cancelable) event.preventDefault();
+            const { clientX: x, clientY: y } = event.touches[0];
+            travel = Math.max(travel, Math.hypot(x - press.x, y - press.y));
+            pointer.current = { ...pointer.current, x, y };
+            frame ||= requestAnimationFrame(tick);
+        }
+        function onTouchEnd(event: TouchEvent) {
+            // No tap after a hold or drag: its focus change would close
+            // the menu just opened, and its click would open the food.
+            if (event.cancelable) event.preventDefault();
+            release(false);
+        }
+
+        // A finger that has lifted the food carries on through touch
+        // events, whatever the browser does with its pointer.
+        function onPointerCancel() {
+            if (!(press?.touch && started)) finish();
+        }
+
         function onPointerUp(event: PointerEvent) {
+            // A lifted finger lets go through `touchend`.
+            if (press?.touch && started) return;
+            release(event.altKey);
+        }
+
+        function release(copyKey: boolean) {
             const source = press;
+            const held = Boolean(source?.touch) && travel <= HOLD_TOLERANCE;
             const target = overId;
             const wasDragging = started;
             const landing = currentMode;
@@ -341,18 +452,13 @@ export function useIngredientDrag({
                     }),
                 0,
             );
+            const food = { mealId: source.mealId, index: source.index };
+            // Held and let go: its menu, where it was held.
+            if (held)
+                latest.current.onHold?.(food, { x: source.x, y: source.y });
             // `canDrop` already turned down the food's own meal.
-            if (target)
-                latest.current.onDrop(
-                    { mealId: source.mealId, index: source.index },
-                    target,
-                    event.altKey,
-                );
-            else if (landing === 'remove')
-                latest.current.onRemove({
-                    mealId: source.mealId,
-                    index: source.index,
-                });
+            else if (target) latest.current.onDrop(food, target, copyKey);
+            else if (landing === 'remove') latest.current.onRemove(food);
         }
 
         function onKeyDown(event: KeyboardEvent) {
@@ -369,7 +475,13 @@ export function useIngredientDrag({
         function finish() {
             cancelAnimationFrame(frame);
             frame = 0;
-            if (press) delete press.row.dataset.dragSource;
+            window.clearTimeout(holdTimer);
+            holdTimer = 0;
+            travel = 0;
+            if (press) {
+                delete press.row.dataset.dragSource;
+                delete press.row.dataset.pressing;
+            }
             clearReorder();
             own = null;
             press = null;
@@ -384,8 +496,11 @@ export function useIngredientDrag({
             }
             window.removeEventListener('pointermove', onPointerMove);
             window.removeEventListener('pointerup', onPointerUp);
-            window.removeEventListener('pointercancel', finish);
+            window.removeEventListener('pointercancel', onPointerCancel);
             window.removeEventListener('keydown', onKeyDown);
+            document.removeEventListener('touchmove', onTouchMove, true);
+            document.removeEventListener('touchend', onTouchEnd, true);
+            document.removeEventListener('touchcancel', onTouchEnd, true);
         }
 
         list.addEventListener('pointerdown', onPointerDown);
@@ -393,11 +508,17 @@ export function useIngredientDrag({
         return () => {
             list.removeEventListener('pointerdown', onPointerDown);
             window.removeEventListener('keyup', onKeyUp);
+            holdNowRef.current = () => false;
             finish();
         };
     }, [enabled, listRef]);
 
-    return { dragging, over, copying, mode, ghostRef };
+    /** Lifts a food a finger is holding at once; false if none is. */
+    function holdNow() {
+        return holdNowRef.current();
+    }
+
+    return { dragging, over, copying, mode, ghostRef, holdNow };
 }
 
 /**

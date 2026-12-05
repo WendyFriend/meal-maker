@@ -17,7 +17,10 @@ import type {
 import type { MealIngredient, UserIngredient } from '../shared/types/types';
 import LoadingSpinner from './components/LoadingSpinner';
 import CollectionContextMenu from './components/CollectionContextMenu';
-import { contextMenuPosition } from './components/contextMenuPosition';
+import {
+    contextMenuPosition,
+    MENU_WIDTH,
+} from './components/contextMenuPosition';
 import SwipeableCollectionRow from './components/SwipeableCollectionRow';
 import MealMicronutrients from './meal-generator/components/MealMicronutrients';
 import NutritionOverview from './meal-generator/components/NutritionOverview';
@@ -584,6 +587,17 @@ export default function MyJournal({
             const entry = mealOf(source);
             if (entry) void deleteFood(entry, source.index);
         },
+        // A finger held a food and let go: its menu, where it was held.
+        onHold: (source, point) => {
+            const entry = mealOf(source);
+            if (entry)
+                openFoodMenu(
+                    entry,
+                    source.index,
+                    foodRow(entry.id, source.index),
+                    point,
+                );
+        },
     });
     const draggedFood = foodDrag.dragging
         ? mealOf(foodDrag.dragging)?.ingredients[foodDrag.dragging.index]
@@ -607,7 +621,11 @@ export default function MyJournal({
     };
     const { containerRef, pullDistance } = usePullToRefresh({
         enabled: isActive,
-        disabled: !current || Boolean(current.error) || Boolean(liftedId),
+        disabled:
+            !current ||
+            Boolean(current.error) ||
+            Boolean(liftedId) ||
+            Boolean(foodDrag.dragging),
         refreshing,
         onRefresh: refresh,
     });
@@ -927,6 +945,32 @@ export default function MyJournal({
         else rowExit(foodRow(entry.id, index), () => void removeNow());
     }
 
+    /**
+     * A food's own menu (Change Food, Duplicate, Delete), at `point` (a
+     * right-click or a finger's hold) or under `trigger` (its ⋯).
+     */
+    function openFoodMenu(
+        entry: JournalEntry,
+        index: number,
+        trigger: HTMLElement | null | undefined,
+        point?: { x: number; y: number },
+    ) {
+        const bounds = trigger?.getBoundingClientRect();
+        setOpenSwipeId(null);
+        setMealMenu(null);
+        setFoodMenu({
+            entry,
+            index,
+            trigger: trigger ?? null,
+            ...contextMenuPosition(
+                // Under the ⋯, lined up with its right edge.
+                point?.x ?? (bounds ? bounds.right - MENU_WIDTH : 0),
+                point?.y ?? bounds?.bottom ?? 0,
+                mealMenuHeight(3),
+            ),
+        });
+    }
+
     /** The meal a dragged food comes from. */
     function mealOf(source: IngredientDragSource) {
         return entries.find((entry) => entry.id === source.mealId);
@@ -1208,8 +1252,13 @@ export default function MyJournal({
                 lastPointerType.current = event.pointerType;
                 pressPoint.current = { x: event.clientX, y: event.clientY };
                 // A mouse drags from the meal's row only, leaving the
-                // ingredients to select text and edit.
-                if (event.pointerType !== 'mouse') press.onPointerDown(event);
+                // ingredients to select text and edit; a finger on a food
+                // holds that food (`useIngredientDrag`), not the meal.
+                if (
+                    event.pointerType !== 'mouse' &&
+                    !(event.target as Element).closest('[data-ingredient-drag]')
+                )
+                    press.onPointerDown(event);
             },
             onContextMenu(event: ReactMouseEvent<HTMLElement>) {
                 if (!fromMeal(event)) return;
@@ -1219,20 +1268,24 @@ export default function MyJournal({
                 const food = (event.target as Element).closest<HTMLElement>(
                     '[data-ingredient-drag]',
                 );
-                if (food && lastPointerType.current !== 'touch') {
+                if (food) {
                     event.preventDefault();
-                    setOpenSwipeId(null);
+                    // A finger: Android's own long press lifts the held
+                    // food now; its menu opens when let go.
+                    if (lastPointerType.current !== 'mouse') {
+                        foodDrag.holdNow();
+                        return;
+                    }
                     const bounds = food.getBoundingClientRect();
-                    setFoodMenu({
+                    openFoodMenu(
                         entry,
-                        index: Number(food.dataset.ingredientDrag),
-                        trigger: food,
-                        ...contextMenuPosition(
-                            event.clientX || bounds.left + 16,
-                            event.clientY || bounds.bottom,
-                            mealMenuHeight(3),
-                        ),
-                    });
+                        Number(food.dataset.ingredientDrag),
+                        food,
+                        {
+                            x: event.clientX || bounds.left + 16,
+                            y: event.clientY || bounds.bottom,
+                        },
+                    );
                     return;
                 }
                 openMealContextMenu(event, entry, false);
@@ -1390,7 +1443,7 @@ export default function MyJournal({
     const dayOverview = (
         <NutritionOverview
             ariaLabel="Daily nutrition summary"
-            className="journal-day-summary-overview"
+            className={`journal-day-summary-overview${wide ? ' nutrition-overview-booking' : ''}`}
             nutrition={dailyTotals}
             fiber={dailyFiberForSummary}
             percentages={macroPercentages(dailyKnownIngredients)}
@@ -1882,6 +1935,19 @@ export default function MyJournal({
                                                             entry={entry}
                                                             expanded={expanded}
                                                             draggable={!isNew}
+                                                            onFoodMenu={
+                                                                isNew
+                                                                    ? undefined
+                                                                    : (
+                                                                          index,
+                                                                          trigger,
+                                                                      ) =>
+                                                                          openFoodMenu(
+                                                                              entry,
+                                                                              index,
+                                                                              trigger,
+                                                                          )
+                                                            }
                                                             onDraftChange={(
                                                                 draft,
                                                             ) =>

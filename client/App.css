@@ -44,6 +44,17 @@
     grid-template-columns: 44px minmax(0, 1fr) 44px;
     gap: 8px;
 }
+/* Wide screens (LISTING_QUERY): ✕ and the title over Create Recipe's
+   two columns; Save ends its side card instead of the ✓. */
+@media (min-width: 1024px) {
+    .page-header-create-recipe:not(.page-header-name-edit) .page-header-inner {
+        max-width: calc(1120px + 2 * var(--space-6));
+    }
+
+    .page-header-create-save {
+        visibility: hidden;
+    }
+}
 .page-header-create-title {
     color: var(--text-h-strong);
     font-family: var(--heading);

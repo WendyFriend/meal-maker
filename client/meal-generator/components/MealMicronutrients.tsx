@@ -11,7 +11,6 @@ import NutritionInfo from './NutritionInfo';
 import FiberRow from './FiberRow';
 import MicronutrientContributors from './MicronutrientContributors';
 import { useMicronutrientLookup } from '../../hooks/useMicronutrientLookup';
-import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { micronutrientLookupKey } from '../../services/micronutrientService';
 import {
     micronutrientTotals,
@@ -22,16 +21,12 @@ import {
     type RecipeNutritionEnrichment,
 } from '../../utils/recipeNutrition';
 
-const WIDE_NUTRIENTS_QUERY = '(min-width: 900px)';
-
 function MealFiber({
     ingredients,
     scope,
-    colored,
 }: {
     ingredients: MealIngredient[];
     scope: 'meal' | 'day';
-    colored: boolean;
 }) {
     const { total, contribution } = nutrientTotal(
         ingredients,
@@ -45,7 +40,6 @@ function MealFiber({
             label={label}
             basis={scope === 'day' ? 'for this day' : 'in this meal'}
             missing={missing}
-            colored={colored}
             trackWrapper={(track, percentageText) =>
                 (track || missing) && (
                     <MicronutrientContributors
@@ -80,10 +74,6 @@ export default function MealMicronutrients({
     perServing?: boolean;
     onNutritionFound?: (enrichments: RecipeNutritionEnrichment[]) => void;
 }) {
-    // Wide screens show them as the ingredient sheet's vitamins & minerals:
-    // each nutrient's icon and colour, two to a row (MealResult's listing
-    // lays them out as tiles).
-    const colored = useMediaQuery(WIDE_NUTRIENTS_QUERY);
     const { data, loading, failed, unmatched, retry } = useMicronutrientLookup(
         ingredients.filter(({ weight }) => weight > 0),
     );
@@ -187,13 +177,8 @@ export default function MealMicronutrients({
                 </p>
             )}
             <MicronutrientList
-                colored={colored}
                 leadingItem={
-                    <MealFiber
-                        ingredients={ingredients}
-                        scope={scope}
-                        colored={colored}
-                    />
+                    <MealFiber ingredients={ingredients} scope={scope} />
                 }
                 amounts={totals}
                 basis={scope === 'day' ? 'for this day' : 'in this meal'}

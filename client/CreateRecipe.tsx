@@ -1,6 +1,13 @@
 import { revealAboveKeyboard } from './utils/revealAboveKeyboard';
 import { isPhone } from './utils/touch';
-import { useId, useMemo, useRef, useState, type FormEvent } from 'react';
+import {
+    useEffect,
+    useId,
+    useMemo,
+    useRef,
+    useState,
+    type FormEvent,
+} from 'react';
 import type {
     IngredientInfo,
     MealIngredient,
@@ -19,9 +26,12 @@ import { normalizeIngredientName } from './utils/Ingredient';
 import SavedMark from './components/SavedMark';
 import {
     knownNutritionIngredients,
+    macroPercentagesOf,
     totalFiber,
     totalNutrition,
 } from './utils/nutrition';
+import { useMediaQuery } from './hooks/useMediaQuery';
+import { LISTING_QUERY } from './utils/breakpoints';
 import NutritionOverview from './meal-generator/components/NutritionOverview';
 import { DetailTabPanel, DetailTabs } from './components/DetailTabs';
 import MealMicronutrients from './meal-generator/components/MealMicronutrients';
@@ -49,6 +59,11 @@ import RecipeSeasonings, {
 import type { PhotoActions } from './components/PhotoPicker';
 import RecipePhotoPicker from './components/RecipePhotoPicker';
 import { withNewPhotos } from './services/photoService';
+import {
+    clearRecipeDraft,
+    loadRecipeDraft,
+    saveRecipeDraft,
+} from './services/recipeDraft';
 import { useAutoGrowTextarea } from './hooks/useAutoGrowTextarea';
 import './CreateRecipe.css';
 
@@ -399,21 +414,29 @@ export default function CreateRecipe({
     initialRecipe,
     formId = 'create-recipe-form',
     onCancel,
+    draftKey,
 }: {
     savedIngredients: UserIngredient[];
     onSave: (recipe: RecipeInput) => Promise<void>;
     initialRecipe?: RecipeInput;
     formId?: string;
     onCancel?: () => void;
+    /** Keeps the unsaved recipe on this device under this key (the user's id). */
+    draftKey?: string;
 }) {
-    const [name, setName] = useState(initialRecipe?.recipeName ?? '');
+    // A copied recipe, else the draft left last time.
+    const [start] = useState(
+        () =>
+            initialRecipe ?? (draftKey ? loadRecipeDraft(draftKey) : undefined),
+    );
+    const [name, setName] = useState(start?.recipeName ?? '');
     const nameField = useRef<HTMLTextAreaElement>(null);
     useAutoGrowTextarea(nameField, true, name);
     // Photos upload as they are picked and are saved with the recipe.
     const [photos, setPhotos] = useState<PhotoSet>(() => ({
-        photoUrl: initialRecipe?.photoUrl,
-        photoUrls: initialRecipe?.photoUrls,
-        photoCaptions: initialRecipe?.photoCaptions,
+        photoUrl: start?.photoUrl,
+        photoUrls: start?.photoUrls,
+        photoCaptions: start?.photoCaptions,
     }));
     const [uploadingPhotos, setUploadingPhotos] = useState(0);
     const photoActions: PhotoActions = {
@@ -428,18 +451,18 @@ export default function CreateRecipe({
         change: async (next) => setPhotos(next),
     };
     const [ingredients, setIngredients] = useState<MealIngredient[]>(
-        () => initialRecipe?.ingredients ?? [],
+        () => start?.ingredients ?? [],
     );
     const listEditor = useRef<IngredientListEditorHandle>(null);
     const [seasonings, setSeasonings] = useState<Seasoning[]>(
-        () => initialRecipe?.seasonings ?? [],
+        () => start?.seasonings ?? [],
     );
     const seasoningsField = useRef<RecipeSeasoningsHandle>(null);
     const [servings, setServings] = useState(() =>
-        recipeServings(initialRecipe?.servings),
+        recipeServings(start?.servings),
     );
     const [steps, setSteps] = useState(() =>
-        stepsOf(initialRecipe?.instructions ?? [], initialRecipe?.stepPhotos),
+        stepsOf(start?.instructions ?? [], start?.stepPhotos),
     );
     const [uploadingStepPhotos, setUploadingStepPhotos] = useState(false);
     const [activeTab, setActiveTab] = useState<CreateTab>('ingredients');
@@ -466,22 +489,34 @@ export default function CreateRecipe({
         () => totalFiber(knownIngredients),
         [knownIngredients],
     );
-    const macroCalories = {
-        carbohydrate: nutrition.carbohydrate * 4,
-        protein: nutrition.protein * 4,
-        fat: nutrition.fat * 9,
-    };
-    const macroTotal = Object.values(macroCalories).reduce(
-        (sum, value) => sum + value,
-        0,
-    );
-    const percentages = {
-        carbohydrate: macroTotal
-            ? (macroCalories.carbohydrate / macroTotal) * 100
-            : 0,
-        protein: macroTotal ? (macroCalories.protein / macroTotal) * 100 : 0,
-        fat: macroTotal ? (macroCalories.fat / macroTotal) * 100 : 0,
-    };
+    const percentages = macroPercentagesOf(nutrition);
+    // Wide screens lay the form out as Meal Maker's listing: the recipe on
+    // the left, its nutrition in a sticky card on the right.
+    const wide = useMediaQuery(LISTING_QUERY);
+
+    // The draft follows every change (a refresh or a closed tab keeps it).
+    useEffect(() => {
+        if (!draftKey || saving) return;
+        saveRecipeDraft(draftKey, {
+            recipeName: name,
+            ingredients,
+            ...photos,
+            seasonings,
+            ...savedSteps(steps),
+            ...(start?.notes && { notes: start.notes }),
+            servings,
+        });
+    }, [
+        draftKey,
+        saving,
+        name,
+        ingredients,
+        photos,
+        seasonings,
+        steps,
+        servings,
+        start,
+    ]);
 
     async function save(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -518,169 +553,210 @@ export default function CreateRecipe({
                 ...(savedSeasonings.length && { seasonings: savedSeasonings }),
                 ...savedSteps(steps),
                 // Notes are no longer shown; any a copied recipe had stay.
-                ...(initialRecipe?.notes && { notes: initialRecipe.notes }),
+                ...(start?.notes && { notes: start.notes }),
                 servings,
             });
+            if (draftKey) clearRecipeDraft(draftKey);
         } catch {
             setError('Could not save your recipe. Please try again.');
             setSaving(false);
         }
     }
 
+    // Before any ingredient the totals are a quiet zero
+    // (`nutrition-overview-quiet`), as checkout totals show $0.00.
+    const overview = (className: string) => (
+        <NutritionOverview
+            className={`${className}${ingredients.length ? '' : ' nutrition-overview-quiet'}`}
+            nutrition={nutrition}
+            fiber={
+                ingredients.length
+                    ? fiber
+                    : { ...fiber, available: true, hasKnown: true }
+            }
+            percentages={percentages}
+            perServing={servings > 1}
+        />
+    );
+
     return (
         <form
             id={formId}
-            className="create-recipe"
+            className={`create-recipe${wide ? ' create-recipe-wide' : ''}`}
             onSubmit={save}
             onReset={(event) => {
                 event.preventDefault();
-                if (!saving) onCancel?.();
+                if (saving) return;
+                // ✕ discards the recipe; leaving any other way keeps it.
+                if (draftKey) clearRecipeDraft(draftKey);
+                onCancel?.();
             }}
             aria-busy={saving}
         >
             <fieldset disabled={saving} className="create-recipe-fields">
-                {/* As on Recipe Detail: the photo tile (a hero once there is a
+                <div className="create-recipe-main">
+                    {/* As on Recipe Detail: the photo tile (a hero once there is a
                     photo), then the name in the heading's own type, marked
                     only by an underline. */}
-                <div className="meal-result-header create-recipe-header">
-                    <RecipePhotoPicker
-                        photos={photos}
-                        actions={photoActions}
-                        disabled={saving}
-                    />
-                    <div className="meal-result-title-block">
-                        <textarea
-                            ref={nameField}
-                            className="meal-result-name-input"
-                            aria-label="Recipe name"
-                            placeholder="Recipe name"
-                            rows={1}
-                            enterKeyHint="next"
-                            value={name}
-                            onChange={(event) => {
-                                // A name is one line; pasted breaks become spaces.
-                                setName(
-                                    event.target.value.replace(
-                                        /\s*\n\s*/g,
-                                        ' ',
-                                    ),
-                                );
-                                setError(undefined);
-                            }}
-                            onKeyDown={(event) => {
-                                if (event.nativeEvent.isComposing) return;
-                                if (event.key === 'Enter') {
-                                    event.preventDefault();
-                                    event.currentTarget.blur();
-                                }
-                            }}
-                        />
-                    </div>
-                </div>
-
-                {/* Same order as Recipe Detail: overview, then tabs. */}
-                <NutritionOverview
-                    className="create-recipe-overview nutrition-overview-card"
-                    nutrition={nutrition}
-                    fiber={
-                        ingredients.length
-                            ? fiber
-                            : { ...fiber, available: true, hasKnown: true }
-                    }
-                    percentages={percentages}
-                    perServing={servings > 1}
-                    empty={!ingredients.length}
-                />
-
-                <DetailTabs
-                    className="create-recipe-tabs"
-                    tabs={recipeTabs}
-                    active={activeTab}
-                    onChange={setActiveTab}
-                    idPrefix={tabIdPrefix}
-                    ariaLabel="Recipe details"
-                />
-
-                {error && (
-                    <p className="create-recipe-error" role="alert">
-                        {error}
-                    </p>
-                )}
-
-                <DetailTabPanel
-                    id="ingredients"
-                    idPrefix={tabIdPrefix}
-                    active={activeTab === 'ingredients'}
-                >
-                    <RecipeServings
-                        servings={servings}
-                        onChange={setServings}
-                    />
-                    <section
-                        className="create-recipe-ingredients"
-                        aria-labelledby="create-recipe-ingredients-heading"
-                    >
-                        <h2 id="create-recipe-ingredients-heading">
-                            Ingredients
-                        </h2>
-                        <IngredientListEditor
-                            ref={listEditor}
-                            ingredients={ingredients}
-                            onChange={(update) => {
-                                setIngredients(update);
-                                setError(undefined);
-                            }}
-                            savedIngredients={savedIngredients}
+                    <div className="meal-result-header create-recipe-header">
+                        <RecipePhotoPicker
+                            photos={photos}
+                            actions={photoActions}
                             disabled={saving}
                         />
-                    </section>
-                    <RecipeSeasonings
-                        ref={seasoningsField}
-                        seasonings={seasonings}
-                        editing
-                        disabled={saving}
-                        onChange={setSeasonings}
-                    />
-                </DetailTabPanel>
+                        <div className="meal-result-title-block">
+                            <textarea
+                                ref={nameField}
+                                className="meal-result-name-input"
+                                aria-label="Recipe name"
+                                placeholder="Name your recipe"
+                                rows={1}
+                                enterKeyHint="next"
+                                value={name}
+                                onChange={(event) => {
+                                    // A name is one line; pasted breaks become spaces.
+                                    setName(
+                                        event.target.value.replace(
+                                            /\s*\n\s*/g,
+                                            ' ',
+                                        ),
+                                    );
+                                    setError(undefined);
+                                }}
+                                onKeyDown={(event) => {
+                                    if (event.nativeEvent.isComposing) return;
+                                    if (event.key === 'Enter') {
+                                        event.preventDefault();
+                                        event.currentTarget.blur();
+                                    }
+                                }}
+                            />
+                        </div>
+                    </div>
 
-                <DetailTabPanel
-                    id="nutrients"
-                    idPrefix={tabIdPrefix}
-                    active={activeTab === 'nutrients'}
-                    className="create-recipe-nutrients-panel"
-                >
-                    {ingredients.length ? (
-                        <MealMicronutrients
-                            ingredients={servingIngredients}
-                            perServing={servings > 1}
-                        />
-                    ) : (
-                        <p className="create-recipe-nutrients-empty">
-                            Add an ingredient to see its key nutrients.
+                    {/* Same order as Recipe Detail: overview, then tabs. */}
+                    {!wide &&
+                        overview(
+                            'create-recipe-overview nutrition-overview-card',
+                        )}
+
+                    <DetailTabs
+                        className="create-recipe-tabs"
+                        tabs={recipeTabs}
+                        active={activeTab}
+                        onChange={setActiveTab}
+                        idPrefix={tabIdPrefix}
+                        ariaLabel="Recipe details"
+                    />
+
+                    {error && (
+                        <p className="create-recipe-error" role="alert">
+                            {error}
                         </p>
                     )}
-                </DetailTabPanel>
 
-                <DetailTabPanel
-                    id="steps"
-                    idPrefix={tabIdPrefix}
-                    active={activeTab === 'steps'}
-                    className="create-recipe-steps-panel"
-                >
-                    <MealInstructions
-                        instructions={steps.map(({ text }) => text)}
-                        stepPhotos={steps.map(({ photos }) => photos)}
-                        editor={{
-                            editing: true,
-                            onChange: (update) => {
-                                setSteps(update);
-                                setError(undefined);
-                            },
-                            onUploadingChange: setUploadingStepPhotos,
-                            disabled: saving,
-                        }}
-                    />
-                </DetailTabPanel>
+                    <DetailTabPanel
+                        id="ingredients"
+                        idPrefix={tabIdPrefix}
+                        active={activeTab === 'ingredients'}
+                    >
+                        <RecipeServings
+                            servings={servings}
+                            onChange={setServings}
+                        />
+                        <section
+                            className="create-recipe-ingredients"
+                            aria-labelledby="create-recipe-ingredients-heading"
+                        >
+                            <h2 id="create-recipe-ingredients-heading">
+                                Ingredients
+                            </h2>
+                            <IngredientListEditor
+                                ref={listEditor}
+                                ingredients={ingredients}
+                                onChange={(update) => {
+                                    setIngredients(update);
+                                    setError(undefined);
+                                }}
+                                savedIngredients={savedIngredients}
+                                disabled={saving}
+                            />
+                        </section>
+                        <RecipeSeasonings
+                            ref={seasoningsField}
+                            seasonings={seasonings}
+                            editing
+                            disabled={saving}
+                            onChange={setSeasonings}
+                        />
+                    </DetailTabPanel>
+
+                    <DetailTabPanel
+                        id="nutrients"
+                        idPrefix={tabIdPrefix}
+                        active={activeTab === 'nutrients'}
+                        className="create-recipe-nutrients-panel"
+                    >
+                        {ingredients.length ? (
+                            <MealMicronutrients
+                                ingredients={servingIngredients}
+                                perServing={servings > 1}
+                            />
+                        ) : (
+                            <p className="create-recipe-nutrients-empty">
+                                Add an ingredient to see its key nutrients.
+                            </p>
+                        )}
+                    </DetailTabPanel>
+
+                    <DetailTabPanel
+                        id="steps"
+                        idPrefix={tabIdPrefix}
+                        active={activeTab === 'steps'}
+                        className="create-recipe-steps-panel"
+                    >
+                        <MealInstructions
+                            instructions={steps.map(({ text }) => text)}
+                            stepPhotos={steps.map(({ photos }) => photos)}
+                            editor={{
+                                editing: true,
+                                onChange: (update) => {
+                                    setSteps(update);
+                                    setError(undefined);
+                                },
+                                onUploadingChange: setUploadingStepPhotos,
+                                disabled: saving,
+                            }}
+                        />
+                    </DetailTabPanel>
+                </div>
+                {wide && (
+                    // As Airbnb's booking card, and Meal Maker's result: the
+                    // totals kept in view while the recipe is written, ending
+                    // in its one action. Before any ingredient the card keeps
+                    // its shape with a quiet zero, as checkout totals show
+                    // $0.00, and its caption says what
+                    // fills it.
+                    <aside
+                        className="create-recipe-card meal-result-listing-card"
+                        aria-label="Nutrition"
+                    >
+                        <h2>Nutrition</h2>
+                        {overview('nutrition-overview-booking')}
+                        <button
+                            type="submit"
+                            className="meal-result-save-recipe"
+                        >
+                            {saving ? 'Saving…' : 'Save recipe'}
+                        </button>
+                        {/* As Airbnb's "You won't be charged yet". */}
+                        <p className="create-recipe-card-caption">
+                            {ingredients.length
+                                ? `${ingredients.length} ${ingredients.length === 1 ? 'ingredient' : 'ingredients'} · ${formatServings(servings)} ${servings === 1 ? 'serving' : 'servings'}`
+                                : 'Add ingredients to see nutrition'}
+                        </p>
+                    </aside>
+                )}
             </fieldset>
         </form>
     );

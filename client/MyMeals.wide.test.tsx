@@ -120,10 +120,10 @@ describe('My Recipes on wide screens', () => {
         mockWidth(true);
         const { container } = render(<MyMeals onOpenRecipe={vi.fn()} />);
         expect(await screen.findByText('Tofu bowl')).toBeInTheDocument();
-        expect(container.querySelector('.my-meals-grid')).not.toBeNull();
+        expect(container.querySelector('.collection-grid')).not.toBeNull();
         expect(
             container.querySelector(
-                '.my-meals-toolbar .saved-collection-search-field',
+                '.collection-toolbar .saved-collection-search-field',
             ),
         ).not.toBeNull();
         expect(screen.getByText('1 recipe')).toBeInTheDocument();
@@ -157,7 +157,7 @@ describe('My Recipes on wide screens', () => {
         mockWidth(false);
         const { container } = render(<MyMeals onOpenRecipe={vi.fn()} />);
         expect(await screen.findByText('Tofu bowl')).toBeInTheDocument();
-        expect(container.querySelector('.my-meals-grid')).toBeNull();
+        expect(container.querySelector('.collection-grid')).toBeNull();
         expect(
             screen.getByText(
                 'Per serving: 195 kcal · 23 g protein · — g fibre',

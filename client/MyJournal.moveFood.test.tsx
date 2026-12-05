@@ -339,4 +339,18 @@ describe('Change Food', () => {
             ).toHaveValue('Oats'),
         );
     });
+    it('opens a food’s menu from its ⋯', async () => {
+        const user = userEvent.setup();
+        renderDiary();
+        const more = await screen.findByRole('button', {
+            name: 'Oats actions',
+        });
+        await user.click(more);
+        const menu = await screen.findByRole('menu', { name: 'Oats actions' });
+        expect(
+            within(menu)
+                .getAllByRole('menuitem')
+                .map((item) => item.textContent),
+        ).toEqual(['Change Food', 'Duplicate', 'Delete']);
+    });
 });

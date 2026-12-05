@@ -14,7 +14,6 @@ export default function FiberRow({
     label = 'Fiber',
     basis,
     missing = false,
-    colored = false,
     trackWrapper,
 }: {
     /** Undefined when no ingredient's fibre is known. */
@@ -24,7 +23,6 @@ export default function FiberRow({
     basis: string;
     /** Some ingredients have no fibre value. */
     missing?: boolean;
-    colored?: boolean;
     trackWrapper?: (track: ReactNode, percentageText: string) => ReactNode;
 }) {
     const percentage =
@@ -44,12 +42,10 @@ export default function FiberRow({
     return (
         <li data-nutrient="fibre">
             <div className="ingredient-micronutrient-label">
-                {colored && (
-                    <NutrientIcon
-                        id="fibre"
-                        className="ingredient-micronutrient-icon"
-                    />
-                )}
+                <NutrientIcon
+                    id="fibre"
+                    className="ingredient-micronutrient-icon"
+                />
                 <span className="ingredient-micronutrient-trigger meal-fiber-label">
                     {label}
                 </span>
