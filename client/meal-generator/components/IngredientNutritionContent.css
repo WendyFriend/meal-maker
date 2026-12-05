@@ -201,13 +201,17 @@
 
 /* The food page's name while adding or editing, as Create Recipe's: the
    title in its own type with only an underline (accent while typing; a
-   shadow, so focusing moves nothing). */
+   shadow, so focusing moves nothing). Its text sits exactly where the
+   title's does: no padding above, and the room for the underline below is
+   given back by a negative margin, so starting an edit moves nothing. */
 .ingredient-inline-name {
-    box-sizing: border-box;
+    display: block;
+    box-sizing: content-box;
     width: 100%;
     min-width: 0;
-    min-height: 48px;
-    padding: 10px 0 8px;
+    height: 1lh;
+    margin: 0 0 -8px;
+    padding: 0 0 8px;
     border: 0;
     border-radius: 0;
     background: transparent;

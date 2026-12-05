@@ -1,10 +1,4 @@
-import {
-    useEffect,
-    useRef,
-    useState,
-    type ChangeEvent,
-    type ReactNode,
-} from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import type { PhotoSet } from '../../shared/types/types';
 import { photoList, preparePhoto } from '../services/photoService';
 import { isTouchScreen } from '../utils/touch';
@@ -24,28 +18,22 @@ export type PhotoActions = {
 };
 
 /**
- * A recipe's or food's pictures, like a contact photo: without one, tapping
- * offers Take Photo (touch screens) and Choose Photos; with some, the cover
+ * A recipe's or food's pictures, like a contact photo: without one, a quiet
+ * "Add photo" line (as Notion's "Add cover"; nothing when read-only) offers
+ * Take Photo (touch screens) and Choose Photos; with some, the cover
  * shows (with their count) and opens them full screen to swipe through,
- * make another the cover or remove one, while the camera badge adds more.
+ * make another the cover or remove one, while the photo badge adds more.
  * Changes show at once while `actions` save them; a failure puts the old
  * pictures back and says so.
  */
 export default function PhotoPicker({
     photos,
-    placeholder,
     label,
     className = '',
     disabled = false,
     actions,
 }: {
     photos: PhotoSet;
-    /**
-     * Shown when there is no photo yet (the usual default picture). Without
-     * one, an editable picker is a quiet "Add photo" line instead, as
-     * Notion's "Add cover" (a recipe's page), and a read-only one nothing.
-     */
-    placeholder?: ReactNode;
     /** What the photo is of, e.g. "recipe" ("Add recipe photo"). */
     label: string;
     className?: string;
@@ -203,10 +191,8 @@ export default function PhotoPicker({
     );
     const badge = (
         <span className="photo-picker-badge" aria-hidden="true">
-            <svg viewBox="0 0 24 24">
-                <path d="M3 8h4l2-3h6l2 3h4v11H3z" />
-                <circle cx="12" cy="13.5" r="3.2" />
-            </svg>
+            {/* The "Add photo" line's picture icon. */}
+            <ActionSheetIcon symbol="photo" />
         </span>
     );
     const spinner = (
@@ -219,11 +205,6 @@ export default function PhotoPicker({
             trigger={
                 shown ? (
                     badge
-                ) : placeholder ? (
-                    <>
-                        {placeholder}
-                        {busy ? spinner : badge}
-                    </>
                 ) : (
                     <>
                         <ActionSheetIcon symbol="photo" />
@@ -232,11 +213,7 @@ export default function PhotoPicker({
                 )
             }
             triggerClassName={
-                shown
-                    ? 'photo-picker-badge-button'
-                    : placeholder
-                      ? `photo-picker ${className}`.trim()
-                      : 'photo-picker-add'
+                shown ? 'photo-picker-badge-button' : 'photo-picker-add'
             }
             triggerLabel={`Add ${label} photo`}
             triggerTitle="Add photo"
@@ -309,18 +286,8 @@ export default function PhotoPicker({
                     </button>
                     {busy ? spinner : actions && menu}
                 </span>
-            ) : actions ? (
-                placeholder ? (
-                    menu
-                ) : (
-                    <div className="photo-picker-add-row">{menu}</div>
-                )
             ) : (
-                placeholder && (
-                    <span className={`photo-picker ${className}`.trim()}>
-                        {placeholder}
-                    </span>
-                )
+                actions && <div className="photo-picker-add-row">{menu}</div>
             )}
             {viewing && list.length > 0 && (
                 <PhotoViewer

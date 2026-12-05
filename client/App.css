@@ -716,31 +716,45 @@ body:has(.pull-refresh-active:not([hidden])) {
     color: var(--accent);
 }
 
-/* Wide recipe pages (Recipe Detail, a diary meal's page): reading down puts
-   the header away and scrolling back up brings it back (App sets
-   data-header-hidden), as long articles and listings do. The header lies
-   over the page instead of above it, so sliding it away moves nothing; the
-   page starts below it. It stays while its name is being edited. */
+/* Wide detail pages (Recipe Detail, a diary meal's page, a saved food's
+   page): reading down puts the header away and scrolling back up brings
+   it back (App sets data-header-hidden), as long articles and listings
+   do. The header lies over the page instead of above it, so sliding it
+   away moves nothing; the page starts below it. It stays while a name is
+   being edited. */
 @media (min-width: 641px) {
-    .app:is([data-page='recipe-detail'], [data-page='plan-meal-detail']) {
+    .app:is(
+        [data-page='recipe-detail'],
+        [data-page='plan-meal-detail'],
+        [data-page='ingredient-detail']
+    ) {
         position: relative;
     }
 
-    .app:is([data-page='recipe-detail'], [data-page='plan-meal-detail'])
+    .app:is(
+            [data-page='recipe-detail'],
+            [data-page='plan-meal-detail'],
+            [data-page='ingredient-detail']
+        )
         > .page-header {
         position: absolute;
         inset: 0 0 auto;
         transition: transform var(--motion-screen) var(--motion-ease);
     }
 
-    .app:is([data-page='recipe-detail'], [data-page='plan-meal-detail'])
+    .app:is(
+            [data-page='recipe-detail'],
+            [data-page='plan-meal-detail'],
+            [data-page='ingredient-detail']
+        )
         > .page-transition {
         padding-top: var(--header-height);
     }
 
     .app:is(
             [data-page='recipe-detail'],
-            [data-page='plan-meal-detail']
+            [data-page='plan-meal-detail'],
+            [data-page='ingredient-detail']
         )[data-header-hidden]
         > .page-header:not(.page-header-name-edit) {
         transform: translateY(-100%);
@@ -766,5 +780,14 @@ body:has(.pull-refresh-active:not([hidden])) {
         top: calc(var(--header-height) + 16px);
         left: max(16px, calc(var(--content-left, 72px) - 60px));
         border-radius: 50%;
+    }
+
+    /* A food page's ✎ mirrors it on the content's other side, rather
+       than at the window's far end beside the profile. */
+    .app > .page-header .page-header-save.edit-icon-button {
+        position: fixed;
+        top: calc(var(--header-height) + 16px);
+        right: max(16px, calc(var(--content-right, 72px) - 60px));
+        z-index: 1;
     }
 }

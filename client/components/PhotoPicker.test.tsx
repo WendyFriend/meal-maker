@@ -48,12 +48,7 @@ function button(text: string) {
 it('adds several chosen photos at once, shrunk', async () => {
     const actions = { add: vi.fn(async () => undefined), change: vi.fn() };
     const { container } = render(
-        <PhotoPicker
-            label="recipe"
-            photos={{}}
-            placeholder={<span>default</span>}
-            actions={actions}
-        />,
+        <PhotoPicker label="recipe" photos={{}} actions={actions} />,
     );
     expect(
         screen.getByRole('button', { name: 'Add recipe photo' }),
@@ -70,18 +65,15 @@ it('puts the old picture back and says so when saving fails', async () => {
         change: vi.fn(),
     };
     const { container } = render(
-        <PhotoPicker
-            label="food"
-            photos={{}}
-            placeholder={<span>default</span>}
-            actions={actions}
-        />,
+        <PhotoPicker label="food" photos={{}} actions={actions} />,
     );
     await act(async () => pickFiles(container));
     expect(
         await screen.findByText('Could not save the photo. Please try again.'),
     ).toBeInTheDocument();
-    expect(screen.getByText('default')).toBeInTheDocument();
+    expect(
+        screen.getByRole('button', { name: 'Add food photo' }),
+    ).toBeInTheDocument();
 });
 
 it('shows the photos full screen to make another the cover or remove one', async () => {
@@ -93,14 +85,7 @@ it('shows the photos full screen to make another the cover or remove one', async
         photoUrl: 'https://photos/a.jpg',
         photoUrls: ['https://photos/a.jpg', 'https://photos/b.jpg'],
     };
-    render(
-        <PhotoPicker
-            label="recipe"
-            photos={photos}
-            placeholder={<span>default</span>}
-            actions={actions}
-        />,
-    );
+    render(<PhotoPicker label="recipe" photos={photos} actions={actions} />);
     // The cover, with the count, and the badge to add more.
     expect(
         screen.getByRole('button', { name: 'Add recipe photo' }),
@@ -162,7 +147,6 @@ it('reorders the photos from the thumbnail strip, keeping the cover', async () =
         <PhotoPicker
             label="recipe"
             photos={{ photoUrl: urls[0], photoUrls: urls }}
-            placeholder={<span>default</span>}
             actions={actions}
         />,
     );
@@ -222,7 +206,6 @@ it('adds, edits and clears an optional caption in the caption editor', async () 
         <PhotoPicker
             label="recipe"
             photos={{ photoUrl: url, photoUrls: urls }}
-            placeholder={<span>default</span>}
             actions={actions}
         />,
     );
@@ -255,7 +238,6 @@ it('adds, edits and clears an optional caption in the caption editor', async () 
                 photoUrls: urls,
                 photoCaptions: { [url]: 'Sunday brunch' },
             }}
-            placeholder={<span>default</span>}
             actions={actions}
         />,
     );
@@ -301,7 +283,6 @@ it('keeps the caption open on a tap elsewhere, with Return a new line on touch s
             <PhotoPicker
                 label="recipe"
                 photos={{ photoUrl: url, photoUrls: [url] }}
-                placeholder={<span>default</span>}
                 actions={actions}
             />,
         );
@@ -345,7 +326,6 @@ it('saves with ✓ and cancels with ✕ in the top bar while writing a caption',
         <PhotoPicker
             label="recipe"
             photos={{ photoUrl: url, photoUrls: urls }}
-            placeholder={<span>default</span>}
             actions={actions}
         />,
     );

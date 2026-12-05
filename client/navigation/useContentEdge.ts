@@ -1,10 +1,10 @@
 import { useLayoutEffect } from 'react';
 
 /**
- * Keeps `--content-left` on `app` at the left edge of the page's content
- * column (the first child of `.page-content` that takes up room), so the
- * header's ‹ can sit just beside the content on wide screens instead of
- * in the window's corner. Columns differ by page (640, 720, 760px…), so
+ * Keeps `--content-left` and `--content-right` on `app` at the edges of
+ * the page's content column (the first child of `.page-content` that takes
+ * up room), so the header's ‹ (and a food page's ✎) can sit just beside
+ * the content on wide screens instead of in the window's corners. Columns differ by page (640, 720, 760px…), so
  * it is measured, on page changes, resizes and as the column appears or
  * changes width.
  */
@@ -19,13 +19,15 @@ export function useContentEdge(app: HTMLElement | null, page: string) {
                 const column = [...content.children].find(
                     (child) => child.getBoundingClientRect().width > 0,
                 );
-                const left = column
-                    ? column.getBoundingClientRect().left -
-                      app.getBoundingClientRect().left
-                    : 0;
+                const edges = app.getBoundingClientRect();
+                const box = column?.getBoundingClientRect();
                 app.style.setProperty(
                     '--content-left',
-                    `${Math.round(left)}px`,
+                    `${Math.round(box ? box.left - edges.left : 0)}px`,
+                );
+                app.style.setProperty(
+                    '--content-right',
+                    `${Math.round(box ? edges.right - box.right : 0)}px`,
                 );
             });
         };

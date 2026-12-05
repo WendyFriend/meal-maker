@@ -241,25 +241,26 @@ export default function IngredientPage({
                     overview
                     picture={
                         photoActions && (
-                            <PhotoPicker
-                                label="food"
-                                photos={ingredient}
-                                disabled={saving}
-                                placeholder={
-                                    <IngredientThumbnail
-                                        name={ingredient.name}
-                                        fdcId={
-                                            ingredient.nutritionSource?.fdcId
-                                        }
-                                        generic={
-                                            ingredient.servingWeight !==
-                                            undefined
-                                        }
-                                        size={wide ? 'full' : 128}
-                                    />
-                                }
-                                actions={photoActions}
-                            />
+                            // As Recipe Detail: the food's own picture with
+                            // a quiet "Add photo" line until there is a
+                            // photo, which then takes its place
+                            // (IngredientDetail.css).
+                            <>
+                                <IngredientThumbnail
+                                    name={ingredient.name}
+                                    fdcId={ingredient.nutritionSource?.fdcId}
+                                    generic={
+                                        ingredient.servingWeight !== undefined
+                                    }
+                                    size={wide ? 'full' : 128}
+                                />
+                                <PhotoPicker
+                                    label="food"
+                                    photos={ingredient}
+                                    disabled={saving}
+                                    actions={photoActions}
+                                />
+                            </>
                         )
                     }
                     headingLevel="h1"

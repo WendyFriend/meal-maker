@@ -8,6 +8,7 @@ import {
     type ReactNode,
 } from 'react';
 import { flushSync } from 'react-dom';
+import { ActionSheetIcon } from '../../components/ActionSheet';
 import ActionToast from '../../components/ActionToast';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import PhotoViewer from '../../components/PhotoViewer';
@@ -184,12 +185,8 @@ function StepPhotos({
     const [viewing, setViewing] = useState<number>();
     if (!photos.length && !onAdd) return null;
     const saved = photos.filter((url) => !uploading.includes(url));
-    const camera = (
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M3 8h4l2-3h6l2 3h4v11H3z" />
-            <circle cx="12" cy="13.5" r="3.2" />
-        </svg>
-    );
+    // The "Add photo" line's picture icon, as on the recipe's own photo.
+    const photoIcon = <ActionSheetIcon symbol="photo" />;
     // Keeps the keyboard where it is.
     const keepFocus = (event: PointerEvent) => event.preventDefault();
     if (!photos.length)
@@ -203,7 +200,7 @@ function StepPhotos({
                 onClick={onAdd}
             >
                 <span className="recipe-step-photo-add-title">
-                    {camera}
+                    {photoIcon}
                     Step photo
                 </span>
                 <span className="recipe-step-photo-add-hint">
@@ -250,7 +247,7 @@ function StepPhotos({
                 </span>
             ))}
             {onAdd && (
-                // More photos: a camera badge on the corner, as on a
+                // More photos: a photo badge on the corner, as on a
                 // recipe's own photo, so the first stays big.
                 <button
                     type="button"
@@ -261,7 +258,7 @@ function StepPhotos({
                     onPointerDown={keepFocus}
                     onClick={onAdd}
                 >
-                    {camera}
+                    {photoIcon}
                 </button>
             )}
             {viewing !== undefined && saved.length > 0 && (
