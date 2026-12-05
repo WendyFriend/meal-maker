@@ -53,6 +53,7 @@ import { PAGE_SCROLLER, pageScroller } from './utils/pageScroll';
 import { animate, MOTION } from './utils/motion';
 import MealMakerForm from './meal-generator/components/MealMakerForm';
 import SiteFooter from './navigation/SiteFooter';
+import { useContentEdge } from './navigation/useContentEdge';
 import { MealMakerIntro } from './meal-generator/components/MealMakerIntro';
 import './meal-generator/MealMaker.css';
 import MealResult from './meal-generator/components/MealResult';
@@ -117,7 +118,12 @@ function initialPage(): Page {
     return mainPageFromPath(window.location.pathname) ?? 'meal-maker';
 }
 
+/** How far a page scrolls before reading down hides the header. */
+const HEADER_HIDE_AFTER = 120;
+
 function App() {
+    // Where the content column starts, for the wide screens' ‹ (App.css).
+    const [appElement, setAppElement] = useState<HTMLDivElement | null>(null);
     const { user, loading, signOut } = useAuth();
     const guestAccess = useGuestAccess({
         authenticated: Boolean(user),
@@ -125,6 +131,7 @@ function App() {
     });
 
     const [currentPage, setCurrentPage] = useState<Page>(initialPage);
+    useContentEdge(appElement, currentPage);
     const [pageDirection, setPageDirection] = useState<
         'none' | 'right' | 'left'
     >('none');
@@ -191,17 +198,27 @@ function App() {
     const tabScroll = useRef<Partial<Record<Page, number>>>({});
     const scrollOwner = useRef<Page>(currentPage);
     useEffect(() => {
+        let lastTop = 0;
         const record = (event: Event) => {
             if (
                 event.target instanceof HTMLElement &&
                 event.target.matches(PAGE_SCROLLER)
             ) {
-                tabScroll.current[scrollOwner.current] = event.target.scrollTop;
+                const top = event.target.scrollTop;
+                tabScroll.current[scrollOwner.current] = top;
+                const app = event.target.parentElement;
                 // A sub-page's bar shows its divider only once scrolled.
-                event.target.parentElement?.toggleAttribute(
-                    'data-scrolled',
-                    event.target.scrollTop > 0,
-                );
+                app?.toggleAttribute('data-scrolled', top > 0);
+                // Reading down a page puts the header away and scrolling
+                // back up brings it back (CSS uses it on wide recipe
+                // pages); a scripted scroll (to the tabs) leaves it be.
+                if (!event.target.hasAttribute('data-scripted-scroll')) {
+                    if (top > lastTop + 4 && top > HEADER_HIDE_AFTER)
+                        app?.setAttribute('data-header-hidden', '');
+                    else if (top < lastTop - 4 || top <= HEADER_HIDE_AFTER)
+                        app?.removeAttribute('data-header-hidden');
+                }
+                lastTop = top;
             }
         };
         document.addEventListener('scroll', record, {
@@ -410,6 +427,8 @@ function App() {
                 { duration: MOTION.fade, easing: 'ease-out' },
             );
         }
+        if (previousPage.current !== currentPage)
+            scroller?.parentElement?.removeAttribute('data-header-hidden');
         previousPage.current = currentPage;
     }, [currentPage, selectedSavedIngredientId]);
 
@@ -1302,7 +1321,7 @@ function App() {
                 open: () => navigateToPage('my-ingredients'),
             }}
         >
-            <div className="app" data-page={currentPage}>
+            <div className="app" data-page={currentPage} ref={setAppElement}>
                 <PageHeader
                     currentPage={currentPage}
                     themed={

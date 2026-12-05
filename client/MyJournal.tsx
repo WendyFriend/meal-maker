@@ -47,6 +47,7 @@ import ShareButton from './components/ShareButton';
 import PullRefreshIndicator from './components/PullRefreshIndicator';
 import { usePullToRefresh } from './hooks/usePullToRefresh';
 import { useUndoableDelete } from './hooks/useUndoableDelete';
+import { afterRender, rowEnter, rowExit, rowFadeIn } from './utils/rowMotion';
 import { useUndoToast } from './hooks/useUndoToast';
 import { useLongPressReorder } from './hooks/useLongPressReorder';
 import { ActionSheetIcon } from './components/ActionSheet';
@@ -366,10 +367,23 @@ export default function MyJournal({
         touch: boolean;
     } | null>(null);
     const closeMealMenu = useCallback(() => setMealMenu(null), []);
+    // A food's own menu (right-click on it in an open meal).
+    const [foodMenu, setFoodMenu] = useState<{
+        entry: JournalEntry;
+        index: number;
+        x: number;
+        y: number;
+        trigger: HTMLElement | null;
+    } | null>(null);
+    const closeFoodMenu = () => setFoodMenu(null);
     // Bumped by the menu's Edit; the meal starts editing when it changes.
     const [editRequests, setEditRequests] = useState<Record<string, number>>(
         {},
     );
+    // A food menu's Change Food, by meal: edit with that food's name open.
+    const [changeFoodRequests, setChangeFoodRequests] = useState<
+        Record<string, { index: number; n: number }>
+    >({});
     const [removeError, setRemoveError] = useState('');
     // A meal's name changed while editing it (by row key): part of the edit,
     // so ✓ or leaving saves it with the ingredients and ✕ drops it.
@@ -392,6 +406,7 @@ export default function MyJournal({
     }, []);
     const {
         rowRef,
+        exitRows,
         exitClass,
         exitStyle,
         hiddenIds,
@@ -564,10 +579,14 @@ export default function MyJournal({
         canDrop: canTakeFood,
         onDrop: (source, target, copy) =>
             void moveIngredient(source, target, copy),
+        onReorder: reorderFood,
+        onRemove: (source) => {
+            const entry = mealOf(source);
+            if (entry) void deleteFood(entry, source.index);
+        },
     });
     const draggedFood = foodDrag.dragging
-        ? entries.find((entry) => entry.id === foodDrag.dragging!.mealId)
-              ?.ingredients[foodDrag.dragging.index]
+        ? mealOf(foodDrag.dragging)?.ingredients[foodDrag.dragging.index]
         : undefined;
 
     /** A meal's foods, with the dragged one while it is over the meal, so
@@ -714,7 +733,8 @@ export default function MyJournal({
     /**
      * Moves (or with `copy`, copies) one food to another meal, or to a new
      * meal made for it: shown at once, saved to the meal it goes to first
-     * (so a failure never loses it), with an Undo toast.
+     * (so a failure never loses it), with an Undo toast. A meal whose last
+     * food moves out goes too (Undo brings it back).
      */
     async function moveIngredient(
         source: IngredientDragSource,
@@ -732,13 +752,27 @@ export default function MyJournal({
             (_, index) => index !== source.index,
         );
         const verb = copy ? 'Copied' : 'Moved';
+        const emptied = !copy && fromNext.length === 0;
         let created: JournalEntry | undefined;
         try {
-            if (!copy) showEntry({ ...from, ingredients: fromNext }, mealDay);
+            // The emptied meal collapses away as a deleted one does.
+            if (emptied)
+                void exitRows([from.id], () => hideEntry(from.id, mealDay));
+            // The food's row collapses out of its meal…
+            else if (!copy)
+                rowExit(foodRow(from.id, source.index), () =>
+                    showEntry({ ...from, ingredients: fromNext }, mealDay),
+                );
             if (to) {
                 showEntry(
                     { ...to, ingredients: [...to.ingredients, ingredient] },
                     mealDay,
+                );
+                // …and opens up at the end of the one it went to (if open).
+                afterRender(() =>
+                    rowEnter(foodRow(to.id, to.ingredients.length), {
+                        highlight: true,
+                    }),
                 );
                 await saveMealIngredients(to, [...to.ingredients, ingredient]);
             } else {
@@ -751,8 +785,14 @@ export default function MyJournal({
                     journalChangeSource.current,
                 );
                 showEntry(created, mealDay);
+                const createdId = created.id;
+                afterRender(() =>
+                    rowEnter(mealCard(createdId), { highlight: true }),
+                );
             }
-            if (!copy) await saveMealIngredients(from, fromNext);
+            if (emptied)
+                await store.remove(from.id, journalChangeSource.current);
+            else if (!copy) await saveMealIngredients(from, fromNext);
         } catch {
             // Put both back as they were.
             showEntry(from, mealDay);
@@ -774,10 +814,25 @@ export default function MyJournal({
                 showEntry(from, mealDay);
                 if (to) showEntry(to, mealDay);
                 if (made) void forgetMeal(made.id, mealDay);
+                const { eatenAt, mealName, ingredients, note, photoUrls } =
+                    from;
                 void Promise.all([
                     copy
                         ? undefined
-                        : saveMealIngredients(from, from.ingredients),
+                        : emptied
+                          ? // Logged again in its card, as it was.
+                            saveInPlace(
+                                from.id,
+                                {
+                                    eatenAt,
+                                    mealName,
+                                    ingredients,
+                                    note,
+                                    photoUrls,
+                                },
+                                mealDay,
+                            )
+                          : saveMealIngredients(from, from.ingredients),
                     to ? saveMealIngredients(to, to.ingredients) : undefined,
                 ]).catch(() =>
                     showMenuToast('Could not undo the move. Try again.', true),
@@ -786,8 +841,121 @@ export default function MyJournal({
         );
     }
 
-    /** Removes a meal made by a move that was undone or failed. */
-    async function forgetMeal(id: string, mealDay: string) {
+    /**
+     * Saves a meal's foods after its food menu changed them: shown at once,
+     * put back if saving fails. A meal left with none is removed instead,
+     * with the meal's own Undo.
+     */
+    async function changeFoods(
+        entry: JournalEntry,
+        ingredients: MealIngredient[],
+        failure: string,
+    ) {
+        if (ingredients.length === 0) {
+            removeMeal(entry);
+            return false;
+        }
+        finishRemoval();
+        const mealDay = day;
+        showEntry({ ...entry, ingredients }, mealDay);
+        try {
+            await saveMealIngredients(entry, ingredients);
+            return true;
+        } catch {
+            showEntry(entry, mealDay);
+            showMenuToast(failure, true);
+            return false;
+        }
+    }
+
+    async function duplicateFood(entry: JournalEntry, index: number) {
+        const food = entry.ingredients[index];
+        if (!food) return;
+        const next = [...entry.ingredients];
+        next.splice(index + 1, 0, { ...food });
+        const shown = changeFoods(
+            entry,
+            next,
+            `Could not duplicate ${food.name}. Try again.`,
+        );
+        // The copy opens up below the original, then a soft wash fades,
+        // as a duplicated recipe's.
+        afterRender(() =>
+            rowEnter(foodRow(entry.id, index + 1), { highlight: true }),
+        );
+        if (await shown) showMenuToast('Food duplicated.');
+    }
+
+    /** Puts a food at another place in its meal (dragged there). */
+    function reorderFood(source: IngredientDragSource, to: number) {
+        const entry = mealOf(source);
+        const food = entry?.ingredients[source.index];
+        if (!entry || !food) return;
+        const next = entry.ingredients.filter((_, at) => at !== source.index);
+        next.splice(to, 0, food);
+        void changeFoods(
+            entry,
+            next,
+            `Could not move ${food.name}. Try again.`,
+        );
+    }
+
+    async function deleteFood(entry: JournalEntry, index: number) {
+        const food = entry.ingredients[index];
+        if (!food) return;
+        moveToast.dismiss();
+        const next = entry.ingredients.filter((_, at) => at !== index);
+        const removeNow = async () => {
+            if (
+                await changeFoods(
+                    entry,
+                    next,
+                    `Could not remove ${food.name}. Try again.`,
+                )
+            )
+                moveToast.show(`${food.name} removed.`, () => {
+                    showEntry(entry, day);
+                    // The food opens back up where it was.
+                    afterRender(() => rowEnter(foodRow(entry.id, index)));
+                    saveMealIngredients(entry, entry.ingredients).catch(() =>
+                        showMenuToast('Could not undo. Try again.', true),
+                    );
+                });
+        };
+        // The last food takes its meal with it, which collapses instead.
+        if (next.length === 0) void removeNow();
+        else rowExit(foodRow(entry.id, index), () => void removeNow());
+    }
+
+    /** The meal a dragged food comes from. */
+    function mealOf(source: IngredientDragSource) {
+        return entries.find((entry) => entry.id === source.mealId);
+    }
+
+    /** A food menu's Change Food: edit the meal with that food's name open. */
+    function changeFood(entry: JournalEntry, index: number) {
+        setChangeFoodRequests((requests) => ({
+            ...requests,
+            [entry.id]: { index, n: (requests[entry.id]?.n ?? 0) + 1 },
+        }));
+    }
+
+    /** A meal's card in the list, by its id. */
+    function mealCard(id: string) {
+        return mealListRef.current?.querySelector<HTMLElement>(
+            `[data-reorder-id="${CSS.escape(id)}"]`,
+        );
+    }
+
+    /** One food's row in an open meal (outside editing). */
+    function foodRow(mealId: string, index: number) {
+        return mealCard(mealId)?.querySelector<HTMLElement>(
+            `[data-ingredient-drag="${index}"]`,
+        );
+    }
+
+    /** Takes a meal off the list shown (not from the diary). */
+    function hideEntry(id: string, mealDay: string) {
         setResult((value) =>
             value?.day === mealDay
                 ? {
@@ -796,6 +964,11 @@ export default function MyJournal({
                   }
                 : value,
         );
+    }
+
+    /** Removes a meal made by a move that was undone or failed. */
+    async function forgetMeal(id: string, mealDay: string) {
+        hideEntry(id, mealDay);
         await store.remove(id, journalChangeSource.current).catch(() => {});
     }
 
@@ -835,6 +1008,15 @@ export default function MyJournal({
                 ingredients: [],
             },
         });
+        // Fades in rather than opening up: its field takes focus at once,
+        // and a focused field must never move.
+        afterRender(() =>
+            rowFadeIn(
+                document
+                    .getElementById(`journal-meal-${key}`)
+                    ?.closest<HTMLElement>('.journal-meal-card'),
+            ),
+        );
     }
 
     /**
@@ -910,6 +1092,7 @@ export default function MyJournal({
         );
         setAddingMeal(false);
         setMealAdded((count) => count + 1);
+        afterRender(() => rowEnter(mealCard(saved.id), { highlight: true }));
     }
 
     /** The menu's Edit: open the meal and start editing its ingredients. */
@@ -1029,7 +1212,30 @@ export default function MyJournal({
                 if (event.pointerType !== 'mouse') press.onPointerDown(event);
             },
             onContextMenu(event: ReactMouseEvent<HTMLElement>) {
-                if (fromMeal(event)) openMealContextMenu(event, entry, false);
+                if (!fromMeal(event)) return;
+                // A food right-clicked with a mouse gets its own menu (the
+                // row's tint says it is the food's); a touch hold keeps
+                // the meal's, as it lifts the whole meal.
+                const food = (event.target as Element).closest<HTMLElement>(
+                    '[data-ingredient-drag]',
+                );
+                if (food && lastPointerType.current !== 'touch') {
+                    event.preventDefault();
+                    setOpenSwipeId(null);
+                    const bounds = food.getBoundingClientRect();
+                    setFoodMenu({
+                        entry,
+                        index: Number(food.dataset.ingredientDrag),
+                        trigger: food,
+                        ...contextMenuPosition(
+                            event.clientX || bounds.left + 16,
+                            event.clientY || bounds.bottom,
+                            mealMenuHeight(3),
+                        ),
+                    });
+                    return;
+                }
+                openMealContextMenu(event, entry, false);
             },
         };
     }
@@ -1125,6 +1331,7 @@ export default function MyJournal({
             };
         });
         showMenuToast('Meal duplicated.');
+        afterRender(() => rowEnter(mealCard(copy.id), { highlight: true }));
         // A new meal is listed last; put the copy under its original.
         if (orderedIds.at(-1) !== copy.id)
             store
@@ -1736,6 +1943,11 @@ export default function MyJournal({
                                                                     entry.id
                                                                 ]
                                                             }
+                                                            changeFoodRequest={
+                                                                changeFoodRequests[
+                                                                    entry.id
+                                                                ]
+                                                            }
                                                             onHeaderActions={
                                                                 onEditActionsChange
                                                                     ? (
@@ -1908,6 +2120,39 @@ export default function MyJournal({
                     onClose={closeMealMenu}
                 />
             )}
+            {foodMenu && foodMenu.entry.ingredients[foodMenu.index] && (
+                <CollectionContextMenu
+                    name={foodMenu.entry.ingredients[foodMenu.index].name}
+                    x={foodMenu.x}
+                    y={foodMenu.y}
+                    trigger={foodMenu.trigger}
+                    actions={[
+                        {
+                            label: 'Change Food',
+                            icon: (
+                                // Two arrows swapping, as Replace.
+                                <path d="M4 8h13l-3.5-3.5M20 16H7l3.5 3.5" />
+                            ),
+                            onSelect: () =>
+                                changeFood(foodMenu.entry, foodMenu.index),
+                        },
+                        {
+                            label: 'Duplicate',
+                            icon: <DuplicateIconPaths />,
+                            onSelect: () =>
+                                void duplicateFood(
+                                    foodMenu.entry,
+                                    foodMenu.index,
+                                ),
+                        },
+                    ]}
+                    onDelete={() => {
+                        setFoodMenu(null);
+                        void deleteFood(foodMenu.entry, foodMenu.index);
+                    }}
+                    onClose={closeFoodMenu}
+                />
+            )}
             {isActive && addingMeal && (
                 <AddMealSheet
                     onClose={() => setAddingMeal(false)}
@@ -1940,7 +2185,8 @@ export default function MyJournal({
                 <IngredientDragGhost
                     ghostRef={foodDrag.ghostRef}
                     ingredient={draggedFood}
-                    copying={foodDrag.copying}
+                    copying={foodDrag.copying && foodDrag.mode === 'move'}
+                    removing={foodDrag.mode === 'remove'}
                 />
             )}
         </section>

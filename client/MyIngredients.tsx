@@ -23,6 +23,7 @@ import CollectionContextMenu from './components/CollectionContextMenu';
 import { contextMenuPosition } from './components/contextMenuPosition';
 import CollectionAddButton from './components/CollectionAddButton';
 import { useUndoableDelete } from './hooks/useUndoableDelete';
+import { useArrivals } from './hooks/useRowExit';
 
 type IngredientMenu = {
     ingredient: UserIngredient;
@@ -65,25 +66,32 @@ export default function MyIngredients({
     const [addMode, setAddMode] = useState<
         'choices' | 'search' | 'camera-food' | 'camera-label' | null
     >(null);
-    const { rowRef, exitClass, exitStyle, hiddenIds, remove, undoToast } =
-        useUndoableDelete<HTMLDivElement>({
-            isActive,
-            onHidden: () => setOpenSwipeId(null),
-            commit: async (ids) => {
-                const names = ingredients
-                    .filter(({ ingredientId }) => ids.includes(ingredientId))
-                    .map(({ name }) => name);
-                try {
-                    const deleted = new Set(await onDeleteMany(ids));
-                    if (ids.some((id) => !deleted.has(id)))
-                        throw new Error('Food was not removed.');
-                } catch {
-                    setSwipeError(
-                        `Could not delete ${names.join(', ') || 'food'}. Please try again.`,
-                    );
-                }
-            },
-        });
+    const {
+        rowRef,
+        enterRows,
+        exitClass,
+        exitStyle,
+        hiddenIds,
+        remove,
+        undoToast,
+    } = useUndoableDelete<HTMLDivElement>({
+        isActive,
+        onHidden: () => setOpenSwipeId(null),
+        commit: async (ids) => {
+            const names = ingredients
+                .filter(({ ingredientId }) => ids.includes(ingredientId))
+                .map(({ name }) => name);
+            try {
+                const deleted = new Set(await onDeleteMany(ids));
+                if (ids.some((id) => !deleted.has(id)))
+                    throw new Error('Food was not removed.');
+            } catch {
+                setSwipeError(
+                    `Could not delete ${names.join(', ') || 'food'}. Please try again.`,
+                );
+            }
+        },
+    });
     const visibleIngredients = ingredients.filter(
         ({ ingredientId }) => !hiddenIds.has(ingredientId),
     );
@@ -132,6 +140,12 @@ export default function MyIngredients({
             setIngredientMenu(null);
         },
     });
+    // A food added opens up in the list.
+    useArrivals(
+        ingredients.map(({ ingredientId }) => ingredientId),
+        enterRows,
+        isActive,
+    );
     const { containerRef, pullDistance } = usePullToRefresh({
         enabled: isActive && Boolean(onRefresh),
         disabled: selecting,

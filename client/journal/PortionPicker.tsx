@@ -29,7 +29,6 @@ export function PortionPicker({
     onAdd: (eaten: number) => void;
 }) {
     const [eaten, setEaten] = useState(1);
-    const servingsWord = servings === 1 ? 'serving' : 'servings';
     const { calories } = totalNutrition(
         servingPortion(ingredients, eaten, servings),
     );
@@ -37,7 +36,7 @@ export function PortionPicker({
         <div className="portion-picker">
             <p className="portion-picker-recipe">{recipeName}</p>
             <p className="portion-picker-question" id="portion-picker-question">
-                How many servings did you have?
+                How many servings?
             </p>
             <ServingsStepper
                 label="Servings eaten"
@@ -47,10 +46,11 @@ export function PortionPicker({
                 max={MAX_SERVINGS}
                 disabled={busy}
             />
-            <p className="portion-picker-detail">
-                of {servings} {servingsWord}
-                {Number.isFinite(calories) && ` · ${Math.round(calories)} kcal`}
-            </p>
+            {Number.isFinite(calories) && (
+                <p className="portion-picker-detail">
+                    {Math.round(calories)} kcal
+                </p>
+            )}
             {error && (
                 <p className="portion-picker-error" role="alert">
                     {error}

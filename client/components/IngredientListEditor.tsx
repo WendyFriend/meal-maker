@@ -8,6 +8,7 @@ import {
     useState,
 } from 'react';
 import { flushSync } from 'react-dom';
+import { useAddedRowFade } from '../hooks/useRowExit';
 import type {
     IngredientInfo,
     MealIngredient,
@@ -117,6 +118,9 @@ const IngredientListEditor = forwardRef<
 ) {
     // The latest list, so handlers running in one event see each other's
     // changes before React renders.
+    // A food added while editing fades in.
+    const rowsRef = useRef<HTMLUListElement>(null);
+    useAddedRowFade(rowsRef, ingredients.length, editing);
     const listRef = useRef(ingredients);
     useLayoutEffect(() => {
         listRef.current = ingredients;
@@ -573,6 +577,7 @@ const IngredientListEditor = forwardRef<
             }}
         >
             <ul
+                ref={rowsRef}
                 className={`journal-meal-ingredients${editing ? ' journal-meal-ingredients-editing' : ''}`}
             >
                 {ingredients.map((ingredient, index) => (

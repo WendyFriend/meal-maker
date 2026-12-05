@@ -8,16 +8,21 @@ import { ingredientPicture } from '../utils/foodPicture';
 /**
  * The food being dragged to another meal: a small lifted card with its
  * picture, name and amount that follows the pointer (placed by
- * `useIngredientDrag`), with a ＋ badge while Alt copies it.
+ * `useIngredientDrag`), with a ＋ badge while Alt copies it. Dragged away
+ * from the meals (letting go there removes it) it pales, shrinks and
+ * loses its colour, as an icon dragged off the macOS Dock, and goes in a
+ * puff when let go (`poofGhost`).
  */
 export default function IngredientDragGhost({
     ghostRef,
     ingredient,
     copying,
+    removing = false,
 }: {
     ghostRef: Ref<HTMLDivElement>;
     ingredient: MealIngredient;
     copying: boolean;
+    removing?: boolean;
 }) {
     return createPortal(
         <div
@@ -25,7 +30,10 @@ export default function IngredientDragGhost({
             className="journal-ingredient-ghost"
             aria-hidden="true"
         >
-            <div className="journal-ingredient-ghost-card">
+            <div
+                className="journal-ingredient-ghost-card"
+                data-removing={removing || undefined}
+            >
                 <IngredientThumbnail {...ingredientPicture(ingredient)} />
                 <span className="journal-ingredient-ghost-name">
                     {ingredient.name}

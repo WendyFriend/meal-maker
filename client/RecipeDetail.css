@@ -12,6 +12,12 @@
     padding-top: var(--space-3);
 }
 
+/* Wide screens: the recipe is one reading column (MealResult
+   `layout="listing"` `listingVariant="recipe"`), 760px. */
+.recipe-detail:has(.meal-result-listing) {
+    max-width: 760px;
+}
+
 /* Keep the summary and tabs anchored when the name tap target is disabled.
    Create Recipe's header is the same, so a new recipe looks as it will. */
 .recipe-detail .meal-result-header,
@@ -194,4 +200,13 @@
         bottom: 14px;
         left: 14px;
     }
+}
+
+/* As a listing, the photo is a big picture across the column: 3:2,
+   never taller than 520px. */
+.meal-result-listing
+    .meal-result-photo[data-has-photo]
+    .meal-ingredient-thumbnail {
+    aspect-ratio: 3 / 2;
+    max-height: 520px;
 }

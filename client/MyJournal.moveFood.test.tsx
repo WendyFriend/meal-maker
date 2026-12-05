@@ -4,6 +4,7 @@ import {
     render,
     screen,
     waitFor,
+    within,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -80,12 +81,12 @@ async function dragFood(name: string, target: string, altKey = false) {
     fireEvent.pointerUp(window, { clientX: 40, clientY: 80, altKey });
 }
 
-function renderDiary() {
+function renderDiary(open = ['breakfast']) {
     render(
         <MyJournal
             store={store}
             initialDay="2026-10-29"
-            initialOpen={['breakfast']}
+            initialOpen={open}
             shareable={false}
         />,
     );
@@ -136,5 +137,206 @@ describe('Moving a food between meals', () => {
         expect(made.ingredients.map((item) => item.name)).toEqual(['Lentils']);
         expect(made.mealName).toBe('Thursday lentils');
         expect(names('breakfast')).toEqual(['Oats']);
+    });
+
+    it('removes a meal whose last food moves out, and Undo brings it back', async () => {
+        const user = userEvent.setup();
+        renderDiary(['breakfast', 'lunch']);
+        await dragFood('Rice', 'breakfast');
+        await waitFor(() =>
+            expect(store.entries().map((entry) => entry.mealName)).toEqual([
+                'Breakfast',
+            ]),
+        );
+        expect(names('breakfast')).toEqual(['Lentils', 'Oats', 'Rice']);
+        // It collapses away first.
+        await waitFor(() =>
+            expect(screen.queryByText('Lunch')).not.toBeInTheDocument(),
+        );
+        await screen.findByText('Moved Rice to Breakfast.');
+
+        await user.click(screen.getByRole('button', { name: 'Undo' }));
+        await waitFor(() =>
+            expect(
+                store
+                    .entries()
+                    .find((entry) => entry.mealName === 'Lunch')
+                    ?.ingredients.map((item) => item.name),
+            ).toEqual(['Rice']),
+        );
+        expect(names('breakfast')).toEqual(['Lentils', 'Oats']);
+    });
+});
+
+describe("A food's own menu", () => {
+    const openMenu = async (name: string) => {
+        const row = (await screen.findAllByText(name))[0].closest<HTMLElement>(
+            '[data-ingredient-drag]',
+        )!;
+        fireEvent.pointerDown(row, { pointerType: 'mouse', button: 2 });
+        fireEvent.contextMenu(row, { clientX: 20, clientY: 20 });
+        return screen.findByRole('menu', { name: `${name} actions` });
+    };
+
+    it('duplicates a food, and deletes one with Undo', async () => {
+        const user = userEvent.setup();
+        renderDiary();
+        const menu = await openMenu('Oats');
+        expect(
+            within(menu)
+                .getAllByRole('menuitem')
+                .map((item) => item.textContent),
+        ).toEqual(['Change Food', 'Duplicate', 'Delete']);
+        await user.click(
+            within(menu).getByRole('menuitem', { name: 'Duplicate' }),
+        );
+        await waitFor(() =>
+            expect(names('breakfast')).toEqual(['Lentils', 'Oats', 'Oats']),
+        );
+
+        await user.click(
+            within(await openMenu('Lentils')).getByRole('menuitem', {
+                name: 'Delete',
+            }),
+        );
+        await waitFor(() =>
+            expect(names('breakfast')).toEqual(['Oats', 'Oats']),
+        );
+        await screen.findByText('Lentils removed.');
+        await user.click(screen.getByRole('button', { name: 'Undo' }));
+        await waitFor(() =>
+            expect(names('breakfast')).toEqual(['Lentils', 'Oats', 'Oats']),
+        );
+    });
+
+    it("deleting a meal's last food removes the meal", async () => {
+        const user = userEvent.setup();
+        renderDiary(['lunch']);
+        await user.click(
+            within(await openMenu('Rice')).getByRole('menuitem', {
+                name: 'Delete',
+            }),
+        );
+        await screen.findByText('Meal removed.');
+        await waitFor(() =>
+            expect(screen.queryByText('Lunch')).not.toBeInTheDocument(),
+        );
+    });
+});
+
+describe('Dragging a food within and off its meal', () => {
+    /** Lays rows out 50px apart from y = 100, in a meal and list around them. */
+    function layOut() {
+        const box = (top: number, height: number, width = 500) =>
+            ({
+                top,
+                bottom: top + height,
+                left: 0,
+                right: width,
+                width,
+                height,
+                x: 0,
+                y: top,
+                toJSON: () => ({}),
+            }) as DOMRect;
+        return vi
+            .spyOn(Element.prototype, 'getBoundingClientRect')
+            .mockImplementation(function (this: Element) {
+                const el = this as HTMLElement;
+                if (el.dataset.ingredientDrag !== undefined)
+                    return box(
+                        100 + Number(el.dataset.ingredientDrag) * 50,
+                        50,
+                    );
+                if (el.matches('ul')) return box(100, 200);
+                if (el.dataset.reorderId === 'breakfast') return box(0, 400);
+                if (el.matches('ol')) return box(0, 800);
+                return box(0, 0, 0);
+            });
+    }
+
+    async function dragTo(name: string, x: number, y: number) {
+        const row = (await screen.findAllByText(name))[0].closest<HTMLElement>(
+            '[data-ingredient-drag]',
+        )!;
+        const meal = row.closest('[data-reorder-id]');
+        document.elementFromPoint = () => meal;
+        fireEvent.pointerDown(row, {
+            pointerType: 'mouse',
+            button: 0,
+            clientX: 10,
+            clientY: 110,
+        });
+        fireEvent.pointerMove(window, { clientX: x, clientY: y });
+        await act(() => new Promise((done) => requestAnimationFrame(done)));
+        fireEvent.pointerUp(window, { clientX: x, clientY: y });
+    }
+
+    it('reorders a food within its meal', async () => {
+        const rects = layOut();
+        try {
+            renderDiary();
+            await dragTo('Lentils', 40, 190);
+            await waitFor(() =>
+                expect(names('breakfast')).toEqual(['Oats', 'Lentils']),
+            );
+        } finally {
+            rects.mockRestore();
+        }
+    });
+
+    it('removes a food dragged off the meals, with Undo', async () => {
+        const rects = layOut();
+        const user = userEvent.setup();
+        try {
+            renderDiary();
+            await dragTo('Oats', 900, 300);
+            await waitFor(() =>
+                expect(names('breakfast')).toEqual(['Lentils']),
+            );
+            await screen.findByText('Oats removed.');
+            await user.click(screen.getByRole('button', { name: 'Undo' }));
+            await waitFor(() =>
+                expect(names('breakfast')).toEqual(['Lentils', 'Oats']),
+            );
+        } finally {
+            rects.mockRestore();
+        }
+    });
+});
+
+describe('Change Food', () => {
+    it("opens the food's name for correcting", async () => {
+        const user = userEvent.setup();
+        renderDiary();
+        // A removed food's puff from the test before may still be fading.
+        const row = await waitFor(() => {
+            const found = screen
+                .getAllByText('Oats')
+                .map((name) =>
+                    name.closest<HTMLElement>('[data-ingredient-drag]'),
+                )
+                .find(Boolean);
+            expect(found).toBeTruthy();
+            return found!;
+        });
+        fireEvent.pointerDown(row, { pointerType: 'mouse', button: 2 });
+        fireEvent.contextMenu(row, { clientX: 20, clientY: 20 });
+        const menu = await screen.findByRole('menu', { name: 'Oats actions' });
+        expect(
+            within(menu)
+                .getAllByRole('menuitem')
+                .map((item) => item.textContent),
+        ).toEqual(['Change Food', 'Duplicate', 'Delete']);
+        await user.click(
+            within(menu).getByRole('menuitem', { name: 'Change Food' }),
+        );
+        await waitFor(() =>
+            expect(
+                document.querySelector<HTMLInputElement>(
+                    '.journal-ingredient-rename input',
+                ),
+            ).toHaveValue('Oats'),
+        );
     });
 });

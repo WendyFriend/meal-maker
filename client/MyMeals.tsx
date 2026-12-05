@@ -37,6 +37,7 @@ import { contextMenuPosition } from './components/contextMenuPosition';
 import CollectionAddButton from './components/CollectionAddButton';
 import { usePullToRefresh } from './hooks/usePullToRefresh';
 import { useUndoableDelete } from './hooks/useUndoableDelete';
+import { useArrivals } from './hooks/useRowExit';
 import {
     hasUnavailableNutrition,
     totalFiber,
@@ -178,30 +179,37 @@ export default function MyMeals({
     const [reloadCount, setReloadCount] = useState(0);
     const [isRefreshing, setIsRefreshing] = useState(false);
     const refreshingRef = useRef(false);
-    const { rowRef, exitClass, exitStyle, hiddenIds, remove, undoToast } =
-        useUndoableDelete<HTMLDivElement>({
-            isActive,
-            onHidden: () => setOpenSwipeId(null),
-            commit: async (ids) => {
-                const names = recipes
-                    .filter((recipe) => recipe.id && ids.includes(recipe.id))
-                    .map((recipe) => recipe.recipeName);
-                try {
-                    const deleted = new Set(await deleteRecipes(ids));
-                    setRecipes((current) =>
-                        current.filter(
-                            (recipe) => !recipe.id || !deleted.has(recipe.id),
-                        ),
-                    );
-                    if (ids.some((id) => !deleted.has(id)))
-                        throw new Error('Recipe was not removed.');
-                } catch {
-                    setSwipeError(
-                        `Could not delete ${names.join(', ') || 'recipe'}. Please try again.`,
-                    );
-                }
-            },
-        });
+    const {
+        rowRef,
+        enterRows,
+        exitClass,
+        exitStyle,
+        hiddenIds,
+        remove,
+        undoToast,
+    } = useUndoableDelete<HTMLDivElement>({
+        isActive,
+        onHidden: () => setOpenSwipeId(null),
+        commit: async (ids) => {
+            const names = recipes
+                .filter((recipe) => recipe.id && ids.includes(recipe.id))
+                .map((recipe) => recipe.recipeName);
+            try {
+                const deleted = new Set(await deleteRecipes(ids));
+                setRecipes((current) =>
+                    current.filter(
+                        (recipe) => !recipe.id || !deleted.has(recipe.id),
+                    ),
+                );
+                if (ids.some((id) => !deleted.has(id)))
+                    throw new Error('Recipe was not removed.');
+            } catch {
+                setSwipeError(
+                    `Could not delete ${names.join(', ') || 'recipe'}. Please try again.`,
+                );
+            }
+        },
+    });
     const onRecipesRefreshedRef = useRef(onRecipesRefreshed);
     useLayoutEffect(() => {
         onRecipesRefreshedRef.current = onRecipesRefreshed;
@@ -338,6 +346,12 @@ export default function MyMeals({
             setRecipeMenu(null);
         },
     });
+    // A recipe made or duplicated opens up in the list.
+    useArrivals(
+        recipes.flatMap((recipe) => (recipe.id ? [recipe.id] : [])),
+        enterRows,
+        isActive,
+    );
 
     // Copies go on top (the list is newest first), highlighted and in view.
     const [duplicating, setDuplicating] = useState(false);

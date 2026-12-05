@@ -7,6 +7,7 @@ import {
     useState,
 } from 'react';
 import { createPortal, flushSync } from 'react-dom';
+import { useAddedRowFade } from '../hooks/useRowExit';
 import type { JournalEntry } from '../../shared/types/journal';
 import type {
     IngredientInfo,
@@ -122,6 +123,7 @@ export default function JournalMealIngredients({
     onHeaderActions,
     onDraftChange,
     editRequest,
+    changeFoodRequest,
     nameChanged = false,
     onDiscardName,
     draggable = false,
@@ -150,6 +152,9 @@ export default function JournalMealIngredients({
     onDiscardNew?: (draft: MealIngredient[]) => void;
     /** Changes each time the meal's menu asks to edit it. */
     editRequest?: number;
+    /** A food's menu asked to change that food: editing starts with its
+     *  name open for correction (`n` changes with each request). */
+    changeFoodRequest?: { index: number; n: number };
     /** The meal's name was changed in this edit, so ✓ saves even if the
      *  ingredients are the same. */
     nameChanged?: boolean;
@@ -237,6 +242,9 @@ export default function JournalMealIngredients({
             ? viewOverride.ingredients
             : entry.ingredients;
     const ingredients = editing || saving ? draft : entryIngredients;
+    // A food added while editing fades in.
+    const rowsRef = useRef<HTMLUListElement>(null);
+    useAddedRowFade(rowsRef, ingredients.length, editing);
     // Entering a name or weight: extra controls step aside until done.
     const keyboardUp = editing && (adding || typing);
     const ingredientCalorieScale = calorieScale(ingredients);
@@ -860,6 +868,38 @@ export default function JournalMealIngredients({
         // eslint-disable-next-line react-hooks/exhaustive-deps -- on request only
     }, [editRequest]);
 
+    // Set by Change Food until its name field has focus.
+    const focusRename = useRef(false);
+    // "Change Food" from a food's menu: edit with that food's name open.
+    const lastChangeFood = useRef(changeFoodRequest);
+    useEffect(() => {
+        if (changeFoodRequest === lastChangeFood.current) return;
+        lastChangeFood.current = changeFoodRequest;
+        if (!changeFoodRequest || saving || disabled) return;
+        const { index } = changeFoodRequest;
+        if (!editingRef.current) {
+            discardUndo.dismiss();
+            startEditing();
+        }
+        const ingredient = draftRef.current[index];
+        if (!ingredient) return;
+        focusRename.current = true;
+        updateRenaming({ index, value: ingredient.name });
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- on request only
+    }, [changeFoodRequest]);
+    // The name field mounts a render later: focus it as soon as it is
+    // there, with the name selected so typing replaces it.
+    useLayoutEffect(() => {
+        if (!focusRename.current) return;
+        const input = contentRef.current?.querySelector<HTMLInputElement>(
+            '.journal-ingredient-rename input',
+        );
+        if (!input) return;
+        focusRename.current = false;
+        input.focus({ preventScroll: true });
+        input.select();
+    });
+
     const onEditingChangeRef = useRef(onEditingChange);
     useLayoutEffect(() => {
         onEditingChangeRef.current = onEditingChange;
@@ -965,6 +1005,7 @@ export default function JournalMealIngredients({
                 error={error}
             >
                 <ul
+                    ref={rowsRef}
                     className={`journal-meal-ingredients${editing ? ' journal-meal-ingredients-editing' : ''}`}
                 >
                     {ingredients.map((ingredient, index) => (
@@ -987,7 +1028,7 @@ export default function JournalMealIngredients({
                             }
                             title={
                                 draggable && !editing
-                                    ? 'Drag to another meal'
+                                    ? 'Drag to reorder, move to another meal, or off the list to remove'
                                     : undefined
                             }
                         >

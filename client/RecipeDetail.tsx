@@ -31,6 +31,8 @@ import IngredientListEditor, {
 import RecipeSeasonings, {
     type RecipeSeasoningsHandle,
 } from './components/RecipeSeasonings';
+import { useMediaQuery } from './hooks/useMediaQuery';
+import { LISTING_QUERY } from './utils/breakpoints';
 import './RecipeDetail.css';
 import { toMeal } from './utils/recipeMeal';
 import { savedSteps, stepsOf } from './utils/recipeSteps';
@@ -200,6 +202,7 @@ export default function RecipeDetail({
     photoActions?: PhotoActions;
 }) {
     const planMeal = variant === 'plan-meal';
+    const wide = useMediaQuery(LISTING_QUERY);
     const [originalMeal, setOriginalMeal] = useState(() => toMeal(recipe));
     const [meal, setMeal] = useState(originalMeal);
     // How many servings the batch makes: the stepper saves it on its own,
@@ -518,6 +521,10 @@ export default function RecipeDetail({
             <div aria-busy={saving} inert={saving}>
                 <MealResult
                     summaryVariant="card"
+                    // Wide screens: an Airbnb listing (details beside a
+                    // sticky card with Add to My Diary); phones unchanged.
+                    layout={wide ? 'listing' : 'stacked'}
+                    listingVariant="recipe"
                     meal={meal}
                     originalMeal={originalMeal}
                     onChange={updateMeal}

@@ -396,7 +396,16 @@ function IngredientInput({
                             title="Add by voice"
                             onClick={() => setComingSoon('voice')}
                         >
-                            <ActionSheetIcon symbol="photo" />
+                            <svg viewBox="0 0 24 24">
+                                <rect
+                                    x="9"
+                                    y="3"
+                                    width="6"
+                                    height="12"
+                                    rx="3"
+                                />
+                                <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 18v3m-4 0h8" />
+                            </svg>
                         </button>
                         <input
                             ref={uploadRef}
@@ -421,6 +430,17 @@ function IngredientInput({
                                     );
                             }}
                         />
+                        <button
+                            type="button"
+                            className="ingredient-input-action ingredient-input-action-upload"
+                            aria-label="Upload photo"
+                            data-label="Upload photo"
+                            title="Add from a photo on this device"
+                            disabled={scanningPhoto}
+                            onClick={() => uploadRef.current?.click()}
+                        >
+                            <ActionSheetIcon symbol="photo" />
+                        </button>
                         <button
                             type="button"
                             className="ingredient-input-action"

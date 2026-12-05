@@ -1,4 +1,12 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import {
+    useContext,
+    useEffect,
+    useId,
+    useRef,
+    useState,
+    type ReactNode,
+} from 'react';
+import { IngredientCollectionContext } from '../../ingredients/IngredientCollectionContext';
 import IngredientThumbnail from './IngredientThumbnail';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import IngredientNutritionDetails from './IngredientNutritionDetails';
@@ -137,8 +145,26 @@ export default function IngredientNutritionContent({
     const resolvedIngredient = lookup
         ? mergeIngredientNutrition(ingredient, lookup)
         : ingredient;
-    const nutritionName =
-        resolvedIngredient.resolvedName ?? lookup?.name ?? ingredient.name;
+    // A food the person made in My Foods is its own food: its name stays
+    // the title, never the database food its name happens to match
+    // ("Black rice" is not "Rice, brown, long-grain"). Foods picked from the
+    // database carry a nutrition source and keep its name.
+    const savedFoods = useContext(IngredientCollectionContext)?.ingredients;
+    const key = ingredient.name.trim().toLowerCase();
+    const ownFood =
+        !ingredient.resolvedName &&
+        !ingredient.nutritionSource &&
+        (('ingredientId' in ingredient && Boolean(ingredient.ingredientId)) ||
+            Boolean(
+                savedFoods?.some(
+                    (saved) =>
+                        !saved.nutritionSource &&
+                        saved.name.trim().toLowerCase() === key,
+                ),
+            ));
+    const nutritionName = ownFood
+        ? ingredient.name
+        : (resolvedIngredient.resolvedName ?? lookup?.name ?? ingredient.name);
     const source = resolvedIngredient.nutritionSource;
     const needsNutritionLookup = needsMacroNutrition(ingredient);
     // Without any numbers, why leads; otherwise it is by the vitamins.

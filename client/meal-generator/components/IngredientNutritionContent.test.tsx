@@ -2,6 +2,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { MICRONUTRIENTS } from '../../../shared/micronutrients';
 import IngredientNutritionContent from './IngredientNutritionContent';
+import { IngredientCollectionContext } from '../../ingredients/IngredientCollectionContext';
+import type { UserIngredient } from '../../../shared/types/types';
 
 const nutrition = {
     caloriesPer100g: 100,
@@ -220,4 +222,62 @@ it('offers another try when nutrition could not be loaded', async () => {
     expect(
         screen.queryByText(/Nutrition unavailable right now/),
     ).not.toBeInTheDocument();
+});
+
+it('titles a food made in My Foods by its own name, not the database food its name matches', async () => {
+    vi.stubGlobal(
+        'fetch',
+        vi.fn(
+            async () =>
+                new Response(
+                    JSON.stringify({
+                        name: 'Rice, brown, long-grain',
+                        resolvedName: 'Rice, brown, long-grain',
+                        nutritionSource: {
+                            fdcId: 169703,
+                            description: 'Rice, brown, long-grain',
+                        },
+                        ironPer100g: 1,
+                    }),
+                ),
+        ),
+    );
+    const blackRice = {
+        caloriesPer100g: 356,
+        proteinPer100g: 8.9,
+        carbohydratePer100g: 75,
+        fatPer100g: 3.3,
+        name: 'Black rice',
+    };
+    // A diary row named like a saved food of the person's own.
+    const { unmount } = render(
+        <IngredientCollectionContext.Provider
+            value={{
+                ingredients: [
+                    { ...blackRice, ingredientId: 'mine' } as UserIngredient,
+                ],
+                save: vi.fn(),
+            }}
+        >
+            <IngredientNutritionContent ingredient={blackRice} />
+        </IngredientCollectionContext.Provider>,
+    );
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    await new Promise((done) => setTimeout(done, 20));
+    expect(screen.getByRole('heading', { level: 4 })).toHaveTextContent(
+        'Black rice',
+    );
+    unmount();
+
+    // Typed but not saved: the matched food titles the sheet, as before.
+    render(
+        <IngredientNutritionContent
+            ingredient={{ ...blackRice, name: 'Black rice grain' }}
+        />,
+    );
+    await waitFor(() =>
+        expect(screen.getByRole('heading', { level: 4 })).toHaveTextContent(
+            'Rice, brown, long-grain',
+        ),
+    );
 });

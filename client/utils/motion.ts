@@ -10,6 +10,13 @@ export const MOTION = {
     ease: 'cubic-bezier(0.22, 1, 0.36, 1)',
 } as const;
 
+/** Whether the person asked for less motion. */
+export function reducedMotion() {
+    return (
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+    );
+}
+
 /**
  * Animates an element, then calls `done` once. With reduced motion (or no
  * support, as in tests) nothing moves and `done` is called at once.
@@ -20,10 +27,7 @@ export function animate(
     options: KeyframeAnimationOptions,
     done?: () => void,
 ) {
-    if (
-        !element?.animate ||
-        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    ) {
+    if (!element?.animate || reducedMotion()) {
         done?.();
         return;
     }

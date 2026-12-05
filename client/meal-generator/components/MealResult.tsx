@@ -55,6 +55,8 @@ import {
     weightFromAmount,
 } from '../../utils/servings';
 import StarIconPath from '../../components/StarIcon';
+import AddToDiaryIconPaths from '../../components/AddToDiaryIcon';
+import { canAddToDiary, useAddToDiary } from '../../journal/useAddToDiary';
 
 type MealResultProps = {
     meal: GenerateMealResponse;
@@ -123,6 +125,13 @@ type MealResultProps = {
      * layout.
      */
     layout?: 'stacked' | 'listing';
+    /**
+     * A saved recipe's listing (Recipe Detail): one column with no side
+     * card (a card holding one button looked out of place); its one action
+     * sits at the end of the title row, and the highlights open Key
+     * Nutrients instead of following the reader down the ingredients.
+     */
+    listingVariant?: 'meal' | 'recipe';
 };
 
 const detailTabs = [
@@ -170,12 +179,18 @@ export default function MealResult({
     servingsControl,
     photo,
     layout = 'stacked',
+    listingVariant = 'meal',
 }: MealResultProps) {
     const ingredientCollection = useContext(IngredientCollectionContext);
     // Profile › Calorie bars, wherever a meal's ingredients are listed.
     const showCalorieBars = useCalorieBars();
     const wide = useMediaQuery(LISTING_QUERY);
     const listing = layout === 'listing' && wide;
+    const recipeListing = listing && listingVariant === 'recipe';
+    // Read-only steps (Meal Maker's, a plan meal's) read as a timeline with
+    // times; steps you can edit keep the editor's plain cards.
+    const timeline = layout === 'listing' && !onStepsEdit && !instructionEditor;
+    const addToDiary = useAddToDiary();
     // Sheet saves resolve after a request; apply them to the latest meal.
     const latestMeal = useRef(meal);
     useLayoutEffect(() => {
@@ -423,6 +438,37 @@ export default function MealResult({
             {isBookmarked ? 'Saved to My Recipes' : 'Save to My Recipes'}
         </button>
     );
+    // A saved recipe's card action instead: Add to My Diary (a batch asks
+    // how many servings first), as Airbnb's Reserve.
+    const diaryButton = listing && !showBookmark && showJournalButton && (
+        <button
+            type="button"
+            className="meal-result-save-recipe"
+            disabled={!canAddToDiary(meal)}
+            onClick={() => {
+                if (onAuthRequired?.('my-day')) return;
+                void addToDiary.add(meal, servings);
+            }}
+        >
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <AddToDiaryIconPaths />
+            </svg>
+            Add to My Diary
+        </button>
+    );
+    const highlightList = highlights.length > 0 && (
+        <ul className="meal-highlights">
+            {highlights.map(({ id, title, detail }) => (
+                <li key={id} data-nutrient={id}>
+                    <NutrientIcon id={id} />
+                    <span>
+                        <strong>{title}</strong>
+                        {detail}
+                    </span>
+                </li>
+            ))}
+        </ul>
+    );
     const summaryLine = `${meal.ingredients.length} ${meal.ingredients.length === 1 ? 'ingredient' : 'ingredients'}`;
     const overview = (
         <NutritionOverview
@@ -622,6 +668,7 @@ export default function MealResult({
                 active={activeTab === 'nutrients'}
                 tabbed={!showAllSections}
             >
+                {recipeListing && highlightList}
                 {(!creating || meal.ingredients.length > 0) && (
                     <div className="meal-nutrition-section">
                         <MealMicronutrients
@@ -645,7 +692,7 @@ export default function MealResult({
                     stepPhotos={meal.stepPhotos}
                     editor={instructionEditor}
                     onStartEditing={stepsActions ? undefined : onStepsEdit}
-                    showTimes={layout === 'listing'}
+                    showTimes={timeline}
                     headerAction={
                         stepsActions ??
                         (onStepsEdit && (
@@ -667,7 +714,7 @@ export default function MealResult({
 
     return (
         <section
-            className={`meal-result${layout === 'listing' ? ' meal-result-timeline' : ''}${listing ? ' meal-result-listing' : ''}${showCalorieBars ? '' : ' hide-calorie-bars'}`}
+            className={`meal-result${timeline ? ' meal-result-timeline' : ''}${listing ? ' meal-result-listing' : ''}${recipeListing ? ' meal-result-listing-recipe' : ''}${showCalorieBars ? '' : ' hide-calorie-bars'}`}
         >
             <div className="meal-result-header">
                 {photo}
@@ -757,6 +804,12 @@ export default function MealResult({
                         )}
                     </div>
                 )}
+                {recipeListing && (saveButton || diaryButton) && (
+                    <div className="meal-result-title-action">
+                        {saveButton}
+                        {diaryButton}
+                    </div>
+                )}
             </div>
 
             {bookmarkError && (
@@ -772,7 +825,7 @@ export default function MealResult({
                     onClose={closeBookmarkFeedback}
                 />
             )}
-            {listing ? (
+            {listing && !recipeListing ? (
                 <div className="meal-result-listing-body">
                     <div className="meal-result-listing-main">
                         <p className="meal-result-summary-line">
@@ -785,26 +838,17 @@ export default function MealResult({
                         className="meal-result-listing-card"
                         aria-label="Highlights"
                     >
-                        {highlights.length > 0 && (
-                            <ul className="meal-highlights">
-                                {highlights.map(({ id, title, detail }) => (
-                                    <li key={id} data-nutrient={id}>
-                                        <NutrientIcon id={id} />
-                                        <span>
-                                            <strong>{title}</strong>
-                                            {detail}
-                                        </span>
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
+                        {highlightList}
                         {saveButton}
+                        {diaryButton}
                     </aside>
+                    {addToDiary.ui}
                 </div>
             ) : (
                 <>
                     {overview}
                     {details}
+                    {recipeListing && addToDiary.ui}
                 </>
             )}
         </section>

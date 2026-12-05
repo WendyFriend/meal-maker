@@ -30,7 +30,8 @@ export function useUndoableDelete<T extends HTMLElement = HTMLElement>({
     isActive = true,
     onHidden,
 }: UndoableDeleteOptions) {
-    const { rowRef, exitRows, exitClass, exitStyle } = useRowExit<T>();
+    const { rowRef, exitRows, enterRows, exitClass, exitStyle } =
+        useRowExit<T>();
     const [hiddenIds, setHiddenIds] = useState<ReadonlySet<string>>(
         () => new Set(),
     );
@@ -91,10 +92,15 @@ export function useUndoableDelete<T extends HTMLElement = HTMLElement>({
         ids.forEach((id) => undone.current.add(id));
         dismiss();
         unhide(ids);
+        enterRows(ids);
     }
 
     return {
         rowRef,
+        /** Collapses rows that leave without an Undo of this hook's own. */
+        exitRows,
+        /** Opens rows up as they arrive (see `useArrivals`). */
+        enterRows,
         exitClass,
         exitStyle,
         hiddenIds,

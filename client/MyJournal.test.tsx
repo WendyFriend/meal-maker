@@ -2129,8 +2129,24 @@ describe('My Diary', () => {
         fireEvent.keyDown(document, { key: 'Escape' });
         expect(screen.queryByRole('menu')).not.toBeInTheDocument();
 
+        // With a mouse, a food has its own menu; elsewhere in the open
+        // meal, right-click is still the meal's.
         fireEvent.pointerDown(ingredient, { button: 2, pointerType: 'mouse' });
         fireEvent.contextMenu(ingredient, { clientX: 40, clientY: 300 });
+        const foodMenu = screen.getByRole('menu', { name: /actions$/ });
+        expect(foodMenu).not.toHaveAccessibleName('Fruit snack actions');
+        expect(
+            within(foodMenu)
+                .getAllByRole('menuitem')
+                .map((item) => item.textContent),
+        ).toEqual(['Change Food', 'Duplicate', 'Delete']);
+        fireEvent.keyDown(document, { key: 'Escape' });
+
+        const area = document.querySelector<HTMLElement>(
+            '#journal-meal-1 .journal-meal-expand-pressable',
+        )!;
+        fireEvent.pointerDown(area, { button: 2, pointerType: 'mouse' });
+        fireEvent.contextMenu(area, { clientX: 40, clientY: 300 });
         expect(
             screen.getByRole('menu', { name: 'Fruit snack actions' }),
         ).toBeInTheDocument();

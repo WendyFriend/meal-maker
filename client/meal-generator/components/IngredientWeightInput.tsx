@@ -23,7 +23,10 @@ export const IngredientWeightInput = ({
         <input
             type="number"
             min="0"
-            step={unit === 'g' ? '5' : '0.5'}
+            // Any amount is valid (a recipe can call for 2 g of yeast): the
+            // − / + steppers have their own steps, and a stepped field
+            // would make the browser refuse anything between them on save.
+            step="any"
             inputMode="decimal"
             value={value}
             onChange={(event) => onChange(event.target.value)}

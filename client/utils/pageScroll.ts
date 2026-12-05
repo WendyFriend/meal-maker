@@ -47,6 +47,11 @@ export function scrollToTabs(tablist: HTMLElement | null) {
     // iOS Safari ignores a scroll set while the page still glides from a
     // flick; pausing scrolling for a frame stops the glide first.
     scroller.style.overflowY = 'hidden';
+    // Moving to the tabs (up or down) is not someone reading back up: the
+    // header stays out of the way of the tab bar it lands under.
+    scroller.setAttribute('data-scripted-scroll', '');
+    if (target > 0)
+        scroller.parentElement?.setAttribute('data-header-hidden', '');
     const started = performance.now();
     let held = true;
     const release = () => {
@@ -68,6 +73,7 @@ export function scrollToTabs(tablist: HTMLElement | null) {
             return;
         }
         scroller.style.overflowY = '';
+        scroller.removeAttribute('data-scripted-scroll');
         scroller.removeEventListener('touchstart', release);
         scroller.removeEventListener('wheel', release);
     };

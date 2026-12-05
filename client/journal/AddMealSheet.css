@@ -135,3 +135,248 @@
     color: var(--sheet-error-ink);
     font-size: 13px;
 }
+
+/* Wide screens (LISTING_QUERY): an Airbnb dialog, white and wider; the
+   choices as compact outlined buttons, one above the other (as Airbnb's
+   dialogs list their options), the recipes as My Recipes' cards under a search pill,
+   the servings under the recipe's picture. */
+/* The two choices need no more than 520px; My Recipes' grid widens it
+   to 760px, gliding as its height does (useSmoothHeight). */
+.add-meal-sheet-wide.sliding-sheet {
+    width: 520px;
+    transition:
+        width var(--motion-screen) var(--motion-ease),
+        transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    max-width: calc(100% - 32px);
+    max-height: min(88dvh, 820px);
+    padding: 12px 32px 32px;
+    background: var(--surface);
+}
+
+.add-meal-sheet-wide.add-meal-sheet-recipes.sliding-sheet {
+    width: 760px;
+    display: block;
+    overflow: hidden;
+}
+
+.add-meal-sheet-wide .action-sheet-options {
+    display: grid;
+    padding: 0;
+    gap: 12px;
+    overflow: visible;
+    border: 0;
+    background: none;
+}
+
+.add-meal-sheet-wide .action-sheet-options > button {
+    gap: 14px;
+    min-height: 72px;
+    padding: 0 20px;
+    border: 1px solid var(--border-hairline);
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: var(--font-weight-semibold);
+    transition:
+        border-color 150ms ease,
+        box-shadow 200ms ease;
+}
+
+.add-meal-sheet-wide .action-sheet-options > button:last-child {
+    border-bottom: 1px solid var(--border-hairline);
+}
+
+@media (hover: hover) {
+    .add-meal-sheet-wide .action-sheet-options > button:hover {
+        border-color: var(--text-h);
+        background: var(--surface);
+        box-shadow: 0 6px 20px rgb(84 60 46 / 10%);
+    }
+}
+
+.add-meal-sheet-wide .action-sheet-option-chevron {
+    display: none;
+}
+
+/* One height for the recipes, loading or not, so the dialog never jumps
+   as they arrive; the grid scrolls inside it. */
+.add-meal-sheet-wide.add-meal-sheet-recipes
+    .add-meal-sheet-body
+    > :not(.add-meal-portion) {
+    height: min(560px, calc(88dvh - 140px));
+}
+
+.add-meal-recipe-browser {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.add-meal-recipe-search {
+    display: flex;
+    flex: none;
+    gap: 12px;
+    align-items: center;
+    min-height: 52px;
+    margin-bottom: 20px;
+    padding: 0 20px;
+    border: 1px solid var(--border-hairline);
+    border-radius: 999px;
+    background: var(--surface);
+    box-shadow: 0 2px 10px rgb(84 60 46 / 8%);
+    color: var(--text-muted);
+    transition: box-shadow 200ms ease;
+}
+
+.add-meal-recipe-search:focus-within {
+    box-shadow: 0 6px 20px rgb(84 60 46 / 14%);
+    color: var(--coral);
+}
+
+.add-meal-recipe-search svg {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+}
+
+.add-meal-recipe-search input {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--deep-green);
+    font: inherit;
+    font-size: 16px;
+}
+
+.add-meal-recipe-grid {
+    display: grid;
+    flex: 1;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 28px 20px;
+    align-content: start;
+    min-height: 0;
+    margin: 0 -8px;
+    padding: 4px 8px 8px;
+    overflow-y: auto;
+    list-style: none;
+    overscroll-behavior: contain;
+}
+
+.add-meal-recipe-grid button {
+    display: grid;
+    gap: 2px;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 16px;
+    background: none;
+    color: var(--deep-green);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.add-meal-recipe-grid button:disabled:not([aria-busy]) {
+    opacity: 0.55;
+    cursor: default;
+}
+
+.add-meal-recipe-grid button:focus-visible {
+    outline: 2px solid var(--coral);
+    outline-offset: 4px;
+}
+
+.add-meal-recipe-card-picture {
+    position: relative;
+    display: block;
+    margin-bottom: 10px;
+}
+
+/* A round ＋ on the picture's corner says a click adds it. */
+.add-meal-recipe-card-add {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--surface);
+    box-shadow: 0 2px 8px rgb(28 38 35 / 18%);
+    color: var(--coral);
+    font-size: 22px;
+    line-height: 1;
+    transition:
+        background-color 150ms ease,
+        color 150ms ease,
+        transform 150ms ease;
+}
+
+@media (hover: hover) {
+    .add-meal-recipe-grid button:not(:disabled):hover .recipe-card-picture > * {
+        transform: scale(1.04);
+    }
+
+    .add-meal-recipe-grid
+        button:not(:disabled):hover
+        .add-meal-recipe-card-add {
+        background: var(--coral);
+        color: #fff;
+        transform: scale(1.06);
+    }
+}
+
+.add-meal-recipe-grid strong {
+    overflow: hidden;
+    font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.add-meal-recipe-grid small {
+    color: var(--text-muted);
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+}
+
+.add-meal-recipe-grid small b {
+    color: var(--deep-green);
+    font-weight: 600;
+}
+
+/* Top to bottom: the recipe's picture, then its servings, as one
+   centred column no wider than a phone's sheet. */
+.add-meal-sheet-wide .add-meal-portion {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    align-items: center;
+    width: min(100%, 360px);
+    margin-inline: auto;
+    padding-block: 8px;
+}
+
+.add-meal-sheet-wide .add-meal-portion > .recipe-card-picture {
+    width: 200px;
+}
+
+.add-meal-sheet-wide .add-meal-portion > .portion-picker {
+    width: 100%;
+    padding-top: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .add-meal-sheet-wide.sliding-sheet,
+    .add-meal-recipe-search,
+    .add-meal-recipe-card-add,
+    .add-meal-sheet-wide .action-sheet-options > button {
+        transition: none;
+    }
+}
