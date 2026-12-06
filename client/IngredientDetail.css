@@ -77,9 +77,21 @@
     height: 64px;
     stroke-width: 1.2;
 }
-/* "Add photo" sits close above the name, as on Recipe Detail. */
-.ingredient-detail .ingredient-nutrition-header > .photo-picker-add-row {
-    margin-block: -10px -14px;
+/* "Add photo" sits under the picture, a little apart from the name, and while
+   editing "Scan nutrition label" shares its line at the far end, in the
+   same quiet type. */
+.ingredient-detail
+    .ingredient-nutrition-header
+    > :is(.photo-picker-add-row, .label-scan) {
+    flex: 1 0 auto;
+    margin-block: -10px -2px;
+}
+.ingredient-detail .ingredient-nutrition-header > .label-scan {
+    flex: none;
+    margin-left: auto;
+}
+.ingredient-detail .label-scan .photo-picker-add {
+    margin: 0 -10px 0 0;
 }
 /* A photo's badge, inside its corner as on a recipe's photo. */
 .ingredient-detail
@@ -122,7 +134,7 @@
 }
 @media (max-width: 640px) {
     .ingredient-detail {
-        padding-top: 28px;
+        padding-top: 12px;
     }
 }
 
@@ -286,8 +298,10 @@
         height: 72px;
     }
 
-    .ingredient-detail .ingredient-nutrition-header > .photo-picker-add-row {
-        margin-block: -12px -16px;
+    .ingredient-detail
+        .ingredient-nutrition-header
+        > :is(.photo-picker-add-row, .label-scan) {
+        margin-block: -12px -4px;
     }
 
     /* Type as Recipe Detail's: the facts at 16px (its section headers),

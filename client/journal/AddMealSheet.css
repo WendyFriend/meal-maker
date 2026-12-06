@@ -136,65 +136,14 @@
     font-size: 13px;
 }
 
-/* Wide screens (LISTING_QUERY): an Airbnb dialog, white and wider; the
-   choices as compact outlined buttons, one above the other (as Airbnb's
-   dialogs list their options), the recipes as My Recipes' cards under a search pill,
+/* Wide screens: the shared Airbnb dialog (`action-sheet-wide`,
+   ActionSheet.css), widening for My Recipes' grid as its height glides
+   (useSmoothHeight); the recipes as My Recipes' cards under a search pill,
    the servings under the recipe's picture. */
-/* The two choices need no more than 520px; My Recipes' grid widens it
-   to 760px, gliding as its height does (useSmoothHeight). */
-.add-meal-sheet-wide.sliding-sheet {
-    width: 520px;
-    transition:
-        width var(--motion-screen) var(--motion-ease),
-        transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
-    max-width: calc(100% - 32px);
-    max-height: min(88dvh, 820px);
-    padding: 12px 32px 32px;
-    background: var(--surface);
-}
-
 .add-meal-sheet-wide.add-meal-sheet-recipes.sliding-sheet {
     width: 760px;
     display: block;
     overflow: hidden;
-}
-
-.add-meal-sheet-wide .action-sheet-options {
-    display: grid;
-    padding: 0;
-    gap: 12px;
-    overflow: visible;
-    border: 0;
-    background: none;
-}
-
-.add-meal-sheet-wide .action-sheet-options > button {
-    gap: 14px;
-    min-height: 72px;
-    padding: 0 20px;
-    border: 1px solid var(--border-hairline);
-    border-radius: 12px;
-    font-size: 16px;
-    font-weight: var(--font-weight-semibold);
-    transition:
-        border-color 150ms ease,
-        box-shadow 200ms ease;
-}
-
-.add-meal-sheet-wide .action-sheet-options > button:last-child {
-    border-bottom: 1px solid var(--border-hairline);
-}
-
-@media (hover: hover) {
-    .add-meal-sheet-wide .action-sheet-options > button:hover {
-        border-color: var(--text-h);
-        background: var(--surface);
-        box-shadow: 0 6px 20px rgb(84 60 46 / 10%);
-    }
-}
-
-.add-meal-sheet-wide .action-sheet-option-chevron {
-    display: none;
 }
 
 /* One height for the recipes, loading or not, so the dialog never jumps

@@ -60,8 +60,6 @@ type IngredientNutritionContentProps = {
     titleClickLabel?: string;
     /** Replaces the title while it is being edited. */
     titleEditor?: ReactNode;
-    /** Full-width content between the header and the nutrition facts. */
-    afterHeader?: ReactNode;
     /** Replaces the header picture (e.g. a saved food's PhotoPicker). */
     picture?: ReactNode;
     /**
@@ -135,7 +133,6 @@ export default function IngredientNutritionContent({
     onTitleClick,
     titleClickLabel,
     titleEditor,
-    afterHeader,
     picture,
     nutritionCover,
     detailsFooter,
@@ -435,7 +432,6 @@ export default function IngredientNutritionContent({
                     </button>
                 )}
             </header>
-            {afterHeader}
 
             {lookupState.loading && needsNutritionLookup ? (
                 <div

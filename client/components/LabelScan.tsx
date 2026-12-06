@@ -6,6 +6,7 @@ import { successToastColors } from './actionToastColors';
 import IngredientCamera from './IngredientCamera';
 import LoadingSpinner from './LoadingSpinner';
 import './LabelScan.css';
+import './PhotoPicker.css';
 
 /** Opens the label camera from a nutrition form. */
 export function LabelScanButton({
@@ -27,7 +28,7 @@ export function LabelScanButton({
         >
             <button
                 type="button"
-                className="label-scan-button"
+                className="photo-picker-add"
                 disabled={disabled}
                 onClick={onClick}
             >

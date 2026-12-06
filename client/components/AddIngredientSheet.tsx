@@ -24,6 +24,8 @@ import {
     describeIngredientSaveError,
     type IngredientSaveFailure,
 } from '../services/ingredientSaveError';
+import { useMediaQuery } from '../hooks/useMediaQuery';
+import { LISTING_QUERY } from '../utils/breakpoints';
 import './AddIngredientSheet.css';
 
 type Option = 'search' | 'photo' | 'scan' | 'manual';
@@ -104,6 +106,7 @@ export default function AddIngredientSheet({
     }>();
     const nextToastId = useRef(0);
     const inputRef = useRef<HTMLInputElement>(null);
+    const wide = useMediaQuery(LISTING_QUERY);
     const searchKey = foodSearchKey(query);
 
     useEffect(() => {
@@ -319,7 +322,7 @@ export default function AddIngredientSheet({
 
     return (
         <SlidingSheet
-            className={`action-sheet add-ingredient-sheet${searching ? ' add-ingredient-sheet-search' : ''}`}
+            className={`action-sheet add-ingredient-sheet${searching ? ' add-ingredient-sheet-search' : ''}${wide ? ' action-sheet-wide add-ingredient-sheet-wide' : ''}`}
             labelledBy="add-ingredient-sheet-title"
             onClose={onClose}
             header={
@@ -327,9 +330,7 @@ export default function AddIngredientSheet({
                     id="add-ingredient-sheet-title"
                     title={searching ? 'Search foods' : 'Add Food'}
                     closeLabel={
-                        searching
-                            ? 'Close food search'
-                            : 'Close add food'
+                        searching ? 'Close food search' : 'Close add food'
                     }
                     onClose={onClose}
                 />

@@ -137,3 +137,56 @@
     font-size: 24px;
     font-weight: 400;
 }
+
+/* Wide screens (LISTING_QUERY; Add Meal, Add Food): an Airbnb dialog,
+   white and wider, the choices as compact outlined buttons one above the
+   other (as Airbnb's dialogs list their options). A view that needs more
+   room widens it, gliding. */
+.action-sheet-wide.sliding-sheet {
+    width: 520px;
+    transition:
+        width var(--motion-screen) var(--motion-ease),
+        transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    max-width: calc(100% - 32px);
+    max-height: min(88dvh, 820px);
+    padding: 12px 32px 32px;
+    background: var(--surface);
+}
+
+.action-sheet-wide .action-sheet-options {
+    display: grid;
+    padding: 0;
+    gap: 12px;
+    overflow: visible;
+    border: 0;
+    background: none;
+}
+
+.action-sheet-wide .action-sheet-options > button {
+    gap: 14px;
+    min-height: 72px;
+    padding: 0 20px;
+    border: 1px solid var(--border-hairline);
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: var(--font-weight-semibold);
+    transition:
+        border-color 150ms ease,
+        box-shadow 200ms ease;
+}
+
+.action-sheet-wide .action-sheet-options > button:last-child {
+    border-bottom: 1px solid var(--border-hairline);
+}
+
+@media (hover: hover) {
+    .action-sheet-wide .action-sheet-options > button:hover {
+        border-color: var(--text-h);
+        background: var(--surface);
+        box-shadow: 0 6px 20px rgb(84 60 46 / 10%);
+    }
+}
+
+.action-sheet-wide .action-sheet-option-chevron {
+    display: none;
+}

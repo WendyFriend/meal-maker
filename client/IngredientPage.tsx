@@ -10,6 +10,7 @@ import {
 import type {
     IngredientInfo,
     IngredientNutrition,
+    PhotoSet,
 } from '../shared/types/types';
 import IngredientNutritionContent from './meal-generator/components/IngredientNutritionContent';
 import IngredientThumbnail from './meal-generator/components/IngredientThumbnail';
@@ -28,6 +29,7 @@ import {
 } from './components/LabelScan';
 import { NutritionFixOptions } from './meal-generator/components/NutritionFixMenu';
 import { useLabelScan } from './hooks/useLabelScan';
+import { withNewPhotos } from './services/photoService';
 import './IngredientDetail.css';
 import type { MicronutrientKey } from '../shared/micronutrients';
 const requiredFields = new Set<NutritionFieldId>([
@@ -85,6 +87,22 @@ export default function IngredientPage({
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState<string>();
     const [camera, setCamera] = useState(false);
+    // A new food's photos upload as they are picked and are saved with it,
+    // as Create Recipe's; a saved food's save at once (photoActions).
+    const [newPhotos, setNewPhotos] = useState<PhotoSet>({});
+    const [uploadingPhotos, setUploadingPhotos] = useState(0);
+    const newPhotoActions: PhotoActions = {
+        add: async (picked) => {
+            setUploadingPhotos((count) => count + 1);
+            try {
+                const next = await withNewPhotos(newPhotos, picked);
+                setNewPhotos(next);
+            } finally {
+                setUploadingPhotos((count) => count - 1);
+            }
+        },
+        change: async (next) => setNewPhotos(next),
+    };
     // Why a label couldn't be read, shown in place of the numbers.
     const [scanError, setScanError] = useState<string | null>(null);
     // Label values fill the form for review; nothing saves until Save.
@@ -106,6 +124,9 @@ export default function IngredientPage({
         onError: setScanError,
     });
     const { read: readLabel } = labelScan;
+    // Saving, saved, or still reading a label or uploading a photo.
+    const cannotSave =
+        saving || saved || labelScan.reading || uploadingPhotos > 0;
     const scannedPhoto = useRef<string>(undefined);
     useEffect(() => {
         if (!labelPhoto || !creating || scannedPhoto.current === labelPhoto)
@@ -141,7 +162,7 @@ export default function IngredientPage({
 
     async function save(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (!draft || saving || saved || labelScan.reading) return;
+        if (!draft || cannotSave) return;
         const name = draft.name.trim();
         if (
             !name ||
@@ -171,6 +192,7 @@ export default function IngredientPage({
         }
         const updated = {
             ...ingredient,
+            ...(creating && newPhotos),
             name,
             ...Object.fromEntries(
                 fields.map((field) => [
@@ -235,39 +257,41 @@ export default function IngredientPage({
                     servingWeight={ingredient.servingWeight}
                     overview
                     picture={
-                        photoActions && (
-                            // As Recipe Detail: the food's own picture with
-                            // a quiet "Add photo" line until there is a
-                            // photo, which then takes its place
-                            // (IngredientDetail.css).
-                            <>
-                                <IngredientThumbnail
-                                    name={ingredient.name}
-                                    fdcId={ingredient.nutritionSource?.fdcId}
-                                    generic={
-                                        ingredient.servingWeight !== undefined
-                                    }
-                                    size="full"
-                                />
+                        // As Recipe Detail: the food's own picture with a
+                        // quiet "Add photo" line until there is a photo,
+                        // which then takes its place, and while editing
+                        // the label scan on that line (IngredientDetail.css).
+                        <>
+                            <IngredientThumbnail
+                                name={draft?.name || ingredient.name}
+                                fdcId={ingredient.nutritionSource?.fdcId}
+                                generic={ingredient.servingWeight !== undefined}
+                                size="full"
+                            />
+                            {(creating || photoActions) && (
                                 <PhotoPicker
                                     label="food"
-                                    photos={ingredient}
-                                    disabled={saving}
-                                    actions={photoActions}
+                                    photos={creating ? newPhotos : ingredient}
+                                    disabled={saving || saved}
+                                    actions={
+                                        creating
+                                            ? newPhotoActions
+                                            : photoActions
+                                    }
                                 />
-                            </>
-                        )
+                            )}
+                            {draft && (
+                                <LabelScanButton
+                                    disabled={saving || saved}
+                                    hidden={
+                                        labelScan.reading || Boolean(scanError)
+                                    }
+                                    onClick={() => setCamera(true)}
+                                />
+                            )}
+                        </>
                     }
                     headingLevel="h1"
-                    afterHeader={
-                        draft && (
-                            <LabelScanButton
-                                disabled={saving || saved}
-                                hidden={labelScan.reading || Boolean(scanError)}
-                                onClick={() => setCamera(true)}
-                            />
-                        )
-                    }
                     nutritionCover={
                         labelScan.reading ? (
                             <LabelScanReading />
@@ -337,7 +361,7 @@ export default function IngredientPage({
                         <button
                             type="submit"
                             className="ingredient-detail-save"
-                            disabled={saving || saved || labelScan.reading}
+                            disabled={cannotSave}
                         >
                             {saved ? 'Saved' : saving ? 'Saving…' : 'Save'}
                         </button>

@@ -69,7 +69,7 @@ export default function AddMealSheet({
 
     return (
         <SlidingSheet
-            className={`action-sheet add-meal-sheet${view === 'recipes' ? ' add-meal-sheet-recipes' : ''}${wide ? ' add-meal-sheet-wide' : ''}`}
+            className={`action-sheet add-meal-sheet${view === 'recipes' ? ' add-meal-sheet-recipes' : ''}${wide ? ' action-sheet-wide add-meal-sheet-wide' : ''}`}
             labelledBy="add-meal-sheet-title"
             onClose={onClose}
             header={

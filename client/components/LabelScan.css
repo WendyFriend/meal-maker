@@ -1,42 +1,9 @@
 .label-scan {
     display: flex;
-    justify-content: center;
-    margin: -8px 0 var(--space-5);
 }
 
 .label-scan[data-hidden] {
     visibility: hidden;
-}
-
-.label-scan-button {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-height: 40px;
-    padding: 8px 14px;
-    border: 0;
-    border-radius: 999px;
-    background: var(--accent-bg);
-    color: var(--accent);
-    font: inherit;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-}
-
-.label-scan-button:disabled {
-    opacity: 0.5;
-    cursor: default;
-}
-
-.label-scan-button svg {
-    flex: 0 0 auto;
-    width: 20px;
-    height: 20px;
-    stroke: currentColor;
-    stroke-width: 1.8;
-    stroke-linecap: round;
-    stroke-linejoin: round;
 }
 
 .label-scan-reading {

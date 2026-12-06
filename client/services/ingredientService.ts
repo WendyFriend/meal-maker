@@ -70,6 +70,8 @@ export async function saveUserIngredient(ingredient: IngredientInfo) {
             name: ingredient.name,
             ...micronutrientPayload(ingredient),
             ...servingPayload(ingredient),
+            // A food made with photos (Add Food's form) saves them all.
+            ...(ingredient.photoUrl && photoColumns(ingredient)),
             nutrition_source: ingredient.nutritionSource ?? null,
             calories_per_100g: ingredient.caloriesPer100g,
             protein_per_100g: ingredient.proteinPer100g,

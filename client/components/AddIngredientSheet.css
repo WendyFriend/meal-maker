@@ -313,3 +313,47 @@
         animation: none;
     }
 }
+
+/* Wide screens: the shared Airbnb dialog (`action-sheet-wide`,
+   ActionSheet.css), widening to 760px for the search, with a search pill
+   as Add Meal's and one food per row; one height whether results
+   are loading or not, so it never jumps. */
+.add-ingredient-sheet-wide.add-ingredient-sheet-search.sliding-sheet {
+    width: 760px;
+    height: min(680px, 88dvh);
+}
+
+.add-ingredient-sheet-wide .add-ingredient-database-field {
+    gap: 12px;
+    min-height: 52px;
+    padding: 0 16px 0 20px;
+    border: 1px solid var(--border-hairline);
+    border-radius: 999px;
+    box-shadow: 0 2px 10px rgb(84 60 46 / 8%);
+    transition: box-shadow 200ms ease;
+}
+
+.add-ingredient-sheet-wide .add-ingredient-database-field:focus-within {
+    border-color: var(--border-hairline);
+    box-shadow: 0 6px 20px rgb(84 60 46 / 14%);
+}
+
+.add-ingredient-sheet-wide .add-ingredient-database-search-icon {
+    color: var(--text-muted);
+}
+
+.add-ingredient-sheet-wide
+    .add-ingredient-database-field:focus-within
+    .add-ingredient-database-search-icon {
+    color: var(--coral);
+}
+
+.add-ingredient-sheet-wide .add-ingredient-database-results {
+    margin-top: 20px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .add-ingredient-sheet-wide .add-ingredient-database-field {
+        transition: none;
+    }
+}
