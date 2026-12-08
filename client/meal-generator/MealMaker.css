@@ -161,8 +161,8 @@
     padding: 12px 20px;
     border: 0;
     border-radius: var(--radius-lg);
-    background: linear-gradient(110deg, #ff7157, #ff624e);
-    box-shadow: 0 4px 14px rgb(255 98 78 / 28%);
+    background: var(--coral);
+    box-shadow: 0 4px 14px rgb(var(--accent-rgb) / 28%);
     color: #fff;
     font: inherit;
     font-size: 17px;

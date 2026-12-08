@@ -28,13 +28,13 @@ function renderPage() {
 
 it('ticks the theme in use and switches at once, saving it with the account', () => {
     renderPage();
-    expect(screen.getByRole('radio', { name: 'Coral' })).toHaveAttribute(
+    expect(screen.getByRole('radio', { name: 'Tomato' })).toHaveAttribute(
         'aria-checked',
         'true',
     );
     fireEvent.click(screen.getByRole('radio', { name: 'Ember' }));
     expect(document.documentElement.dataset.theme).toBe('ember');
-    expect(localStorage.getItem('meal-maker-theme')).toBe('ember');
+    expect(localStorage.getItem('meal-maker-theme-v2')).toBe('ember');
     expect(screen.getByRole('radio', { name: 'Ember' })).toHaveAttribute(
         'aria-checked',
         'true',

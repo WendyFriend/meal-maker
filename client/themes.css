@@ -1,6 +1,7 @@
 /*
  * Theme palettes (Profile › Theme; `client/themes.ts` lists them and sets
- * `data-theme` on <html>). Coral, the default, lives in index.css's :root.
+ * `data-theme` on <html>). Coral's palette is index.css's :root,
+ * the base these override; Tomato is the default (themes.ts).
  * Each theme is a whole combination: page, text and headings, lines and
  * shadows, and its own accent for buttons, links, tabs and highlights.
  * Nutrition colours (protein, carbs, fat, fibre) and stars never change.

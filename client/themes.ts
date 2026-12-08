@@ -1,19 +1,11 @@
 /**
  * Colour themes (Profile › Theme, the `theme` page in ThemePage.tsx). Each sets `data-theme` on <html>, which
- * `themes.css` turns into its palette (Coral, the default, is index.css's
- * :root). The choice is saved with the account (`setAccountTheme` in
+ * `themes.css` turns into its palette (Coral's is index.css's :root, the
+ * base every theme overrides). Tomato is the default. The choice is saved with the account (`setAccountTheme` in
  * settings.ts) and kept on the device too, so the app opens in it at once,
  * signed out pages included.
  */
 export const THEMES = [
-    {
-        id: 'coral',
-        group: 'light',
-        name: 'Coral',
-        bg: '#fcf1e6',
-        ink: '#3d2a20',
-        accent: '#f4796c',
-    },
     {
         id: 'tomato',
         group: 'light',
@@ -21,6 +13,14 @@ export const THEMES = [
         bg: '#fbf4ea',
         ink: '#2e4a2b',
         accent: '#e24a33',
+    },
+    {
+        id: 'coral',
+        group: 'light',
+        name: 'Coral',
+        bg: '#fcf1e6',
+        ink: '#3d2a20',
+        accent: '#f4796c',
     },
     {
         id: 'citrus',
@@ -87,9 +87,11 @@ export const THEME_GROUPS = [
     { id: 'light', title: 'Warm & light' },
     { id: 'bold', title: 'Bold & earthy' },
 ] as const;
-export const DEFAULT_THEME: ThemeId = 'coral';
+export const DEFAULT_THEME: ThemeId = 'tomato';
 
-const STORAGE_KEY = 'meal-maker-theme';
+// v2: devices used to keep the old default, Coral, without anyone choosing
+// it; a new key lets them start in Tomato (a chosen theme is on the account).
+const STORAGE_KEY = 'meal-maker-theme-v2';
 
 export function themeOf(id: unknown) {
     return THEMES.find((theme) => theme.id === id);
@@ -110,9 +112,7 @@ export function storedTheme(): ThemeId {
  */
 export function applyTheme(id: unknown) {
     const theme = themeOf(id) ?? themeOf(DEFAULT_THEME)!;
-    const root = document.documentElement;
-    if (theme.id === DEFAULT_THEME) delete root.dataset.theme;
-    else root.dataset.theme = theme.id;
+    document.documentElement.dataset.theme = theme.id;
     document
         .querySelector<HTMLMetaElement>('meta[name="theme-color"]')
         ?.setAttribute('content', theme.bg);
