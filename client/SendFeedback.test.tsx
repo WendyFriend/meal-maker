@@ -2,7 +2,6 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import SendFeedback from './SendFeedback';
-import SupportMealMaker from './SupportMealMaker';
 import { sendFeedback } from './services/feedbackService';
 
 vi.mock('./services/feedbackService', () => ({
@@ -17,11 +16,10 @@ vi.mock('./auth/useAuth', () => ({
     useAuth: () => ({ user: { id: 'me', email: 'me@example.test' } }),
 }));
 
-it('sends feedback, thanks the person, and points to Support', async () => {
+it('sends feedback and thanks the person', async () => {
     vi.mocked(sendFeedback).mockResolvedValue();
-    const onOpenSupport = vi.fn();
     const user = userEvent.setup();
-    render(<SendFeedback onOpenSupport={onOpenSupport} />);
+    render(<SendFeedback />);
     const send = screen.getByRole('button', { name: 'Send Feedback' });
     expect(send).toBeDisabled();
     await user.type(
@@ -37,10 +35,6 @@ it('sends feedback, thanks the person, and points to Support', async () => {
     expect(
         await screen.findByRole('heading', { name: 'Thank you!' }),
     ).toBeInTheDocument();
-    await user.click(
-        screen.getByRole('button', { name: /Enjoying Meal Maker/ }),
-    );
-    expect(onOpenSupport).toHaveBeenCalled();
 });
 
 it('keeps the message when it could not be sent', async () => {
@@ -56,18 +50,6 @@ it('keeps the message when it could not be sent', async () => {
         ),
     ).toBeInTheDocument();
     expect(box).toHaveValue('Dark mode please');
-});
-
-it('lists each amount with its Stripe link, opened in a new tab', () => {
-    render(<SupportMealMaker />);
-    expect(
-        screen.getByRole('heading', {
-            name: 'Want Meal Maker on your phone?',
-        }),
-    ).toBeInTheDocument();
-    const link = screen.getByRole('link', { name: /Supporter.*\$5/ });
-    expect(link.getAttribute('href')).toMatch(/^https:\/\/buy\.stripe\.com\//);
-    expect(link).toHaveAttribute('target', '_blank');
 });
 
 it('sends attached photos once they are uploaded', async () => {

@@ -112,7 +112,7 @@
     border: 1px solid #f0eeea;
     border-radius: 14px;
     background: var(--surface);
-    box-shadow: 0 4px 16px rgb(36 69 65 / 10%);
+    box-shadow: 0 4px 16px rgb(var(--shadow-rgb) / 10%);
     color: var(--text);
     font-size: 11px;
     line-height: 1.4;
@@ -320,7 +320,7 @@
     border: 0;
     border-radius: var(--radius-xl);
     background: var(--warm-cream);
-    box-shadow: 0 8px 24px rgb(84 60 46 / 5%);
+    box-shadow: 0 8px 24px rgb(var(--shadow-rgb) / 5%);
 }
 
 @media (max-width: 600px) {

@@ -13,7 +13,7 @@
     border: 1px solid var(--border-hairline);
     border-radius: 32px;
     background: var(--surface);
-    box-shadow: 0 8px 28px rgb(84 60 46 / 16%);
+    box-shadow: 0 8px 28px rgb(var(--shadow-rgb) / 16%);
     opacity: 0;
     visibility: hidden;
     transform: translateY(-6px);
@@ -168,7 +168,7 @@
     border: 1px solid var(--border);
     border-radius: 50%;
     background: #fff;
-    box-shadow: 0 2px 6px rgb(84 60 46 / 18%);
+    box-shadow: 0 2px 6px rgb(var(--shadow-rgb) / 18%);
     appearance: none;
     transition: transform 140ms ease;
 }
@@ -180,7 +180,7 @@
     border: 1px solid var(--border);
     border-radius: 50%;
     background: #fff;
-    box-shadow: 0 2px 6px rgb(84 60 46 / 18%);
+    box-shadow: 0 2px 6px rgb(var(--shadow-rgb) / 18%);
 }
 
 .meal-goal-slider input:hover::-webkit-slider-thumb {
@@ -192,7 +192,7 @@
 }
 
 .meal-goal-slider[data-empty='true'] input::-webkit-slider-thumb {
-    box-shadow: 0 1px 3px rgb(84 60 46 / 12%);
+    box-shadow: 0 1px 3px rgb(var(--shadow-rgb) / 12%);
 }
 
 .meal-goal-slider input:focus-visible {

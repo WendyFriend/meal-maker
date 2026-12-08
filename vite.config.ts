@@ -63,8 +63,8 @@ export default defineConfig({
                 name: 'MealMaker',
                 short_name: 'MealMaker',
                 description: 'Create meals from the ingredients you have.',
-                theme_color: '#fbf6ee',
-                background_color: '#fbf6ee',
+                theme_color: '#fcf1e6',
+                background_color: '#fcf1e6',
                 display: 'standalone',
                 icons: [
                     {

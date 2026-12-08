@@ -15,16 +15,12 @@ import './FeedbackSupport.css';
  * short, specific, and thanked. Photos (a screenshot of a problem) attach
  * from the box's own photo button, as in Mail or a chat: each uploads at
  * once, shown as a small tile with a spinner meanwhile and a ✕, and Send
- * waits for them. The thank-you then points, gently, to Support Meal Maker.
+ * waits for them, then a thank-you.
  */
 /** An attached photo: its preview at once, its URL once uploaded. */
 type Photo = { preview: string; url?: string };
 
-export default function SendFeedback({
-    onOpenSupport,
-}: {
-    onOpenSupport?: () => void;
-}) {
+export default function SendFeedback() {
     const { user } = useAuth();
     const email = user?.email ?? '';
     const [message, setMessage] = useState('');
@@ -138,19 +134,6 @@ export default function SendFeedback({
                     >
                         Send another
                     </button>
-                    {onOpenSupport && (
-                        <button
-                            type="button"
-                            className="feedback-cross-link"
-                            onClick={onOpenSupport}
-                        >
-                            <span>
-                                <strong>Enjoying Meal Maker?</strong>
-                                Help us bring it to your phone.
-                            </span>
-                            <Chevron />
-                        </button>
-                    )}
                 </div>
             ) : (
                 <form className="feedback-form" onSubmit={send}>
@@ -257,17 +240,5 @@ export default function SendFeedback({
                 />
             )}
         </section>
-    );
-}
-
-export function Chevron() {
-    return (
-        <svg
-            className="profile-link-chevron"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-        >
-            <path d="m10 6 6 6-6 6" />
-        </svg>
     );
 }

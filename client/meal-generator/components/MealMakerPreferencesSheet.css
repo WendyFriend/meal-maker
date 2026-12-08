@@ -181,7 +181,7 @@
     padding: 8px 10px;
     border: 1px solid #e8eddf;
     border-radius: 999px;
-    background: #f0f3e5;
+    background: var(--chip-bg);
     color: var(--deep-green);
     font: inherit;
     font-size: 15px;

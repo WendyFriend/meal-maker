@@ -329,13 +329,13 @@
     padding: 0 16px 0 20px;
     border: 1px solid var(--border-hairline);
     border-radius: 999px;
-    box-shadow: 0 2px 10px rgb(84 60 46 / 8%);
+    box-shadow: 0 2px 10px rgb(var(--shadow-rgb) / 8%);
     transition: box-shadow 200ms ease;
 }
 
 .add-ingredient-sheet-wide .add-ingredient-database-field:focus-within {
     border-color: var(--border-hairline);
-    box-shadow: 0 6px 20px rgb(84 60 46 / 14%);
+    box-shadow: 0 6px 20px rgb(var(--shadow-rgb) / 14%);
 }
 
 .add-ingredient-sheet-wide .add-ingredient-database-search-icon {

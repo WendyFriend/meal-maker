@@ -8,8 +8,11 @@ import {
     showDeveloperSettings,
 } from './features';
 import { deleteAccount } from './services/accountService';
-import { setCalorieBars, useCalorieBars } from './settings';
+import { setCalorieBars, useCalorieBars, useChosenTheme } from './settings';
+import { themeOf } from './themes';
 import { APP_VERSION } from './version';
+import { membershipLabel, membershipState, usePlus } from './plus/plus';
+import { PlusIconPaths } from './plus/PlusFeatures';
 import './components/CollectionSelection.css';
 import './Profile.css';
 
@@ -22,21 +25,26 @@ export default function Profile({
     onAccountDeleted,
     onOpenWeeklyReport,
     onOpenFeedback,
-    onOpenSupport,
+    onOpenPlus,
+    onOpenTheme,
 }: {
     onSignOut: () => void;
     onAccountDeleted: () => void;
     onOpenWeeklyReport?: () => void;
     onOpenFeedback?: () => void;
-    onOpenSupport?: () => void;
+    onOpenPlus?: () => void;
+    onOpenTheme?: () => void;
 }) {
     const { user } = useAuth();
+    const { membership } = usePlus();
+    const state = membershipState(membership);
     const [error, setError] = useState('');
     const [deleting, setDeleting] = useState(false);
     const [showMealPreferences, setShowMealPreferences] = useState(
         mealPreferencesEnabled,
     );
     const showCalorieBars = useCalorieBars();
+    const theme = useChosenTheme();
     const email = user?.email ?? '';
 
     async function removeAccount() {
@@ -69,6 +77,48 @@ export default function Profile({
                 <p className="profile-email">{email}</p>
             </div>
 
+            {onOpenPlus && (
+                <section
+                    className="profile-settings profile-insights"
+                    aria-labelledby="profile-plus-title"
+                >
+                    <h2 id="profile-plus-title">Membership</h2>
+                    {state === 'none' || state === 'ended' ? (
+                        // Not a member: a card in Plus's colours, as
+                        // YouTube's and Spotify's account pages offer
+                        // Premium, so the plans are a tap away on phones.
+                        <button
+                            type="button"
+                            className="profile-plus-card"
+                            onClick={onOpenPlus}
+                        >
+                            <span
+                                className="profile-plus-card-icon"
+                                aria-hidden="true"
+                            >
+                                <svg viewBox="0 0 24 24">
+                                    <PlusIconPaths />
+                                </svg>
+                            </span>
+                            <span className="profile-plus-card-text">
+                                <strong>Meal Maker Plus</strong>
+                                Unlimited meals, scans, photos and Weekly Report
+                            </span>
+                            <span className="profile-plus-card-action">
+                                {state === 'none' ? 'Try free' : 'Rejoin'}
+                            </span>
+                        </button>
+                    ) : (
+                        <ProfileLink
+                            label="Meal Maker Plus"
+                            detail={membershipLabel(membership)}
+                            alert={state === 'past-due'}
+                            icon={<PlusIconPaths />}
+                            onClick={onOpenPlus}
+                        />
+                    )}
+                </section>
+            )}
             {onOpenWeeklyReport && (
                 <section
                     className="profile-settings profile-insights"
@@ -84,7 +134,7 @@ export default function Profile({
                 </section>
             )}
 
-            {onOpenFeedback && onOpenSupport && (
+            {onOpenFeedback && (
                 <section
                     className="profile-settings profile-insights"
                     aria-labelledby="profile-support-title"
@@ -99,14 +149,44 @@ export default function Profile({
                             }
                             onClick={onOpenFeedback}
                         />
-                        <ProfileLink
-                            label="Support Meal Maker"
-                            icon={
-                                <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z" />
-                            }
-                            onClick={onOpenSupport}
-                        />
                     </div>
+                </section>
+            )}
+
+            {onOpenTheme && (
+                <section
+                    className="profile-settings profile-insights"
+                    aria-labelledby="profile-appearance-title"
+                >
+                    <h2 id="profile-appearance-title">Appearance</h2>
+                    <ProfileLink
+                        label="Theme"
+                        detail={themeOf(theme)?.name}
+                        icon={
+                            <>
+                                <path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.2 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.6 1.7-1.6h2a4 4 0 0 0 4-4c0-4-3.8-7.3-8.5-7.3Z" />
+                                <circle
+                                    cx="7.5"
+                                    cy="11"
+                                    r="1.2"
+                                    fill="currentColor"
+                                />
+                                <circle
+                                    cx="10.5"
+                                    cy="7.2"
+                                    r="1.2"
+                                    fill="currentColor"
+                                />
+                                <circle
+                                    cx="15"
+                                    cy="7.6"
+                                    r="1.2"
+                                    fill="currentColor"
+                                />
+                            </>
+                        }
+                        onClick={onOpenTheme}
+                    />
                 </section>
             )}
 
@@ -217,11 +297,17 @@ export default function Profile({
  */
 function ProfileLink({
     label,
+    detail,
+    alert = false,
     icon,
     tone,
     onClick,
 }: {
     label: string;
+    /** A short muted note before the chevron. */
+    detail?: string;
+    /** Shows the note in coral (something needs their attention). */
+    alert?: boolean;
     icon: ReactNode;
     tone?: 'blue' | 'green' | 'gold';
     onClick: () => void;
@@ -239,6 +325,14 @@ function ProfileLink({
                 <svg viewBox="0 0 24 24">{icon}</svg>
             </span>
             <span className="profile-link-label">{label}</span>
+            {detail && (
+                <span
+                    className="profile-link-detail"
+                    data-alert={alert || undefined}
+                >
+                    {detail}
+                </span>
+            )}
             <svg
                 className="profile-link-chevron"
                 viewBox="0 0 24 24"

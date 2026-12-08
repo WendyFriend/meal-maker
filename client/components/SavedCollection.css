@@ -35,7 +35,7 @@
     padding: 4px 10px;
     border: 1px solid #e8eddf;
     border-radius: 999px;
-    background: #f0f3e5;
+    background: var(--chip-bg);
     color: var(--deep-green);
     font-size: 12px;
     line-height: 1.4;
@@ -241,7 +241,7 @@
 }
 .saved-collection-add-button {
     bottom: max(24px, env(safe-area-inset-bottom));
-    box-shadow: 0 6px 20px rgb(244 121 108 / 25%);
+    box-shadow: 0 6px 20px rgb(var(--accent-rgb) / 25%);
 }
 .saved-collection-refresh-error {
     display: flex;
@@ -274,7 +274,7 @@
     height: 52px;
     transform: none;
     background: var(--coral);
-    box-shadow: 0 8px 22px rgb(244 121 108 / 24%);
+    box-shadow: 0 8px 22px rgb(var(--accent-rgb) / 24%);
     -webkit-tap-highlight-color: transparent;
 }
 .saved-collection-add-button.floating-add-button:hover {
@@ -282,7 +282,7 @@
 }
 .saved-collection-add-button.floating-add-button:active {
     transform: scale(0.9);
-    box-shadow: 0 3px 10px rgb(244 121 108 / 22%);
+    box-shadow: 0 3px 10px rgb(var(--accent-rgb) / 22%);
 }
 .my-ingredients.saved-collection {
     padding-top: 24px;
@@ -475,7 +475,7 @@
         font-weight: 600;
         white-space: nowrap;
         cursor: pointer;
-        box-shadow: 0 4px 12px rgb(244 121 108 / 22%);
+        box-shadow: 0 4px 12px rgb(var(--accent-rgb) / 22%);
         transition:
             background-color 150ms ease,
             box-shadow 150ms ease,
@@ -483,7 +483,7 @@
     }
     .collection-add-inline:hover {
         background: color-mix(in srgb, var(--coral) 88%, #000);
-        box-shadow: 0 6px 16px rgb(244 121 108 / 30%);
+        box-shadow: 0 6px 16px rgb(var(--accent-rgb) / 30%);
     }
     .collection-add-inline:active {
         transform: scale(0.97);
@@ -513,22 +513,22 @@
         border-radius: 999px;
         background: var(--surface);
         box-shadow:
-            0 1px 2px rgb(84 60 46 / 5%),
-            0 4px 14px rgb(84 60 46 / 6%);
+            0 1px 2px rgb(var(--shadow-rgb) / 5%),
+            0 4px 14px rgb(var(--shadow-rgb) / 6%);
         transition:
             border-color 150ms ease,
             box-shadow 200ms ease;
     }
     .saved-collection-search-field:hover {
         box-shadow:
-            0 1px 2px rgb(84 60 46 / 6%),
-            0 6px 20px rgb(84 60 46 / 10%);
+            0 1px 2px rgb(var(--shadow-rgb) / 6%),
+            0 6px 20px rgb(var(--shadow-rgb) / 10%);
     }
     .saved-collection-search-field:focus-within {
         border-color: var(--border);
         box-shadow:
-            0 1px 2px rgb(84 60 46 / 6%),
-            0 8px 24px rgb(84 60 46 / 12%);
+            0 1px 2px rgb(var(--shadow-rgb) / 6%),
+            0 8px 24px rgb(var(--shadow-rgb) / 12%);
     }
 }
 
@@ -587,15 +587,15 @@
     border: 1px solid var(--border-hairline);
     background: var(--surface);
     box-shadow:
-        0 1px 2px rgb(84 60 46 / 5%),
-        0 8px 24px rgb(84 60 46 / 9%);
+        0 1px 2px rgb(var(--shadow-rgb) / 5%),
+        0 8px 24px rgb(var(--shadow-rgb) / 9%);
     transition: box-shadow 200ms ease;
 }
 
 .collection-wide .collection-toolbar .saved-collection-search-field:hover {
     box-shadow:
-        0 1px 2px rgb(84 60 46 / 6%),
-        0 10px 30px rgb(84 60 46 / 13%);
+        0 1px 2px rgb(var(--shadow-rgb) / 6%),
+        0 10px 30px rgb(var(--shadow-rgb) / 13%);
 }
 
 .collection-wide
@@ -603,8 +603,8 @@
     .saved-collection-search-field:focus-within {
     border-color: var(--border-hairline);
     box-shadow:
-        0 1px 2px rgb(84 60 46 / 8%),
-        0 10px 30px rgb(84 60 46 / 14%);
+        0 1px 2px rgb(var(--shadow-rgb) / 8%),
+        0 10px 30px rgb(var(--shadow-rgb) / 14%);
 }
 
 .collection-toolbar-end {

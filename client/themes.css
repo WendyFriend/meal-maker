@@ -1,0 +1,215 @@
+/*
+ * Theme palettes (Profile › Theme; `client/themes.ts` lists them and sets
+ * `data-theme` on <html>). Coral, the default, lives in index.css's :root.
+ * Each theme is a whole combination: page, text and headings, lines and
+ * shadows, and its own accent for buttons, links, tabs and highlights.
+ * Nutrition colours (protein, carbs, fat, fibre) and stars never change.
+ */
+
+/* Tomato & Basil: tomato red on warm ivory, basil-green headings. */
+:root[data-theme='tomato'] {
+    --bg: #fbf4ea;
+    --page-canvas: radial-gradient(ellipse at 50% 35%, #fdf9f2, #f9efe2);
+    --warm-cream: #fff8ef;
+    --surface-tint: #fffcf7;
+    --surface-muted: #f3e6d3;
+    --border: #e9d8c2;
+    --disabled-bg: #f3ebdf;
+    --disabled-text: #aa9c88;
+    --text: #5f5a48;
+    --text-muted: #827a66;
+    --text-h: #2e4a2b;
+    --text-h-strong: #1f331d;
+    --deep-green: #2e4a2b;
+    --tile-bg: #f8efe2;
+    --chip-bg: #f3e8d7;
+    --shadow-rgb: 74 58 34;
+    --shadow-strong-rgb: 31 51 29;
+    --coral: #e24a33;
+    --accent-strong: #b3321f;
+    --accent-bg: #fdece8;
+    --accent-rgb: 226 74 51;
+    --accent-light: #ff9a85;
+}
+
+/* Citrus: tangerine on butter yellow, espresso headings. */
+:root[data-theme='citrus'] {
+    --bg: #fdf5dc;
+    --page-canvas: radial-gradient(ellipse at 50% 35%, #fefaea, #fbf1d6);
+    --warm-cream: #fffaea;
+    --surface-tint: #fffdf3;
+    --surface-muted: #f5e9c9;
+    --border: #ecdcb3;
+    --disabled-bg: #f5eed8;
+    --disabled-text: #ab9f80;
+    --text: #64563f;
+    --text-muted: #85775e;
+    --text-h: #3b2a1a;
+    --text-h-strong: #281c10;
+    --deep-green: #3b2a1a;
+    --tile-bg: #faf0d4;
+    --chip-bg: #f6e9c6;
+    --shadow-rgb: 96 70 24;
+    --shadow-strong-rgb: 40 28 16;
+    --coral: #ee7d14;
+    --accent-strong: #ad5600;
+    --accent-bg: #fff0dc;
+    --accent-rgb: 238 125 20;
+    --accent-light: #ffb866;
+}
+
+/* Herb: leaf green on pale sage, forest headings. Fresh, never blue. */
+:root[data-theme='herb'] {
+    --bg: #edf3e8;
+    --page-canvas: radial-gradient(ellipse at 50% 35%, #f3f8ef, #eaf1e5);
+    --warm-cream: #f6faf2;
+    --surface-tint: #fbfdf9;
+    --surface-muted: #e2ecdb;
+    --border: #d5e2cc;
+    --disabled-bg: #eaf0e5;
+    --disabled-text: #9aa894;
+    --text: #56655a;
+    --text-muted: #76857a;
+    --text-h: #1f3d2e;
+    --text-h-strong: #142a1f;
+    --deep-green: #1f3d2e;
+    --tile-bg: #eef4ea;
+    --chip-bg: #e6efe0;
+    --shadow-rgb: 31 61 46;
+    --shadow-strong-rgb: 20 42 31;
+    --coral: #3f9a55;
+    --accent-strong: #2b6e3c;
+    --accent-bg: #e4f2e6;
+    --accent-rgb: 63 154 85;
+    --accent-light: #8fd6a0;
+}
+
+/* Berry: raspberry on blush, plum headings. */
+:root[data-theme='berry'] {
+    --bg: #fbf0f2;
+    --page-canvas: radial-gradient(ellipse at 50% 35%, #fdf6f7, #f9eaee);
+    --warm-cream: #fff7f8;
+    --surface-tint: #fffbfc;
+    --surface-muted: #f4e1e6;
+    --border: #ecd3da;
+    --disabled-bg: #f4eaec;
+    --disabled-text: #ab98a0;
+    --text: #6a5560;
+    --text-muted: #8a7480;
+    --text-h: #43203a;
+    --text-h-strong: #2e1428;
+    --deep-green: #43203a;
+    --tile-bg: #f9eef1;
+    --chip-bg: #f5e4e9;
+    --shadow-rgb: 90 40 66;
+    --shadow-strong-rgb: 46 20 40;
+    --coral: #d9466f;
+    --accent-strong: #a62a52;
+    --accent-bg: #fdeaf0;
+    --accent-rgb: 217 70 111;
+    --accent-light: #ff9bb8;
+}
+
+/* Classic: the original soft cream, coral and teal-green headings. */
+:root[data-theme='classic'] {
+    --bg: #fbf5ec;
+    --page-canvas: radial-gradient(ellipse at 50% 35%, #fffdf8, #fcf8f0);
+    --warm-cream: #fff8f0;
+    --surface-tint: #fffdf9;
+    --surface-muted: #f6efe4;
+    --border: #e3d9cc;
+    --disabled-bg: #f3efe7;
+    --disabled-text: #a8a196;
+    --text: #6e8798;
+    --text-muted: #78909f;
+    --text-h: #244541;
+    --text-h-strong: #1b332f;
+    --deep-green: #0b4652;
+    --tile-bg: #f4f1e9;
+    --chip-bg: #f0f3e5;
+    --shadow-rgb: 84 60 46;
+    --shadow-strong-rgb: 27 51 47;
+}
+
+/*
+ * Bolder, earthier combinations (stone, olive, graphite with ember,
+ * rust and copper): stronger contrast and less pastel, still warm.
+ */
+
+/* Ember: ember orange on warm stone, charcoal headings, as a grill. */
+:root[data-theme='ember'] {
+    --bg: #f0eeea;
+    --page-canvas: radial-gradient(ellipse at 50% 35%, #f6f5f2, #ece9e4);
+    --warm-cream: #f8f7f4;
+    --surface-tint: #fcfbf9;
+    --surface-muted: #e4e0d9;
+    --border: #d9d4cc;
+    --disabled-bg: #ebe8e3;
+    --disabled-text: #9d968c;
+    --text: #55504a;
+    --text-muted: #77716a;
+    --text-h: #23201d;
+    --text-h-strong: #161412;
+    --deep-green: #23201d;
+    --tile-bg: #f2f0ec;
+    --chip-bg: #e9e5df;
+    --shadow-rgb: 35 32 29;
+    --shadow-strong-rgb: 22 20 18;
+    --coral: #e4572e;
+    --accent-strong: #b23d18;
+    --accent-bg: #fbe9e2;
+    --accent-rgb: 228 87 46;
+    --accent-light: #ff9c7a;
+}
+
+/* Olive: rust on khaki, deep olive headings. */
+:root[data-theme='olive'] {
+    --bg: #eeeee3;
+    --page-canvas: radial-gradient(ellipse at 50% 35%, #f5f5ec, #eaeadd);
+    --warm-cream: #f7f7ef;
+    --surface-tint: #fbfbf6;
+    --surface-muted: #e2e2d2;
+    --border: #d6d6c2;
+    --disabled-bg: #e9e9dd;
+    --disabled-text: #9b9b86;
+    --text: #565846;
+    --text-muted: #777965;
+    --text-h: #2b3320;
+    --text-h-strong: #1c2214;
+    --deep-green: #2b3320;
+    --tile-bg: #f1f1e7;
+    --chip-bg: #e8e8da;
+    --shadow-rgb: 43 51 32;
+    --shadow-strong-rgb: 28 34 20;
+    --coral: #c4532c;
+    --accent-strong: #973a18;
+    --accent-bg: #f7e6dd;
+    --accent-rgb: 196 83 44;
+    --accent-light: #f39c78;
+}
+
+/* Graphite: copper on neutral grey, graphite headings. */
+:root[data-theme='graphite'] {
+    --bg: #eeeeee;
+    --page-canvas: radial-gradient(ellipse at 50% 35%, #f5f5f5, #eaeaea);
+    --warm-cream: #f7f7f7;
+    --surface-tint: #fbfbfb;
+    --surface-muted: #e2e2e2;
+    --border: #d6d6d6;
+    --disabled-bg: #e9e9e9;
+    --disabled-text: #9a9a9a;
+    --text: #545658;
+    --text-muted: #76787b;
+    --text-h: #22252a;
+    --text-h-strong: #15171a;
+    --deep-green: #22252a;
+    --tile-bg: #f2f2f2;
+    --chip-bg: #e7e7e7;
+    --shadow-rgb: 34 37 42;
+    --shadow-strong-rgb: 21 23 26;
+    --coral: #c8693a;
+    --accent-strong: #9a4920;
+    --accent-bg: #f6e8e0;
+    --accent-rgb: 200 105 58;
+    --accent-light: #f2a57c;
+}

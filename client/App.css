@@ -299,7 +299,7 @@
     font-weight: 400;
     line-height: 1;
     cursor: pointer;
-    box-shadow: 0 8px 20px rgb(244 121 108 / 35%);
+    box-shadow: 0 8px 20px rgb(var(--accent-rgb) / 35%);
     transition:
         background 150ms ease,
         transform 100ms ease,
@@ -308,7 +308,7 @@
 
 .floating-add-button:hover {
     background: #ed6d60;
-    box-shadow: 0 10px 24px rgb(244 121 108 / 40%);
+    box-shadow: 0 10px 24px rgb(var(--accent-rgb) / 40%);
 }
 
 .floating-add-button:active {
@@ -507,7 +507,7 @@ body:has(.pull-refresh-active:not([hidden])) {
 
 .create-button:hover:not(:disabled) {
     background: #ed6d60;
-    box-shadow: 0 8px 20px rgb(244 121 108 / 30%);
+    box-shadow: 0 8px 20px rgb(var(--accent-rgb) / 30%);
 }
 
 .create-button:active:not(:disabled) {

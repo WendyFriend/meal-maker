@@ -108,7 +108,7 @@
 
 .weekly-report-card {
     padding: var(--space-5) var(--space-5) var(--space-4);
-    border: 1px solid rgb(36 69 65 / 7%);
+    border: 1px solid rgb(var(--shadow-rgb) / 7%);
     border-radius: 16px;
     background: rgb(255 255 255 / 78%);
     box-shadow: 0 3px 12px rgb(54 44 31 / 4%);

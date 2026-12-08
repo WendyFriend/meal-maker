@@ -149,7 +149,7 @@
     overflow: hidden;
     border-radius: 50%;
     background: var(--surface);
-    box-shadow: 0 2px 8px rgb(36 69 65 / 9%);
+    box-shadow: 0 2px 8px rgb(var(--shadow-rgb) / 9%);
 }
 
 .favourite-ingredient-category-icon img {
@@ -229,7 +229,7 @@
     border: 1px solid var(--border-hairline);
     border-radius: 50%;
     background: var(--surface);
-    box-shadow: 0 2px 8px rgb(36 69 65 / 7%);
+    box-shadow: 0 2px 8px rgb(var(--shadow-rgb) / 7%);
 }
 
 .favourite-ingredient-option .meal-ingredient-thumbnail {
@@ -252,7 +252,7 @@
     color: var(--coral);
     font-size: 23px;
     line-height: 1;
-    box-shadow: 0 1px 5px rgb(36 69 65 / 12%);
+    box-shadow: 0 1px 5px rgb(var(--shadow-rgb) / 12%);
     transition:
         background-color 160ms ease,
         color 160ms ease,

@@ -240,7 +240,7 @@
 
 .journal-nutrition-card,
 .journal-nutrients-card {
-    border: 1px solid rgb(36 69 65 / 7%);
+    border: 1px solid rgb(var(--shadow-rgb) / 7%);
     border-radius: 16px;
     background: rgb(255 255 255 / 78%);
     box-shadow: 0 3px 12px rgb(54 44 31 / 4%);
@@ -1117,7 +1117,7 @@
     border-radius: 50%;
     background: var(--accent);
     color: #fff;
-    box-shadow: 0 8px 20px rgb(244 121 108 / 35%);
+    box-shadow: 0 8px 20px rgb(var(--accent-rgb) / 35%);
     transition:
         transform 0.15s ease,
         background-color 0.15s ease;
@@ -1614,7 +1614,7 @@
     border: 1px solid var(--border-hairline);
     border-radius: 20px;
     background: var(--surface);
-    box-shadow: 0 1px 2px rgb(84 60 46 / 4%);
+    box-shadow: 0 1px 2px rgb(var(--shadow-rgb) / 4%);
     transition: box-shadow 200ms ease;
 }
 
@@ -1625,7 +1625,7 @@
 }
 
 .my-journal-wide .journal-meal-card[data-expanded='false']:hover {
-    box-shadow: 0 6px 20px rgb(84 60 46 / 12%);
+    box-shadow: 0 6px 20px rgb(var(--shadow-rgb) / 12%);
 }
 
 .my-journal-wide .journal-meal-card .saved-collection-swipe-content {

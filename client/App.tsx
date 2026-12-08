@@ -1,21 +1,25 @@
 import PageHeader, { type HeaderEditActions } from './navigation/PageHeader';
+import { canUse, plusLimitReached, recordUse } from './plus/plus';
+import { apiHeaders } from './services/apiHeaders';
+import PlusHost from './plus/PlusHost';
+import MealMakerPlus from './plus/MealMakerPlus';
 import ShareButton from './components/ShareButton';
 import ActionToast from './components/ActionToast';
 import { successToastColors } from './components/actionToastColors';
 import { savePending, takePendingSave } from './services/pendingSave';
 import WeeklyReport from './WeeklyReport';
+import ThemePage from './ThemePage';
 import SendFeedback from './SendFeedback';
-import SupportMealMaker from './SupportMealMaker';
 import BottomNavigation from './navigation/BottomNavigation';
 import {
     mainPageFromPath,
     mainPagePaths,
     foodPath,
-    NEW_RECIPE_PATH,
     pageConfig,
     recipePath,
     routeFromPath,
     subPageParent,
+    subPagePath,
     type MainPage,
     type Page,
 } from './navigation/pages';
@@ -64,6 +68,8 @@ import { MealMakerIntro } from './meal-generator/components/MealMakerIntro';
 import './meal-generator/MealMaker.css';
 import MealResult from './meal-generator/components/MealResult';
 import { useAuth } from './auth/useAuth';
+import { useAccountTheme } from './settings';
+import { applyTheme } from './themes';
 import { mealPreferencesEnabled } from './features';
 import AuthLoading from './auth/AuthLoading';
 import AccountRequiredDialog from './auth/AccountRequiredDialog';
@@ -131,6 +137,11 @@ function App() {
     // Where the content column starts, for the wide screens' ‹ (App.css).
     const [appElement, setAppElement] = useState<HTMLDivElement | null>(null);
     const { user, loading, signOut } = useAuth();
+    // The account's theme (Profile › Theme), on any device it signs in on.
+    const accountTheme = useAccountTheme();
+    useLayoutEffect(() => {
+        if (accountTheme) applyTheme(accountTheme);
+    }, [accountTheme]);
     const guestAccess = useGuestAccess({
         authenticated: Boolean(user),
         authLoading: loading,
@@ -466,6 +477,15 @@ function App() {
                           '.ingredients-add-button',
                       );
             trigger?.focus({ preventScroll: true });
+        } else if (
+            scroller &&
+            previousPage.current !== currentPage &&
+            pageConfig[currentPage].type === 'sub'
+        ) {
+            // Any other page opens at its top, not where the page before
+            // it was scrolled (all pages share one scroller).
+            resetKeyboardRoom();
+            scroller.scrollTop = 0;
         }
         // Sub-pages slide (page-transition-left / -right); any other page
         // change, such as a tab, fades in. Opacity only: a transform here
@@ -663,16 +683,7 @@ function App() {
         const isAdvancing = subPageParent[page] === currentPage;
 
         if (isAdvancing) {
-            // Create Recipe, a recipe and a saved food have addresses of
-            // their own; other sub-pages keep their tab's.
-            const path =
-                page === 'create-recipe'
-                    ? NEW_RECIPE_PATH
-                    : page === 'recipe-detail' && id
-                      ? recipePath(id)
-                      : page === 'ingredient-detail' && id
-                        ? foodPath(id)
-                        : undefined;
+            const path = subPagePath(page, id);
             if (page === 'recipe-detail') setRouteRecipeId(id);
             if (window.history.state?.page === page) {
                 // A history entry for this sub-page is already current (e.g.
@@ -1106,6 +1117,8 @@ function App() {
     }
 
     async function handleCreate() {
+        // Free accounts make a few meals a week; Plus is unlimited.
+        if (!canUse('meal')) return;
         setIsGenerating(true);
         setMeal(undefined);
         setOriginalMeal(undefined);
@@ -1128,9 +1141,8 @@ function App() {
             const started = performance.now();
             const response = await fetch('/api/generate-meal', {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
+                // Signed in, the server counts the meal on the account.
+                headers: await apiHeaders(),
                 body,
             });
 
@@ -1152,6 +1164,8 @@ function App() {
                 serverMs: duration('nutrition_lab'),
             });
 
+            // Out of free meals (counted on the account): the Plus prompt.
+            if (plusLimitReached(response.status, payload)) return;
             if (!response.ok) throw new Error('Failed to generate meal');
 
             const mealResponse = payload as GenerateMealResponse;
@@ -1161,6 +1175,7 @@ function App() {
                 throw new Error('Invalid meal response');
             }
 
+            recordUse('meal');
             pendingMealResultScroll.current = true;
             setMeal(mealResponse);
             setOriginalMeal(mealResponse);
@@ -1227,6 +1242,21 @@ function App() {
         });
         return true;
     }
+
+    // Send Feedback and Meal Maker Plus opened by their addresses (from
+    // Help & Support and Pricing) need an account: a guest is asked to sign
+    // in (or, for Plus, to sign up), then lands there.
+    const askForAccount = useEffectEvent((page: Page) =>
+        requestGuestAccount(page === 'plus' ? 'sign-up' : 'sign-in'),
+    );
+    useEffect(() => {
+        if (
+            !loading &&
+            !user &&
+            (currentPage === 'feedback' || currentPage === 'plus')
+        )
+            askForAccount(currentPage);
+    }, [loading, user, currentPage]);
 
     function renderMealIngredientSheet() {
         if (selectedIngredientIndex === null) return null;
@@ -1418,6 +1448,10 @@ function App() {
                     </main>
                 </div>
                 {photoUndo.undoToast}
+                <PlusHost
+                    userId={null}
+                    onOpenPlus={() => requestGuestAccount('sign-up')}
+                />
                 {guestAccess.accountAction && (
                     <AccountRequiredDialog
                         action={guestAccess.accountAction}
@@ -1450,8 +1484,9 @@ function App() {
                         currentPage === 'create-recipe' ||
                         currentPage === 'meal-photo' ||
                         currentPage === 'weekly-report' ||
+                        currentPage === 'theme' ||
                         currentPage === 'feedback' ||
-                        currentPage === 'support'
+                        currentPage === 'plus'
                     }
                     editActions={
                         currentPage === 'my-journal' && diaryEditActions
@@ -1620,25 +1655,22 @@ function App() {
                                 onOpenFeedback={() =>
                                     navigateToPage('feedback')
                                 }
-                                onOpenSupport={() => navigateToPage('support')}
+                                onOpenPlus={() => navigateToPage('plus')}
+                                onOpenTheme={() => navigateToPage('theme')}
                             />
                         )}
 
-                        {currentPage === 'weekly-report' && <WeeklyReport />}
+                        {currentPage === 'theme' && <ThemePage />}
 
-                        {currentPage === 'feedback' && (
-                            <SendFeedback
-                                onOpenSupport={() => navigateToPage('support')}
+                        {currentPage === 'weekly-report' && (
+                            <WeeklyReport
+                                onOpenPlus={() => navigateToPage('plus')}
                             />
                         )}
 
-                        {currentPage === 'support' && (
-                            <SupportMealMaker
-                                onOpenFeedback={() =>
-                                    navigateToPage('feedback')
-                                }
-                            />
-                        )}
+                        {currentPage === 'plus' && <MealMakerPlus />}
+
+                        {currentPage === 'feedback' && <SendFeedback />}
 
                         {(isRecipesPage || hasVisitedRecipes) && (
                             <MyMeals
@@ -1759,6 +1791,11 @@ function App() {
                         onClose={() => setPendingSaved(undefined)}
                     />
                 )}
+                <PlusHost
+                    userId={user.id}
+                    onOpenPlus={() => navigateToPage('plus')}
+                    onStart={() => navigateToPage('meal-maker')}
+                />
             </div>
         </IngredientCollectionContext>
     );

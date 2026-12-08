@@ -7,8 +7,9 @@
     .site-footer {
         display: block;
         margin-top: 64px;
-        border-top: 1px solid var(--border-hairline);
-        background: var(--surface-muted);
+        /* A dark navy band, as RecipeTin Eats' site ends. */
+        background: var(--text-h-strong);
+        color: rgb(255 255 255 / 72%);
         /* Meal Maker's page snaps; the footer is a resting place too. */
         scroll-snap-align: end;
     }
@@ -28,7 +29,7 @@
 
     .site-footer h2 {
         margin: 0 0 14px;
-        color: var(--text-h-strong);
+        color: #ffffff;
         font-family: inherit;
         font-size: 14px;
         font-weight: var(--font-weight-semibold);
@@ -43,11 +44,12 @@
         list-style: none;
     }
 
-    .site-footer li button {
+    .site-footer li button,
+    .site-footer a {
         padding: 0;
         border: 0;
         background: transparent;
-        color: var(--text);
+        color: rgb(255 255 255 / 78%);
         font: inherit;
         font-size: 14px;
         text-align: left;
@@ -58,27 +60,35 @@
         transition: text-decoration-color 150ms ease;
     }
 
-    .site-footer li button:hover {
+    .site-footer li button:hover,
+    .site-footer a:hover {
+        color: #ffffff;
         text-decoration-color: currentColor;
     }
 
-    .site-footer li button:focus-visible {
-        outline: 2px solid var(--accent-strong);
+    .site-footer li button:focus-visible,
+    .site-footer a:focus-visible {
+        outline: 2px solid var(--coral);
         outline-offset: 3px;
         border-radius: 2px;
+    }
+
+    .site-footer-legal a {
+        color: inherit;
     }
 
     .site-footer-legal {
         margin: 40px 0 0;
         padding-top: 24px;
-        border-top: 1px solid var(--border-hairline);
-        color: var(--text-muted);
+        border-top: 1px solid rgb(255 255 255 / 14%);
+        color: rgb(255 255 255 / 60%);
         font-size: 14px;
     }
 }
 
 @media (min-width: 641px) and (prefers-reduced-motion: reduce) {
-    .site-footer li button {
+    .site-footer li button,
+    .site-footer a {
         transition: none;
     }
 }

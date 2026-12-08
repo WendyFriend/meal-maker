@@ -155,14 +155,14 @@
     }
 
     .popular-ingredient:hover {
-        box-shadow: 0 6px 18px rgb(84 60 46 / 10%);
+        box-shadow: 0 6px 18px rgb(var(--shadow-rgb) / 10%);
         transform: translateY(-2px);
     }
 
     .popular-ingredient[aria-pressed='true']:hover {
         box-shadow:
             inset 0 0 0 1px var(--coral),
-            0 6px 18px rgb(84 60 46 / 10%);
+            0 6px 18px rgb(var(--shadow-rgb) / 10%);
     }
 
     .popular-ingredient:active {

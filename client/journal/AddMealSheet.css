@@ -171,13 +171,13 @@
     border: 1px solid var(--border-hairline);
     border-radius: 999px;
     background: var(--surface);
-    box-shadow: 0 2px 10px rgb(84 60 46 / 8%);
+    box-shadow: 0 2px 10px rgb(var(--shadow-rgb) / 8%);
     color: var(--text-muted);
     transition: box-shadow 200ms ease;
 }
 
 .add-meal-recipe-search:focus-within {
-    box-shadow: 0 6px 20px rgb(84 60 46 / 14%);
+    box-shadow: 0 6px 20px rgb(var(--shadow-rgb) / 14%);
     color: var(--coral);
 }
 

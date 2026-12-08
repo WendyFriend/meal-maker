@@ -276,8 +276,9 @@ export default function PageHeader({
                       currentPage !== 'recipe-detail' &&
                       currentPage !== 'plan-meal-detail' &&
                       currentPage !== 'weekly-report' &&
+                      currentPage !== 'theme' &&
                       currentPage !== 'feedback' &&
-                      currentPage !== 'support' ? (
+                      currentPage !== 'plus' ? (
                         <div className="page-header-actions">
                             <button
                                 type="button"

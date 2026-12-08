@@ -172,6 +172,17 @@
     min-width: 0;
 }
 
+.profile-link-detail {
+    flex: none;
+    color: var(--text-muted);
+    font-size: 15px;
+    font-weight: var(--font-weight-medium);
+}
+
+.profile-link-detail[data-alert] {
+    color: var(--accent-strong);
+}
+
 .profile-link-chevron {
     flex: 0 0 24px;
     width: 24px;
@@ -338,6 +349,87 @@
     .profile-delete-link,
     .profile-switch,
     .profile-switch::after {
+        transition: none;
+    }
+}
+
+/* Profile's offer of Plus to someone without it: a card in the Plus page's
+   colours, as YouTube's and Spotify's account pages offer Premium. */
+.profile-plus-card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    min-height: 80px;
+    padding: 14px 16px;
+    border: 0;
+    border-radius: 16px;
+    background: var(--plus-gradient);
+    box-shadow: 0 8px 20px rgb(var(--accent-rgb) / 26%);
+    color: rgb(255 255 255 / 90%);
+    font: inherit;
+    font-size: 14px;
+    line-height: 1.35;
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 150ms ease;
+}
+
+.profile-plus-card:active {
+    transform: scale(0.98);
+}
+
+.profile-plus-card:focus-visible {
+    outline: 2px solid var(--accent-strong);
+    outline-offset: 2px;
+}
+
+.profile-plus-card-icon {
+    display: grid;
+    flex: 0 0 40px;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: rgb(255 255 255 / 22%);
+    color: #fff;
+}
+
+.profile-plus-card-icon svg {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.profile-plus-card-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.profile-plus-card-text strong {
+    display: block;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.profile-plus-card-action {
+    flex: none;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: #fff;
+    color: var(--accent-strong);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .profile-plus-card {
         transition: none;
     }
 }

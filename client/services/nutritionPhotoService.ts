@@ -1,5 +1,7 @@
 import type { NutritionLabelScan } from '../../shared/types/types';
 import type { FoodSearchResult } from './foodSearchService';
+import { apiHeaders } from './apiHeaders';
+import { plusLimitReached } from '../plus/plus';
 
 const MAX_SIDE = 1600;
 
@@ -53,12 +55,13 @@ async function postPhoto<T extends object>(
 ): Promise<T> {
     const response = await fetch(path, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: await apiHeaders(),
         body: JSON.stringify({ ...fields, image: await shrinkPhoto(photo) }),
     });
     const body = (await response.json().catch(() => ({}))) as
         T | { message?: string };
     if (response.ok && isResult(body)) return body;
+    plusLimitReached(response.status, body);
     throw new Error(
         ('message' in body &&
             typeof body.message === 'string' &&

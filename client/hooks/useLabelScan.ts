@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { canUse, recordUse } from '../plus/plus';
 import type { NutritionLabelScan } from '../../shared/types/types';
 import { scanNutritionLabel } from '../services/nutritionPhotoService';
 
@@ -34,6 +35,8 @@ export function useLabelScan({
     }, []);
 
     const read = useCallback(async (photo: string, name?: string) => {
+        // A few scans a week are free; Plus is unlimited.
+        if (!canUse('scan')) return;
         const current = ++request.current;
         setReading(true);
         setResult(undefined);
@@ -42,6 +45,7 @@ export function useLabelScan({
                 photo,
                 name,
             );
+            recordUse('scan');
             if (!mounted.current || current !== request.current) return;
             callbacks.current.onFill(nutrition);
             setResult({ id: current, warnings: warnings ?? [] });

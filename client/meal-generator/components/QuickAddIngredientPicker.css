@@ -417,7 +417,7 @@
         width: 64px;
         height: 64px;
         border-radius: 50%;
-        background-color: #f4f1e9;
+        background-color: var(--tile-bg);
         box-shadow: 0 1px 4px rgb(58 47 38 / 16%);
         transition: box-shadow 150ms ease;
     }

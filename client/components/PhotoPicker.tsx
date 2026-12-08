@@ -7,6 +7,7 @@ import ActionToast from './ActionToast';
 import LoadingSpinner from './LoadingSpinner';
 import Popover from './Popover';
 import PhotoViewer from './PhotoViewer';
+import { canAddPhoto, usePlus } from '../plus/plus';
 import './PhotoPicker.css';
 
 /** Saves a recipe's or food's photos (see `PhotoPicker`). */
@@ -58,6 +59,7 @@ export default function PhotoPicker({
         [preview],
     );
 
+    const { isPlus: plus } = usePlus();
     const shownSet = pending ?? photos;
     const list = photoList(shownSet).filter((url) => url !== broken);
     const cover =
@@ -72,7 +74,11 @@ export default function PhotoPicker({
         setFailed((current) => ({ key: (current?.key ?? 0) + 1, message }));
     }
 
-    async function add(files: File[]) {
+    async function add(picked: File[]) {
+        // Free accounts keep one photo; Plus adds more (plus.ts).
+        const files = plus
+            ? picked
+            : picked.slice(0, Math.max(0, 1 - list.length));
         if (!files.length) return;
         let prepared: Blob[];
         try {
@@ -177,7 +183,13 @@ export default function PhotoPicker({
         id: 'take' | 'choose';
         text: string;
         symbol: ActionSheetSymbol;
-    }[] = [{ id: 'choose', text: 'Choose Photos', symbol: 'photo' }];
+    }[] = [
+        {
+            id: 'choose',
+            text: plus ? 'Choose Photos' : 'Choose Photo',
+            symbol: 'photo',
+        },
+    ];
     if (canTake)
         choices.unshift({ id: 'take', text: 'Take Photo', symbol: 'camera' });
     const image = shown && (
@@ -284,7 +296,25 @@ export default function PhotoPicker({
                             </span>
                         )}
                     </button>
-                    {busy ? spinner : actions && menu}
+                    {busy
+                        ? spinner
+                        : actions &&
+                          (plus ? (
+                              menu
+                          ) : (
+                              // More photos are a Plus feature: the badge
+                              // tells about it instead of opening the menu.
+                              <button
+                                  type="button"
+                                  className="photo-picker-badge-button"
+                                  aria-label={`Add ${label} photo`}
+                                  title="Add photo"
+                                  disabled={disabled}
+                                  onClick={() => canAddPhoto(list.length)}
+                              >
+                                  {badge}
+                              </button>
+                          ))}
                 </span>
             ) : (
                 actions && <div className="photo-picker-add-row">{menu}</div>
@@ -319,7 +349,7 @@ export default function PhotoPicker({
                 className="photo-picker-input"
                 type="file"
                 accept="image/*"
-                multiple
+                multiple={plus}
                 tabIndex={-1}
                 aria-hidden="true"
                 onChange={onFiles}

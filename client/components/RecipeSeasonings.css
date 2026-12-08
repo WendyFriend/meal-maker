@@ -42,7 +42,7 @@
     width: 34px;
     height: 34px;
     border-radius: 10px;
-    background: #f4f1e9;
+    background: var(--tile-bg);
     color: #8b9c85;
 }
 

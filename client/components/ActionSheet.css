@@ -183,7 +183,7 @@
     .action-sheet-wide .action-sheet-options > button:hover {
         border-color: var(--text-h);
         background: var(--surface);
-        box-shadow: 0 6px 20px rgb(84 60 46 / 10%);
+        box-shadow: 0 6px 20px rgb(var(--shadow-rgb) / 10%);
     }
 }
 

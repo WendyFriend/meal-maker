@@ -18,6 +18,8 @@ import {
 import { getJournalEntriesBetween } from './services/journalService';
 import { macroShares } from './utils/nutrition';
 import ChevronIcon from './components/ChevronIcon';
+import PlusLock from './plus/PlusLock';
+import { usePlus } from './plus/plus';
 import './WeeklyReport.css';
 
 const MACROS = [
@@ -58,7 +60,13 @@ function dayName(day: string, weekday: 'short' | 'long' | 'narrow') {
  * labelled line marks the average, and tapping a day shows that day instead.
  * Then the average macros. Weeks run Monday to Sunday; ‹ › move between them.
  */
-export default function WeeklyReport() {
+export default function WeeklyReport({
+    onOpenPlus,
+}: {
+    /** Opens Meal Maker Plus, for people without it. */
+    onOpenPlus?: () => void;
+}) {
+    const { isPlus } = usePlus();
     const today = localDateValue();
     const [start, setStart] = useState(() => weekStart(today));
     const [data, setData] = useState<
@@ -108,85 +116,97 @@ export default function WeeklyReport() {
                 </div>
             </header>
 
-            <div className="weekly-report-week">
-                <button
-                    type="button"
-                    aria-label="Previous week"
-                    onClick={() => moveWeek(-1)}
-                >
-                    <ChevronIcon direction="previous" />
-                </button>
-                <span aria-live="polite">
-                    {isThisWeek ? 'This week' : weekLabel(start)}
-                </span>
-                <button
-                    type="button"
-                    aria-label="Next week"
-                    disabled={isThisWeek}
-                    onClick={() => moveWeek(1)}
-                >
-                    <ChevronIcon direction="next" />
-                </button>
-            </div>
-
-            {!current && (
-                <div
-                    className="weekly-report-status"
-                    role="status"
-                    aria-label="Loading the week"
-                >
-                    <LoadingSpinner />
-                </div>
-            )}
-            {current && 'error' in current && (
-                <div className="weekly-report-status" role="alert">
-                    <p>Could not load this week.</p>
+            {/* Weekly Report is part of Plus: without it, the person's own
+                report shows softly behind a short card about Plus. */}
+            {!isPlus && <PlusLock onOpenPlus={onOpenPlus} />}
+            <div
+                className="weekly-report-body"
+                inert={!isPlus}
+                data-locked={isPlus ? undefined : ''}
+            >
+                <div className="weekly-report-week">
                     <button
                         type="button"
-                        className="weekly-report-retry"
-                        onClick={() => {
-                            setData(undefined);
-                            setAttempt((count) => count + 1);
-                        }}
+                        aria-label="Previous week"
+                        onClick={() => moveWeek(-1)}
                     >
-                        Try again
+                        <ChevronIcon direction="previous" />
+                    </button>
+                    <span aria-live="polite">
+                        {isThisWeek ? 'This week' : weekLabel(start)}
+                    </span>
+                    <button
+                        type="button"
+                        aria-label="Next week"
+                        disabled={isThisWeek}
+                        onClick={() => moveWeek(1)}
+                    >
+                        <ChevronIcon direction="next" />
                     </button>
                 </div>
-            )}
-            {totals && average && (
-                <div className="weekly-report-content" key={start}>
-                    <div className="weekly-report-card">
-                        <Summary day={shown} average={average} />
-                        <Chart
-                            totals={totals}
-                            average={average.calories}
-                            today={today}
-                            selected={selected}
-                            onSelect={(day) =>
-                                setSelected((value) =>
-                                    value === day ? undefined : day,
-                                )
-                            }
-                        />
-                        <ul className="weekly-report-legend" aria-hidden="true">
-                            {MACROS.map(({ key, label }) => (
-                                <li key={key} data-macro={key}>
-                                    {label}
-                                </li>
-                            ))}
-                        </ul>
+
+                {!current && (
+                    <div
+                        className="weekly-report-status"
+                        role="status"
+                        aria-label="Loading the week"
+                    >
+                        <LoadingSpinner />
                     </div>
-                    <Macros
-                        title={
-                            shown
-                                ? `${dayName(shown.day, 'long')}’s macros`
-                                : 'Average macros per day'
-                        }
-                        values={shown ?? average}
-                        empty={shown ? !shown.logged : !average.loggedDays}
-                    />
-                </div>
-            )}
+                )}
+                {current && 'error' in current && (
+                    <div className="weekly-report-status" role="alert">
+                        <p>Could not load this week.</p>
+                        <button
+                            type="button"
+                            className="weekly-report-retry"
+                            onClick={() => {
+                                setData(undefined);
+                                setAttempt((count) => count + 1);
+                            }}
+                        >
+                            Try again
+                        </button>
+                    </div>
+                )}
+                {totals && average && (
+                    <div className="weekly-report-content" key={start}>
+                        <div className="weekly-report-card">
+                            <Summary day={shown} average={average} />
+                            <Chart
+                                totals={totals}
+                                average={average.calories}
+                                today={today}
+                                selected={selected}
+                                onSelect={(day) =>
+                                    setSelected((value) =>
+                                        value === day ? undefined : day,
+                                    )
+                                }
+                            />
+                            <ul
+                                className="weekly-report-legend"
+                                aria-hidden="true"
+                            >
+                                {MACROS.map(({ key, label }) => (
+                                    <li key={key} data-macro={key}>
+                                        {label}
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                        <Macros
+                            title={
+                                shown
+                                    ? `${dayName(shown.day, 'long')}’s macros`
+                                    : 'Average macros per day'
+                            }
+                            values={shown ?? average}
+                            empty={shown ? !shown.logged : !average.loggedDays}
+                        />
+                    </div>
+                )}
+            </div>
         </section>
     );
 }

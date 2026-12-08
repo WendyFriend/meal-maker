@@ -1,0 +1,312 @@
+/* Profile › Theme: a live preview, then the themes as grouped rows. */
+.theme-page {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 8px 16px 32px;
+}
+
+.theme-page-title {
+    margin: 0 0 16px;
+    color: var(--text-h);
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+}
+
+/* The preview stays at the top of the scroller while the themes scroll
+   under it: a band of the page colour behind it, fading out below. */
+.theme-preview-dock {
+    position: sticky;
+    z-index: 2;
+    top: 0;
+    margin: 0 -16px 20px;
+    padding: 8px 16px 12px;
+    background: var(--bg);
+    transition: background-color var(--motion-screen) var(--motion-ease);
+}
+
+.theme-preview-dock::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    height: 20px;
+    background: linear-gradient(var(--bg), transparent);
+    pointer-events: none;
+}
+
+/* The preview: a small recipe card in the theme in use. */
+.theme-preview {
+    display: grid;
+    gap: 12px;
+    padding: 18px;
+    border: 1px solid var(--border-hairline);
+    border-radius: 16px;
+    background: var(--bg);
+    box-shadow: 0 8px 24px rgb(var(--shadow-rgb) / 10%);
+    transition: background-color var(--motion-screen) var(--motion-ease);
+}
+
+.theme-preview-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.theme-preview-name {
+    color: var(--text-h);
+    font-size: 19px;
+    font-weight: 700;
+}
+
+.theme-preview-add {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 12px;
+    background: var(--accent-bg);
+    color: var(--coral);
+    font-size: 18px;
+}
+
+.theme-preview-card {
+    display: grid;
+    gap: 10px;
+    padding: 14px;
+    border-radius: 14px;
+    background: var(--surface);
+    box-shadow: 0 2px 8px rgb(var(--shadow-rgb) / 8%);
+}
+
+.theme-preview-kcal {
+    color: var(--text-h-strong);
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.theme-preview-kcal small {
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.theme-preview-bar {
+    display: flex;
+    overflow: hidden;
+    height: 8px;
+    border-radius: 999px;
+}
+
+.theme-preview-bar [data-macro='carbs'] {
+    flex: 5;
+    background: var(--macro-carbs);
+}
+
+.theme-preview-bar [data-macro='protein'] {
+    flex: 2;
+    background: var(--macro-protein);
+}
+
+.theme-preview-bar [data-macro='fat'] {
+    flex: 2;
+    background: var(--macro-fat);
+}
+
+.theme-preview-tabs {
+    display: flex;
+    gap: 18px;
+    border-bottom: 1px solid var(--border-hairline);
+    color: var(--text-muted);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.theme-preview-tabs span {
+    padding-bottom: 8px;
+}
+
+.theme-preview-tabs [data-active] {
+    border-bottom: 2px solid var(--coral);
+    color: var(--text-h);
+}
+
+.theme-preview-button {
+    justify-self: start;
+    padding: 9px 18px;
+    border-radius: 999px;
+    background: var(--coral);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+/* The lists: as iOS Settings' grouped rows, the chosen one ticked. */
+.theme-group {
+    margin-bottom: 24px;
+}
+
+.theme-group h2 {
+    margin: 0 0 8px 16px;
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+    text-transform: uppercase;
+}
+
+.theme-list {
+    overflow: hidden;
+    border: 1px solid var(--border-hairline);
+    border-radius: 12px;
+    background: rgb(255 255 255 / 55%);
+}
+
+.theme-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 64px;
+    padding: 10px 16px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 150ms ease;
+}
+
+.theme-row + .theme-row {
+    border-top: 1px solid var(--border-hairline);
+}
+
+.theme-row:hover {
+    background: rgb(var(--shadow-rgb) / 4%);
+}
+
+.theme-row:active {
+    background: rgb(var(--shadow-rgb) / 7%);
+}
+
+.theme-row:focus-visible {
+    outline: 2px solid var(--accent-strong);
+    outline-offset: -2px;
+}
+
+.theme-swatch {
+    position: relative;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border: 1px solid rgb(0 0 0 / 8%);
+    border-radius: 11px;
+}
+
+.theme-swatch-ink,
+.theme-swatch-text,
+.theme-swatch-accent {
+    position: absolute;
+    left: 18%;
+    border-radius: 999px;
+}
+
+.theme-swatch-ink {
+    top: 22%;
+    width: 54%;
+    height: 12%;
+}
+
+.theme-swatch-text {
+    top: 43%;
+    width: 40%;
+    height: 9%;
+    background: rgb(0 0 0 / 14%);
+}
+
+.theme-swatch-accent {
+    bottom: 17%;
+    width: 32%;
+    height: 17%;
+}
+
+.theme-row-name {
+    flex: 1;
+    min-width: 0;
+    color: var(--deep-green);
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.theme-row-check {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: var(--coral);
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0;
+    transform: scale(0.6);
+    transition:
+        opacity 200ms ease,
+        transform 200ms var(--motion-ease);
+}
+
+.theme-row[aria-checked='true'] .theme-row-check {
+    opacity: 1;
+    transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .theme-preview,
+    .theme-preview-dock,
+    .theme-row,
+    .theme-row-check {
+        transition: none;
+    }
+}
+
+/* Wider screens: as My Diary, the themes in the main column and the
+   preview as a sticky card beside them, so the list has the room. */
+@media (min-width: 1024px) {
+    /* Wider than the shared collection column (640px). */
+    .theme-page.saved-collection {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 360px;
+        column-gap: 56px;
+        align-items: start;
+        max-width: 1120px;
+        padding-inline: 8px;
+    }
+
+    .theme-page > * {
+        grid-column: 1;
+    }
+
+    .theme-page-title {
+        grid-column: 1 / -1;
+    }
+
+    .theme-preview-dock {
+        top: 32px;
+        grid-column: 2;
+        grid-row: 2 / span 4;
+        /* Level with the first list's card, under its label. */
+        margin: 24px 0 0;
+        padding: 0;
+        background: none;
+    }
+
+    .theme-preview-dock::after {
+        display: none;
+    }
+}

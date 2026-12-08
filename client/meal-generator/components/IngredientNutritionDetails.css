@@ -150,11 +150,11 @@
     overflow: hidden;
     border: 0;
     border-radius: 99px;
-    background: #f1ede5;
+    background: var(--tile-bg);
     color: var(--accent);
 }
 .ingredient-micronutrients progress::-webkit-progress-bar {
-    background: #f1ede5;
+    background: var(--tile-bg);
     border-radius: 99px;
 }
 .ingredient-micronutrients progress::-webkit-progress-value {
@@ -169,7 +169,7 @@
     margin-top: 10px;
     padding: 10px 12px;
     border-radius: 10px;
-    background: #fff8f0;
+    background: var(--warm-cream);
     color: var(--text);
     font-size: 14px;
     line-height: 1.7;

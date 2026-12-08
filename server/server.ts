@@ -6,6 +6,13 @@ import { handleFoodSearch } from './nutrition/handleFoodSearch.ts';
 import { handleNutritionLabel } from './nutrition/label/readNutritionLabel.ts';
 import { handleIdentifyFood } from './nutrition/photo/identifyFood.ts';
 import { handleScanIngredients } from './nutrition/photo/scanIngredients.ts';
+import {
+    handleCheckout,
+    handlePortal,
+    handleStripeWebhook,
+    siteOrigin,
+} from './billing/billing.ts';
+import { withAllowance } from './billing/allowance.ts';
 
 const server = createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://localhost');
@@ -35,7 +42,11 @@ const server = createServer(async (req, res) => {
     if (req.method === 'POST' && req.url === '/api/nutrition-label') {
         try {
             const input: unknown = JSON.parse(await readRequestBody(req));
-            const result = await handleNutritionLabel(input);
+            const result = await withAllowance(
+                'scan',
+                req.headers.authorization,
+                () => handleNutritionLabel(input),
+            );
             sendJson(res, result.status, result.body);
         } catch (error) {
             console.error('Nutrition label scan failed:', error);
@@ -46,7 +57,11 @@ const server = createServer(async (req, res) => {
     if (req.method === 'POST' && req.url === '/api/scan-ingredients') {
         try {
             const input: unknown = JSON.parse(await readRequestBody(req));
-            const result = await handleScanIngredients(input);
+            const result = await withAllowance(
+                'scan',
+                req.headers.authorization,
+                () => handleScanIngredients(input),
+            );
             sendJson(res, result.status, result.body);
         } catch (error) {
             console.error('Ingredient photo scan failed:', error);
@@ -57,7 +72,11 @@ const server = createServer(async (req, res) => {
     if (req.method === 'POST' && req.url === '/api/identify-food') {
         try {
             const input: unknown = JSON.parse(await readRequestBody(req));
-            const result = await handleIdentifyFood(input);
+            const result = await withAllowance(
+                'scan',
+                req.headers.authorization,
+                () => handleIdentifyFood(input),
+            );
             sendJson(res, result.status, result.body);
         } catch (error) {
             console.error('Food photo identification failed:', error);
@@ -70,9 +89,13 @@ const server = createServer(async (req, res) => {
             const body = await readRequestBody(req);
             const input = JSON.parse(body) as GenerateMealRequest;
 
-            const result = await handleGenerateMealRequest(input);
+            const result = await withAllowance(
+                'meal',
+                req.headers.authorization,
+                () => handleGenerateMealRequest(input),
+            );
 
-            if (result.serverTiming)
+            if ('serverTiming' in result && result.serverTiming)
                 res.setHeader('Server-Timing', result.serverTiming);
             sendJson(res, result.status, result.body);
         } catch (error) {
@@ -83,6 +106,33 @@ const server = createServer(async (req, res) => {
             });
         }
 
+        return;
+    }
+
+    // Meal Maker Plus (see api/billing-*.ts and api/stripe-webhook.ts).
+    if (req.method === 'POST' && req.url === '/api/billing-checkout') {
+        const result = await handleCheckout(
+            req.headers.authorization,
+            parseJson(await readRequestBody(req)),
+            siteOrigin(req.headers),
+        );
+        sendJson(res, result.status, result.body);
+        return;
+    }
+    if (req.method === 'POST' && req.url === '/api/billing-portal') {
+        const result = await handlePortal(
+            req.headers.authorization,
+            siteOrigin(req.headers),
+        );
+        sendJson(res, result.status, result.body);
+        return;
+    }
+    if (req.method === 'POST' && req.url === '/api/stripe-webhook') {
+        const result = await handleStripeWebhook(
+            await readRequestBody(req),
+            req.headers['stripe-signature'],
+        );
+        sendJson(res, result.status, result.body);
         return;
     }
 
@@ -101,6 +151,15 @@ function sendJson(res: ServerResponse, statusCode: number, body: unknown) {
     });
 
     res.end(JSON.stringify(body));
+}
+
+/** A request body as JSON, or null when it isn't (the handler says why). */
+function parseJson(body: string): unknown {
+    try {
+        return JSON.parse(body) as unknown;
+    } catch {
+        return null;
+    }
 }
 
 function readRequestBody(req: NodeJS.ReadableStream): Promise<string> {

@@ -1,0 +1,662 @@
+/* Meal Maker Plus: its page (Profile's sub-page style), the card over Weekly Report and the prompt sheet. */
+.plus-hero,
+.plus-lock,
+.plus-prompt-body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+}
+
+.plus-hero {
+    position: relative;
+    isolation: isolate;
+    padding: 12px 8px 0;
+}
+
+/* A soft wash of the app's colours behind the hero, as subscription pages
+   (Spotify, Duolingo Super) open with colour. */
+.plus-page .plus-hero::before {
+    position: absolute;
+    z-index: -1;
+    inset: 0 -24px -16px;
+    background:
+        radial-gradient(
+            ellipse 130px 72px at 30% 46%,
+            rgb(var(--accent-rgb) / 26%),
+            transparent
+        ),
+        radial-gradient(
+            ellipse 120px 66px at 72% 40%,
+            rgb(245 175 80 / 26%),
+            transparent
+        ),
+        radial-gradient(
+            ellipse 140px 60px at 52% 62%,
+            rgb(236 112 150 / 16%),
+            transparent
+        );
+    content: '';
+    pointer-events: none;
+}
+
+/* The sparkle on a warm gradient tile, as an app icon heads a
+   subscription page. */
+.plus-hero-icon {
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    margin-bottom: 16px;
+    border-radius: 18px;
+    background: var(--plus-gradient);
+    color: #fff;
+    box-shadow: 0 8px 20px rgb(var(--accent-rgb) / 32%);
+}
+
+.plus-hero-icon svg {
+    width: 34px;
+    height: 34px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.plus-hero h1 {
+    margin: 0 0 8px;
+    color: var(--text-h);
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.4px;
+    line-height: 1.2;
+}
+
+.plus-hero p,
+.plus-lock-text {
+    max-width: 34ch;
+    margin: 0;
+    color: var(--text);
+    font-size: 16px;
+    line-height: 1.5;
+    text-wrap: balance;
+}
+
+/* What Plus adds: a checklist of short labels, as Spotify's and
+   ElevenLabs' plans list theirs. */
+.plus-features {
+    display: grid;
+    gap: 14px;
+    margin: 4px 0 12px;
+    padding: 0 4px;
+    list-style: none;
+}
+
+.plus-features li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--text-h);
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+.plus-features svg {
+    flex: none;
+    width: 26px;
+    height: 26px;
+    padding: 5px;
+    border-radius: 50%;
+    background: var(--feature-colour, var(--coral));
+    fill: none;
+    stroke: #fff;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* Each benefit's ✓ in its own colour, the app's macro colours. */
+.plus-features li:nth-child(2) {
+    --feature-colour: var(--macro-fat);
+}
+
+.plus-features li:nth-child(3) {
+    --feature-colour: var(--macro-fibre);
+}
+
+.plus-features li:nth-child(4) {
+    --feature-colour: var(--macro-carbs);
+}
+
+/* The Pricing page's side-by-side, for anyone weighing it up (phones have
+   no footer linking it). */
+.plus-compare {
+    display: inline-flex;
+    align-items: center;
+    align-self: center;
+    gap: 4px;
+    margin: -4px auto 8px;
+    padding: 6px 8px;
+    border: 0;
+    background: none;
+    color: var(--text-muted);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.plus-compare svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform var(--motion-fade) var(--motion-ease);
+}
+
+.plus-compare[aria-expanded='true'] svg {
+    transform: rotate(180deg);
+}
+
+/* The Pricing page's plans and table, in place on the Plus page. */
+.legal-page.plus-pricing {
+    max-width: none;
+    margin: 0 0 16px;
+    padding: 0;
+    animation: none;
+}
+
+.legal-page.plus-pricing > h2 {
+    margin-top: 24px;
+}
+
+/* The two plans as radio cards, the chosen one ringed in coral. */
+.plus-plans,
+.plus-member {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.plus-plan-options {
+    display: grid;
+    gap: 10px;
+}
+
+.plus-plan {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    min-height: 68px;
+    padding: 12px 16px;
+    border: 1px solid var(--border-hairline);
+    border-radius: 12px;
+    background: rgb(255 255 255 / 55%);
+    color: var(--text);
+    font: inherit;
+    font-size: 15px;
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+        border-color var(--motion-fade) var(--motion-ease),
+        box-shadow var(--motion-fade) var(--motion-ease);
+}
+
+.plus-plan[aria-checked='true'] {
+    border-color: var(--coral);
+    box-shadow: inset 0 0 0 1px var(--coral);
+    background: var(--accent-bg);
+}
+
+.plus-plan-check {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border: 2px solid var(--border);
+    border-radius: 50%;
+    transition: border-color var(--motion-fade) var(--motion-ease);
+}
+
+.plus-plan[aria-checked='true'] .plus-plan-check {
+    border: 7px solid var(--coral);
+}
+
+.plus-plan-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.plus-plan-text strong {
+    display: block;
+    color: var(--deep-green);
+    font-size: 17px;
+    font-weight: 600;
+}
+
+.plus-plan-text > span {
+    display: block;
+}
+
+.plus-plan-note {
+    color: var(--text-muted);
+    font-size: 14px;
+}
+
+.plus-plan-badge {
+    flex: none;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: var(--plus-gradient);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+/* One coral button, as the page's single action. */
+.plus-subscribe,
+.plus-manage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 52px;
+    padding: 0 20px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--coral);
+    color: #fff;
+    font: inherit;
+    font-size: 17px;
+    font-weight: 700;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: filter 150ms ease;
+}
+
+.plus-subscribe {
+    background: var(--plus-gradient);
+    box-shadow: 0 8px 20px rgb(var(--accent-rgb) / 30%);
+}
+
+.plus-manage {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-h);
+}
+
+.plus-subscribe:disabled,
+.plus-manage:disabled {
+    opacity: 0.7;
+    cursor: default;
+}
+
+.plus-terms {
+    margin: 0;
+    text-align: center;
+}
+
+.plus-terms a {
+    color: inherit;
+    text-underline-offset: 2px;
+}
+
+.plus-member {
+    padding: 20px 16px 16px;
+    border: 1px solid var(--border-hairline);
+    border-radius: 12px;
+    background: rgb(255 255 255 / 55%);
+    text-align: center;
+}
+
+.plus-member p {
+    margin: 0;
+}
+
+.plus-member-title,
+.plus-lock-title {
+    margin: 0 0 6px;
+    color: var(--text-h);
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1.3;
+    text-wrap: balance;
+}
+
+.plus-member-detail {
+    color: var(--text);
+    font-size: 15px;
+    line-height: 1.45;
+}
+
+.plus-member[data-state='past-due'] {
+    border-color: var(--coral);
+    background: var(--accent-bg);
+}
+
+/* A membership that ended: a quiet note above the plans, as Spotify's
+   "Your Premium has ended" with its Rejoin offer. */
+.plus-ended {
+    margin: 0 0 4px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: var(--accent-bg);
+    color: var(--text);
+    font-size: 15px;
+    line-height: 1.45;
+}
+
+.plus-ended strong {
+    color: var(--text-h);
+}
+
+.plus-member .plus-manage {
+    margin-top: 6px;
+}
+
+/* Weekly Report without Plus: the report shows softly behind a card. */
+/* `inert` already blocks taps and selection; this only softens it. */
+.weekly-report-body[data-locked] {
+    filter: blur(6px);
+    opacity: 0.55;
+}
+
+.weekly-report:has(.plus-lock) {
+    position: relative;
+}
+
+.plus-lock {
+    position: absolute;
+    top: 120px;
+    right: 0;
+    left: 0;
+    z-index: 2;
+    width: min(100%, 380px);
+    margin: 0 auto;
+    box-sizing: border-box;
+    padding: 28px 24px 24px;
+    border: 1px solid var(--border-hairline);
+    border-radius: 20px;
+    background: var(--surface);
+    box-shadow: var(--shadow-md);
+    animation: motion-content-in var(--motion-screen) var(--motion-ease);
+}
+
+.plus-lock .plus-subscribe,
+.plus-prompt-body .plus-subscribe {
+    margin-top: 20px;
+}
+
+.plus-prompt-body {
+    padding: 4px 4px 8px;
+}
+
+@media (hover: hover) {
+    .plus-subscribe:not(:disabled):hover {
+        filter: brightness(0.94);
+    }
+
+    .plus-manage:not(:disabled):hover,
+    .plus-plan:hover {
+        border-color: var(--text-muted);
+    }
+
+    .plus-plan[aria-checked='true']:hover {
+        border-color: var(--coral);
+    }
+}
+
+.plus-plan:focus-visible,
+.plus-subscribe:focus-visible,
+.plus-manage:focus-visible {
+    outline: 2px solid var(--coral);
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .plus-plan,
+    .plus-plan-check,
+    .plus-subscribe,
+    .plus-compare svg {
+        transition: none;
+    }
+
+    .plus-lock {
+        animation: none;
+    }
+}
+
+/* The welcome after Checkout: the whole window, a warm wash of the app's
+   colours, confetti falling once, then the unlocked features. */
+.plus-welcome {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    padding: calc(40px + env(safe-area-inset-top)) 24px
+        calc(32px + env(safe-area-inset-bottom));
+    overflow: hidden auto;
+    border: 0;
+    background:
+        radial-gradient(
+            circle at 10% 8%,
+            var(--macro-fat-tint),
+            transparent 40%
+        ),
+        radial-gradient(circle at 92% 18%, var(--accent-bg), transparent 45%),
+        radial-gradient(
+            circle at 85% 92%,
+            var(--macro-carbs-tint),
+            transparent 45%
+        ),
+        radial-gradient(
+            circle at 8% 85%,
+            var(--macro-fibre-tint),
+            transparent 45%
+        ),
+        var(--surface-tint);
+    color: var(--text);
+    animation: motion-fade-in var(--motion-screen) var(--motion-ease);
+}
+
+.plus-welcome:focus {
+    outline: none;
+}
+
+/* Centred in the window, scrolling from the top when taller. */
+.plus-welcome[open] {
+    display: flex;
+}
+
+.plus-welcome-body {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    max-width: 460px;
+    margin: auto;
+    text-align: center;
+}
+
+.plus-welcome-icon {
+    width: 84px;
+    height: 84px;
+    border-radius: 24px;
+    background: var(--plus-gradient);
+    box-shadow: 0 12px 28px rgb(244 121 108 / 35%);
+    animation: plus-welcome-pop 700ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.plus-welcome-icon svg {
+    width: 44px;
+    height: 44px;
+}
+
+.plus-welcome h1 {
+    margin: 0 0 10px;
+    color: var(--text-h);
+    font-size: 32px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    line-height: 1.15;
+}
+
+.plus-welcome-lead {
+    max-width: 36ch;
+    margin: 0;
+    font-size: 17px;
+    line-height: 1.5;
+    text-wrap: balance;
+}
+
+.plus-welcome-heading {
+    align-self: stretch;
+    margin: 32px 0 10px;
+    color: var(--text-h);
+    font-size: 15px;
+    font-weight: 700;
+    text-align: left;
+}
+
+.plus-welcome-features {
+    align-self: stretch;
+    text-align: left;
+}
+
+/* Each unlocked feature arrives in turn. */
+.plus-welcome-features li {
+    animation: plus-welcome-rise 500ms var(--motion-ease) both;
+}
+
+.plus-welcome-features li:nth-child(1) {
+    animation-delay: 250ms;
+}
+
+.plus-welcome-features li:nth-child(2) {
+    animation-delay: 350ms;
+}
+
+.plus-welcome-features li:nth-child(3) {
+    animation-delay: 450ms;
+}
+
+.plus-welcome-features li:nth-child(4) {
+    animation-delay: 550ms;
+}
+
+.plus-welcome-start {
+    margin-top: 28px;
+    background: var(--plus-gradient);
+    box-shadow: 0 8px 20px rgb(244 121 108 / 32%);
+}
+
+.plus-confetti {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.plus-confetti span {
+    position: absolute;
+    top: -16px;
+    width: 9px;
+    height: 14px;
+    border-radius: 2px;
+    background: var(--coral);
+    opacity: 0;
+    animation: plus-confetti-fall 2600ms cubic-bezier(0.25, 0.6, 0.45, 1)
+        forwards;
+}
+
+.plus-confetti span[data-round] {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+}
+
+.plus-confetti span[data-colour='gold'] {
+    background: var(--star);
+}
+
+.plus-confetti span[data-colour='blue'] {
+    background: var(--macro-carbs);
+}
+
+.plus-confetti span[data-colour='green'] {
+    background: var(--macro-fibre);
+}
+
+@keyframes plus-confetti-fall {
+    0% {
+        opacity: 1;
+        transform: translate(0, 0) rotate(0);
+    }
+
+    80% {
+        opacity: 1;
+    }
+
+    100% {
+        opacity: 0;
+        transform: translate(var(--drift), 100svh) rotate(var(--spin));
+    }
+}
+
+@keyframes plus-welcome-pop {
+    from {
+        opacity: 0;
+        transform: scale(0.4) rotate(-12deg);
+    }
+}
+
+@keyframes plus-welcome-rise {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+}
+
+@media (hover: hover) {
+    .plus-welcome-start:hover {
+        background: linear-gradient(135deg, #f26a5c, #f5853f);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .plus-welcome,
+    .plus-welcome-icon,
+    .plus-welcome-features li {
+        animation: none;
+    }
+
+    .plus-confetti {
+        display: none;
+    }
+}
+
+/* Review links only (off the live site): which state is shown. */
+.plus-preview-label {
+    align-self: center;
+    margin: 0 auto 16px;
+    padding: 4px 12px;
+    border: 1px dashed var(--accent-strong);
+    border-radius: 999px;
+    color: var(--accent-strong);
+    font-size: 13px;
+    font-weight: 600;
+    width: fit-content;
+}

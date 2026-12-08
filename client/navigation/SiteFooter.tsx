@@ -1,13 +1,21 @@
+import { LEGAL_PATHS } from '../legal/legalPaths';
 import { APP_VERSION } from '../version';
 import type { Page } from './pages';
 import './SiteFooter.css';
 
-const columns: { title: string; links: { page: Page; label: string }[] }[] = [
+type FooterLink =
+    | { page: Page; label: string }
+    // The public pages have addresses of their own, and open in a new tab
+    // so the app stays where it was.
+    | { href: string; label: string };
+
+const columns: { title: string; links: FooterLink[] }[] = [
     {
         title: 'Support',
         links: [
             { page: 'feedback', label: 'Send Feedback' },
-            { page: 'support', label: 'Support Meal Maker' },
+            { href: LEGAL_PATHS.support, label: 'Help & Support' },
+            { href: LEGAL_PATHS.pricing, label: 'Pricing' },
         ],
     },
     {
@@ -23,6 +31,7 @@ const columns: { title: string; links: { page: Page; label: string }[] }[] = [
         title: 'Account',
         links: [
             { page: 'profile', label: 'Profile' },
+            { page: 'plus', label: 'Meal Maker Plus' },
             { page: 'weekly-report', label: 'Weekly Report' },
         ],
     },
@@ -46,14 +55,26 @@ export default function SiteFooter({
                         <section key={title}>
                             <h2>{title}</h2>
                             <ul>
-                                {links.map(({ page, label }) => (
-                                    <li key={page}>
-                                        <button
-                                            type="button"
-                                            onClick={() => onNavigate(page)}
-                                        >
-                                            {label}
-                                        </button>
+                                {links.map((link) => (
+                                    <li key={link.label}>
+                                        {'href' in link ? (
+                                            <a
+                                                href={link.href}
+                                                target="_blank"
+                                                rel="noopener"
+                                            >
+                                                {link.label}
+                                            </a>
+                                        ) : (
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    onNavigate(link.page)
+                                                }
+                                            >
+                                                {link.label}
+                                            </button>
+                                        )}
                                     </li>
                                 ))}
                             </ul>
@@ -62,6 +83,18 @@ export default function SiteFooter({
                 </nav>
                 <p className="site-footer-legal">
                     © {new Date().getFullYear()} Meal Maker
+                    <span aria-hidden="true"> · </span>
+                    <a
+                        href={LEGAL_PATHS.privacy}
+                        target="_blank"
+                        rel="noopener"
+                    >
+                        Privacy
+                    </a>
+                    <span aria-hidden="true"> · </span>
+                    <a href={LEGAL_PATHS.terms} target="_blank" rel="noopener">
+                        Terms
+                    </a>
                     <span aria-hidden="true"> · </span>
                     Version {APP_VERSION}
                 </p>

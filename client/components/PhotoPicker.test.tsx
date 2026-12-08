@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import PhotoPicker from './PhotoPicker';
+import { setPlusAccount } from '../plus/plus';
 
 const prepared = new Blob(['jpeg'], { type: 'image/jpeg' });
 vi.mock('../services/photoService', async (importOriginal) => ({
@@ -21,6 +22,12 @@ beforeAll(() => {
 });
 
 beforeEach(() => {
+    // Several photos are a Plus feature (the free limit: plus.test.tsx).
+    setPlusAccount('member', {
+        status: 'active',
+        plan: 'yearly',
+        cancelAtPeriodEnd: false,
+    });
     URL.createObjectURL = vi.fn(() => 'blob:preview');
     URL.revokeObjectURL = vi.fn();
 });

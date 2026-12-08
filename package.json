@@ -31,6 +31,7 @@
         "qrcode": "^1.5.4",
         "react": "^19.2.8",
         "react-dom": "^19.2.8",
+        "stripe": "^23.2.0",
         "tailwindcss": "^4.3.3"
     },
     "devDependencies": {

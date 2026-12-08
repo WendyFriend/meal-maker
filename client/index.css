@@ -1,3 +1,5 @@
+@import './themes.css';
+
 @font-face {
     font-family: 'Manrope';
     src: url('./assets/fonts/Manrope-VariableFont_wght.ttf') format('truetype');
@@ -12,45 +14,60 @@
     --motion-screen: 300ms;
     --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
 
-    /* design system */
+    /* design system. The palette is themeable (Profile › Theme, see
+       themes.ts and themes.css); these are the default, Coral: coral on
+       apricot cream with espresso headings, as appetite-friendly warm
+       tones. Themes change the accent too; the macro colours and stars
+       stay in every theme. */
     --coral: #f4796c;
-    --warm-cream: #fff8f0;
+    --warm-cream: #fff6ee;
     --soft-sage: #dce9e8;
-    --deep-green: #0b4652;
+    --deep-green: #3d2a20;
 
-    --text: #6e8798;
-    --text-h: #244541;
-    --text-h-strong: #1b332f;
+    --text: #6b5a4e;
+    --text-h: #3d2a20;
+    --text-h-strong: #2a1c15;
 
-    --bg: #fbf5ec;
+    --bg: #fcf1e6;
     --app-chrome-bg: color-mix(in srgb, var(--bg) 92%, #ffffff);
-    --page-canvas: radial-gradient(ellipse at 50% 35%, #fffdf8, #fcf8f0);
+    --page-canvas: radial-gradient(ellipse at 50% 35%, #fef6ee, #fbeee2);
     --surface: #ffffff;
-    --surface-tint: #fffdf9;
+    --surface-tint: #fffaf5;
 
     /* Soft fill behind inset grouped lists / fields */
-    --surface-muted: #f6efe4;
+    --surface-muted: #f7e6d6;
 
-    --border: #e3d9cc;
-    --border-focus: #f4796c;
+    --border: #efd9c6;
+    --border-focus: var(--coral);
+
+    /* Picture tiles and chips behind foods, and shadows (as "r g b"). */
+    --tile-bg: #fbefe5;
+    --chip-bg: #f8e9dc;
+    --shadow-rgb: 92 58 36;
+    --shadow-strong-rgb: 42 28 21;
 
     /* Hairline separator between list rows, derived from --border */
     --border-hairline: color-mix(in srgb, var(--border) 75%, transparent);
 
-    --disabled-bg: #f3efe7;
-    --disabled-text: #a8a196;
+    --disabled-bg: #f5ebe1;
+    --disabled-text: #ac9a8b;
 
-    --accent: #f4796c;
+    --accent: var(--coral);
     --accent-strong: #bd463b;
     --accent-bg: #fff0ee;
-    --accent-border: #f4796c;
+    /* The accent as "r g b" for shadows, and a light one on dark toasts. */
+    --accent-rgb: 244 121 108;
+    --accent-light: #ff9d92;
+    /* Plus's coral-to-orange: its buttons, badges and icon tiles. */
+    --plus-gradient: linear-gradient(135deg, var(--coral), #f5a35b);
+    --accent-border: var(--coral);
     --accent-green: #dce9e8;
     /* Saved (filled) stars, e.g. Meal Detail and ingredient sheets. */
     --star: #f6b900;
     /* Macro colours: the nutrition overview, highlights and nutrient rows. */
     --macro-carbs: #7f9fbd;
     --macro-carbs-tint: #f0f5fa;
-    --macro-protein: var(--coral);
+    --macro-protein: #f4796c;
     --macro-protein-tint: #fff2f2;
     --macro-fat: #d4a85f;
     --macro-fat-tint: #fcf6e9;
@@ -60,7 +77,7 @@
     --error: #c8452f;
 
     /* Semantic colors */
-    --text-muted: #78909f;
+    --text-muted: #8a7869;
     --danger: #c8452f;
     --danger-bg: #fdf3f0;
 
@@ -106,18 +123,23 @@
     --content-width: 1160px;
 
     /* Shadows */
-    --shadow: 0 8px 24px rgb(84 60 46 / 10%);
-    --shadow-sm: 0 1px 2px rgb(84 60 46 / 6%), 0 4px 12px rgb(84 60 46 / 5%);
-    --shadow-md: 0 2px 6px rgb(84 60 46 / 5%), 0 12px 32px rgb(84 60 46 / 8%);
+    --shadow: 0 8px 24px rgb(var(--shadow-rgb) / 10%);
+    --shadow-sm:
+        0 1px 2px rgb(var(--shadow-rgb) / 6%),
+        0 4px 12px rgb(var(--shadow-rgb) / 5%);
+    --shadow-md:
+        0 2px 6px rgb(var(--shadow-rgb) / 5%),
+        0 12px 32px rgb(var(--shadow-rgb) / 8%);
 
     /* Toasts: an inverse surface, so they read apart from the page. */
     --toast-bg: var(--text-h-strong);
     --toast-text: #ffffff;
     --toast-icon-bg: #d4efd3;
     --toast-icon: #1f6b31;
-    --toast-action: #ff9d92;
+    --toast-action: var(--accent-light);
     --toast-shadow:
-        0 2px 6px rgb(27 51 47 / 16%), 0 10px 28px rgb(27 51 47 / 24%);
+        0 2px 6px rgb(var(--shadow-strong-rgb) / 16%),
+        0 10px 28px rgb(var(--shadow-strong-rgb) / 24%);
 
     font: 16px/150% var(--sans);
     letter-spacing: 0.1px;

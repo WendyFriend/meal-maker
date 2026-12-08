@@ -65,7 +65,7 @@
 .calories-optional {
     padding: 5px 12px;
     border-radius: 999px;
-    background: #eef1e3;
+    background: var(--chip-bg);
     color: var(--deep-green);
     font-size: 13px;
     line-height: 1.4;
@@ -78,7 +78,7 @@
     padding: 16px 16px max(24px, env(safe-area-inset-bottom));
     border-radius: 28px 28px 0 0;
     background: var(--surface-tint);
-    box-shadow: 0 -8px 32px rgb(36 69 65 / 10%);
+    box-shadow: 0 -8px 32px rgb(var(--shadow-rgb) / 10%);
 }
 
 .calories-picker {

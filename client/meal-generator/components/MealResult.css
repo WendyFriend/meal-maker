@@ -753,7 +753,7 @@ button.ingredient-name-button:focus-visible {
     border: 1px solid var(--border-hairline);
     border-radius: 20px;
     background: var(--surface);
-    box-shadow: 0 6px 24px rgb(84 60 46 / 12%);
+    box-shadow: 0 6px 24px rgb(var(--shadow-rgb) / 12%);
 }
 
 .meal-highlights {
@@ -923,7 +923,7 @@ button.ingredient-name-button:focus-visible {
     .ingredient-micronutrients
     > li:hover {
     border-color: color-mix(in srgb, var(--nutrient-color) 35%, transparent);
-    box-shadow: 0 6px 18px rgb(84 60 46 / 8%);
+    box-shadow: 0 6px 18px rgb(var(--shadow-rgb) / 8%);
 }
 
 .meal-result-listing:not(.meal-result-listing-recipe)

@@ -14,7 +14,7 @@
     display: grid;
     place-items: center;
     border-radius: 10px;
-    background: #f4f1e9;
+    background: var(--tile-bg);
     color: #8b9c85;
 }
 

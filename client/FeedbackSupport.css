@@ -1,4 +1,4 @@
-/* Send Feedback and Support Meal Maker: Profile's sub-pages, in its grouped
+/* Send Feedback (and Meal Maker Plus): Profile's sub-pages, in its grouped
    card style. */
 .feedback-page.saved-collection {
     display: flex;
@@ -250,9 +250,8 @@
     stroke-linejoin: round;
 }
 
-/* The thank-you, then a gentle way on to Support Meal Maker. */
-.feedback-thanks,
-.support-hero {
+/* The thank-you after sending. */
+.feedback-thanks {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -264,24 +263,7 @@
     animation: motion-content-in var(--motion-screen) var(--motion-ease);
 }
 
-.support-hero {
-    padding: 12px 8px 0;
-}
-
-/* The app's icon as it would sit on a home screen, as indie apps head their
-   tip jars. */
-.support-app-icon {
-    width: 84px;
-    height: 84px;
-    margin-bottom: 18px;
-    border-radius: 22.5%;
-    box-shadow:
-        0 0 0 0.5px rgb(0 0 0 / 8%),
-        0 6px 18px rgb(0 0 0 / 10%);
-}
-
-.feedback-thanks h2,
-.support-hero h1 {
+.feedback-thanks h2 {
     margin: 0 0 8px;
     color: var(--text-h);
     font-size: 22px;
@@ -291,8 +273,7 @@
     text-wrap: balance;
 }
 
-.feedback-thanks p,
-.support-hero p {
+.feedback-thanks p {
     max-width: 32ch;
     margin: 0;
     color: var(--text);
@@ -300,65 +281,14 @@
     line-height: 1.5;
 }
 
-/* One sentence per line, each balanced if it wraps. */
-.support-message span {
-    display: block;
-    text-wrap: balance;
-}
-
-.support-message span + span {
-    margin-top: 6px;
-}
-
 .feedback-thanks .feedback-text-button {
     margin-top: 12px;
 }
 
-.feedback-thanks .feedback-cross-link {
-    margin-top: 28px;
-}
-
-.feedback-cross-link {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    width: 100%;
-    min-height: 64px;
-    padding: 12px 16px;
-    border: 1px solid var(--border-hairline);
-    border-radius: 12px;
-    background: rgb(255 255 255 / 55%);
-    color: var(--text);
-    font: inherit;
-    font-size: 15px;
-    line-height: 1.4;
-    text-align: left;
-    cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
-}
-
-.feedback-cross-link > span {
-    flex: 1;
-    min-width: 0;
-}
-
-.feedback-cross-link strong {
-    display: block;
-    color: var(--text-h);
-    font-size: 17px;
-    font-weight: 600;
-}
-
-.feedback-cross-link:active {
-    background: var(--surface-muted);
-}
-
 .feedback-send:focus-visible,
 .feedback-text-button:focus-visible,
-.feedback-cross-link:focus-visible,
 .feedback-add-photo:focus-visible,
-.feedback-photo-remove:focus-visible,
-.support-tip:focus-visible {
+.feedback-photo-remove:focus-visible {
     outline: 2px solid var(--coral);
     outline-offset: 2px;
 }
@@ -375,74 +305,6 @@
     .feedback-photo {
         animation: none;
     }
-}
-
-.support-tips-intro {
-    margin: 0 16px 10px;
-    color: var(--text-muted);
-    font-size: 15px;
-    line-height: 1.45;
-    text-align: center;
-}
-
-/* The tip jar: one roomy row per amount, as indie iOS tip jars list
-   theirs, in Profile's grouped card. The price sits on the right in a soft
-   coral pill, so the row reads as a button to tap. */
-.support-tips {
-    margin: 0;
-    padding: 0;
-    overflow: hidden;
-    border: 1px solid var(--border-hairline);
-    border-radius: 12px;
-    background: rgb(255 255 255 / 55%);
-    list-style: none;
-}
-
-.support-tips li + li {
-    border-top: 1px solid var(--border-hairline);
-}
-
-.support-tip {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    min-height: 60px;
-    padding: 8px 12px 8px 16px;
-    color: var(--text-h);
-    font-size: 17px;
-    text-decoration: none;
-    -webkit-tap-highlight-color: transparent;
-}
-
-.support-tip:active {
-    background: var(--surface-muted);
-}
-
-.support-tip-emoji {
-    flex: none;
-    width: 28px;
-    font-size: 24px;
-    line-height: 1;
-    text-align: center;
-}
-
-.support-tip-label {
-    flex: 1;
-    min-width: 0;
-}
-
-.support-tip-price {
-    display: grid;
-    place-items: center;
-    flex: none;
-    min-width: 64px;
-    height: 36px;
-    padding: 0 14px;
-    border-radius: 999px;
-    background: var(--accent-bg);
-    color: var(--accent-strong);
-    font-size: 16px;
-    font-weight: 700;
 }
 
 /* Larger screens: Send sits at the form's end at its own width, as a

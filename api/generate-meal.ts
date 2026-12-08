@@ -2,6 +2,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import type { GenerateMealRequest } from '../shared/types/types.ts';
 import { handleGenerateMealRequest } from '../server/meal-generator/handleGenerateMealRequest.js';
+import { withAllowance } from '../server/billing/allowance.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (req.method !== 'POST') {
@@ -12,9 +13,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     try {
         const input = req.body as GenerateMealRequest;
 
-        const result = await handleGenerateMealRequest(input);
+        const result = await withAllowance(
+            'meal',
+            req.headers.authorization,
+            () => handleGenerateMealRequest(input),
+        );
 
-        if (result.serverTiming)
+        if ('serverTiming' in result && result.serverTiming)
             res.setHeader('Server-Timing', result.serverTiming);
         res.status(result.status).json(result.body);
     } catch (error) {

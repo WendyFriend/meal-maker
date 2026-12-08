@@ -271,7 +271,7 @@
         background: linear-gradient(
             to bottom,
             rgb(252 248 240 / 0),
-            #fcf8f0 16px
+            var(--bg) 16px
         );
     }
 
@@ -292,8 +292,8 @@
         border-radius: 999px;
         font-size: 16px;
         box-shadow:
-            0 1px 2px rgb(84 60 46 / 5%),
-            0 6px 18px rgb(84 60 46 / 7%);
+            0 1px 2px rgb(var(--shadow-rgb) / 5%),
+            0 6px 18px rgb(var(--shadow-rgb) / 7%);
         transition:
             border-color 150ms ease,
             box-shadow 200ms ease;
@@ -301,15 +301,15 @@
 
     .meal-maker-form .ingredient-input input:hover {
         box-shadow:
-            0 1px 2px rgb(84 60 46 / 6%),
-            0 8px 24px rgb(84 60 46 / 11%);
+            0 1px 2px rgb(var(--shadow-rgb) / 6%),
+            0 8px 24px rgb(var(--shadow-rgb) / 11%);
     }
 
     .meal-maker-form .ingredient-input input:focus {
         border-color: var(--border);
         box-shadow:
-            0 1px 2px rgb(84 60 46 / 6%),
-            0 10px 28px rgb(84 60 46 / 13%);
+            0 1px 2px rgb(var(--shadow-rgb) / 6%),
+            0 10px 28px rgb(var(--shadow-rgb) / 13%);
     }
 
     .meal-maker-form .ingredient-input-control .ingredient-search-icon {
@@ -408,8 +408,8 @@
         border-radius: 999px;
         background: var(--surface);
         box-shadow:
-            0 1px 2px rgb(84 60 46 / 5%),
-            0 8px 24px rgb(84 60 46 / 9%);
+            0 1px 2px rgb(var(--shadow-rgb) / 5%),
+            0 8px 24px rgb(var(--shadow-rgb) / 9%);
         content: '';
         transition:
             background-color 200ms ease,
@@ -418,8 +418,8 @@
 
     .meal-maker-form:hover::before {
         box-shadow:
-            0 1px 2px rgb(84 60 46 / 6%),
-            0 10px 30px rgb(84 60 46 / 13%);
+            0 1px 2px rgb(var(--shadow-rgb) / 6%),
+            0 10px 30px rgb(var(--shadow-rgb) / 13%);
     }
 
     /* As on Airbnb, the bar greys while its search segment is in use and
@@ -450,8 +450,8 @@
     .meal-maker-form .ingredient-input input:focus {
         background: var(--surface);
         box-shadow:
-            0 1px 2px rgb(84 60 46 / 8%),
-            0 8px 24px rgb(84 60 46 / 14%);
+            0 1px 2px rgb(var(--shadow-rgb) / 8%),
+            0 8px 24px rgb(var(--shadow-rgb) / 14%);
     }
 
     .meal-maker-form .ingredient-input-control .ingredient-search-icon {
@@ -524,7 +524,7 @@
     .meal-maker-form .ingredient-input-action:hover {
         border-color: var(--border);
         background: var(--surface);
-        box-shadow: 0 4px 12px rgb(84 60 46 / 9%);
+        box-shadow: 0 4px 12px rgb(var(--shadow-rgb) / 9%);
     }
 
     .meal-maker-preferences {
@@ -626,8 +626,8 @@
         border-radius: 24px;
         background: var(--surface);
         box-shadow:
-            0 1px 2px rgb(84 60 46 / 4%),
-            0 10px 32px rgb(84 60 46 / 8%);
+            0 1px 2px rgb(var(--shadow-rgb) / 4%),
+            0 10px 32px rgb(var(--shadow-rgb) / 8%);
     }
 
     .meal-maker-basket[data-gliding] > * {

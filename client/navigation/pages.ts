@@ -21,6 +21,12 @@ const legacyPaths: Record<string, MainPage> = {
 /** Create Recipe's own address, as Shopify's /products/new. */
 export const NEW_RECIPE_PATH = '/my-recipes/new';
 
+/** Send Feedback's address, linked from the public Help & Support page. */
+export const FEEDBACK_PATH = '/feedback';
+
+/** Meal Maker Plus's address, linked from the public Pricing page. */
+export const PLUS_PATH = '/plus';
+
 /** A saved recipe's own address (Recipe Detail). */
 export function recipePath(id: string) {
     return `/my-recipes/${encodeURIComponent(id)}`;
@@ -34,9 +40,29 @@ export function foodPath(id: string) {
 /** The page an address opens, with the recipe or food it names, if any. */
 export type Route = { page: Page; id?: string };
 
+/** Sub-pages with one fixed address of their own. */
+const subPagePaths: Partial<Record<Page, string>> = {
+    'create-recipe': NEW_RECIPE_PATH,
+    feedback: FEEDBACK_PATH,
+    plus: PLUS_PATH,
+};
+
+/**
+ * A sub-page's own address (Create Recipe, a recipe, a saved food, Send
+ * Feedback, Plus); other sub-pages keep their tab's. `routeFromPath` reads it.
+ */
+export function subPagePath(page: Page, id?: string) {
+    if (page === 'recipe-detail') return id ? recipePath(id) : undefined;
+    if (page === 'ingredient-detail') return id ? foodPath(id) : undefined;
+    return subPagePaths[page];
+}
+
 export function routeFromPath(pathname: string): Route | undefined {
     const path = pathname.replace(/\/+$/, '') || '/';
-    if (path === NEW_RECIPE_PATH) return { page: 'create-recipe' };
+    const subPage = (Object.keys(subPagePaths) as Page[]).find(
+        (page) => subPagePaths[page] === path,
+    );
+    if (subPage) return { page: subPage };
     const recipe = /^\/my-recipes\/([^/]+)$/.exec(path);
     if (recipe)
         return { page: 'recipe-detail', id: decodeURIComponent(recipe[1]) };
@@ -93,8 +119,9 @@ export const pageConfig = {
     // A Meal Maker photo with the foods found in it.
     'meal-photo': { type: 'sub', title: 'Photo' },
     'weekly-report': { type: 'sub', title: 'Weekly Report' },
+    theme: { type: 'sub', title: 'Theme' },
     feedback: { type: 'sub', title: 'Send Feedback' },
-    support: { type: 'sub', title: 'Support Meal Maker' },
+    plus: { type: 'sub', title: 'Meal Maker Plus' },
     // A My Diary meal shown as a recipe; it may not exist in My Recipes.
     'plan-meal-detail': {
         type: 'sub',
@@ -125,8 +152,9 @@ export const subPageParent: Partial<Record<Page, MainPage>> = {
     'plan-meal-detail': 'my-journal',
     'meal-photo': 'meal-maker',
     'weekly-report': 'profile',
+    theme: 'profile',
     feedback: 'profile',
-    support: 'profile',
+    plus: 'profile',
 };
 
 /** The main tabs, in order, with their short names. */

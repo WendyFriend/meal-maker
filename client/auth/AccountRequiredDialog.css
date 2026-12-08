@@ -9,8 +9,8 @@
     background: var(--surface-tint);
     color: var(--text-h);
     box-shadow:
-        0 24px 64px rgb(36 69 65 / 18%),
-        0 2px 8px rgb(36 69 65 / 6%);
+        0 24px 64px rgb(var(--shadow-rgb) / 18%),
+        0 2px 8px rgb(var(--shadow-rgb) / 6%);
     overscroll-behavior: contain;
 }
 
@@ -125,7 +125,7 @@
     height: 28px;
     border-radius: 9px;
     background: var(--surface);
-    box-shadow: 0 1px 2px rgb(84 60 46 / 8%);
+    box-shadow: 0 1px 2px rgb(var(--shadow-rgb) / 8%);
 }
 
 .account-required-benefit-icon svg {

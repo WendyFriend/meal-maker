@@ -1,3 +1,4 @@
+import { canUse, recordUse } from '../../plus/plus';
 import {
     useEffect,
     useRef,
@@ -69,6 +70,11 @@ export default function IngredientPhotoScan({
     }, [ingredients]);
 
     async function scan(photo: string) {
+        // A few scans a week are free; Plus is unlimited.
+        if (!canUse('scan')) {
+            onClose();
+            return;
+        }
         setStep('scanning');
         onScanningChange(true);
         const id = `${Date.now()}-${Math.random()}`;
@@ -82,6 +88,7 @@ export default function IngredientPhotoScan({
         let kept: string[] = [];
         try {
             const found = await request;
+            recordUse('scan');
             const chosen = new Set(latest.current.map(normalizeIngredientName));
             const added = found.filter(({ name }) => {
                 const key = normalizeIngredientName(name);

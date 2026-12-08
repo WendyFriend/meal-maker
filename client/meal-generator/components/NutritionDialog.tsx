@@ -1,3 +1,4 @@
+import { canUse, recordUse } from '../../plus/plus';
 import {
     useContext,
     useEffect,
@@ -502,6 +503,8 @@ export default function NutritionDialog({
     /** Fills the numbers the label shows, for review before saving. */
     function readLabel(photo: string) {
         setCamera(null);
+        // Out of free scans: the Plus prompt instead of an empty form.
+        if (!canUse('scan')) return;
         setError(undefined);
         setScanError(null);
         scanOpenedEditing.current = !editing;
@@ -512,10 +515,13 @@ export default function NutritionDialog({
     /** Names the photographed food, then lets the user pick its match. */
     async function identifyPhoto(photo: string) {
         setCamera(null);
+        // A few scans a week are free; Plus is unlimited.
+        if (!canUse('scan')) return;
         const request = ++photoRequest.current;
         setMatch({ status: 'identifying' });
         try {
             const name = await identifyFoodPhoto(photo);
+            recordUse('scan');
             if (request !== photoRequest.current) return;
             setMatch({
                 status: 'ready',
