@@ -1,8 +1,9 @@
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import SlidingSheet from '../../components/SlidingSheet';
 import type { MealPreference } from '../../../shared/types/types';
 import MealGoalWheel from './MealGoalWheel';
 import { ConfirmButton } from '../../components/ConfirmCancelButtons';
+import ResetIcon from '../../components/ResetIcon';
 import { mealPreferencesEnabled } from '../../features';
 import { mealGoals, mealPreferences } from './mealPreferenceOptions';
 import './MealMakerPreferencesSheet.css';
@@ -30,6 +31,37 @@ function wheelOptions({ step, max }: { step: number; max: number }) {
 
 const calorieOptions = wheelOptions(mealGoals.calories);
 const proteinOptions = wheelOptions(mealGoals.protein);
+
+/**
+ * The tap that folds a wheel away does only that. Folding shrinks the sheet
+ * under the finger, so its click could land on the backdrop (closing the
+ * sheet) or another control; and one on Clear all would clear what was just
+ * chosen. Its click is dropped unless it ends where it began on something
+ * else to press (another goal's row, ✓).
+ */
+function swallowFoldingClick(pressed: EventTarget | null) {
+    const onClick = (event: MouseEvent) => {
+        stop();
+        if (
+            event.target === pressed &&
+            !(
+                pressed instanceof Element &&
+                pressed.closest('.meal-maker-goals-clear')
+            )
+        )
+            return;
+        event.preventDefault();
+        event.stopPropagation();
+    };
+    // A press that never clicks (a scroll, a drag) lets the next one through.
+    const stop = () => {
+        window.removeEventListener('click', onClick, true);
+        window.removeEventListener('pointerdown', stop, true);
+    };
+    window.addEventListener('click', onClick, true);
+    setTimeout(() => window.addEventListener('pointerdown', stop, true));
+}
+
 export default function MealMakerPreferencesSheet({
     calories,
     proteinGrams,
@@ -45,10 +77,35 @@ export default function MealMakerPreferencesSheet({
     const [draftCalories, setDraftCalories] = useState(calories);
     const [draftProtein, setDraftProtein] = useState(proteinGrams);
     const [draftPreferences, setDraftPreferences] = useState(preferences);
+    // Bumped by Clear all, so the wheels start again at "No preference".
+    const [cleared, setCleared] = useState(0);
     const draft = useRef({ calories, proteinGrams, preferences });
     const pickerId = useId();
     const caloriesOpen = activeGoal === 'calories';
     const proteinOpen = activeGoal === 'protein';
+
+    // An open wheel keeps the value it shows and folds away once a tap or
+    // Tab lands anywhere outside its row and wheel.
+    useEffect(() => {
+        if (!activeGoal) return;
+        const outside = (target: EventTarget | null) =>
+            !(target instanceof Element) ||
+            !target.closest(`[data-goal='${activeGoal}']`);
+        const onPointerDown = (event: PointerEvent) => {
+            if (!outside(event.target)) return;
+            setActiveGoal(null);
+            swallowFoldingClick(event.target);
+        };
+        const onFocusIn = (event: FocusEvent) => {
+            if (outside(event.target)) setActiveGoal(null);
+        };
+        document.addEventListener('pointerdown', onPointerDown, true);
+        document.addEventListener('focusin', onFocusIn);
+        return () => {
+            document.removeEventListener('pointerdown', onPointerDown, true);
+            document.removeEventListener('focusin', onFocusIn);
+        };
+    }, [activeGoal]);
 
     function changeCalories(value: number | undefined) {
         draft.current.calories = value;
@@ -68,6 +125,24 @@ export default function MealMakerPreferencesSheet({
         setDraftPreferences(next);
     }
 
+    function clearAll() {
+        draft.current = {
+            calories: undefined,
+            proteinGrams: undefined,
+            preferences: [],
+        };
+        setDraftCalories(undefined);
+        setDraftProtein(undefined);
+        setDraftPreferences([]);
+        setActiveGoal(null);
+        setCleared((count) => count + 1);
+    }
+
+    const anySet =
+        draftCalories !== undefined ||
+        draftProtein !== undefined ||
+        draftPreferences.length > 0;
+
     function finish() {
         onCaloriesChange(draft.current.calories);
         onProteinChange(draft.current.proteinGrams);
@@ -83,24 +158,39 @@ export default function MealMakerPreferencesSheet({
             onClose={finish}
             header={
                 <div className="meal-maker-preferences-sheet-heading">
-                    <h2 id="meal-maker-preferences-title">More preferences</h2>
+                    <div className="meal-maker-preferences-sheet-title">
+                        <h2 id="meal-maker-preferences-title">
+                            Nutrition goals
+                        </h2>
+                        {/* Beside the title, well away from the ✓; faded,
+                            not hidden, with nothing to clear. */}
+                        <button
+                            type="button"
+                            className="action-icon-button meal-maker-goals-clear"
+                            aria-label="Clear all goals"
+                            title="Clear all goals"
+                            disabled={!anySet}
+                            data-resting={activeGoal !== null}
+                            onClick={clearAll}
+                        >
+                            <ResetIcon />
+                        </button>
+                    </div>
                     <ConfirmButton label="Done" onClick={finish} />
                 </div>
             }
         >
             <section
                 className="meal-maker-goal-section"
-                aria-labelledby="meal-maker-goals-title"
+                aria-labelledby="meal-maker-preferences-title"
             >
-                <div className="meal-maker-section-heading">
-                    <h3 id="meal-maker-goals-title">Nutrition goals</h3>
-                </div>
                 <div className="meal-maker-goal-group">
                     <button
                         className="meal-maker-goal-row"
                         type="button"
                         aria-expanded={caloriesOpen}
                         aria-controls={`${pickerId}-calories`}
+                        data-goal="calories"
                         onClick={() =>
                             setActiveGoal((goal) =>
                                 goal === 'calories' ? null : 'calories',
@@ -127,6 +217,7 @@ export default function MealMakerPreferencesSheet({
                     </button>
                     <div
                         id={`${pickerId}-calories`}
+                        data-goal="calories"
                         className="meal-maker-wheel-panel"
                         data-open={caloriesOpen}
                         role="group"
@@ -136,6 +227,7 @@ export default function MealMakerPreferencesSheet({
                     >
                         <div className="meal-maker-wheel-panel-content">
                             <MealGoalWheel
+                                key={cleared}
                                 label="Calories"
                                 options={calorieOptions}
                                 initialValue={draftCalories}
@@ -154,6 +246,7 @@ export default function MealMakerPreferencesSheet({
                         type="button"
                         aria-expanded={proteinOpen}
                         aria-controls={`${pickerId}-protein`}
+                        data-goal="protein"
                         onClick={() =>
                             setActiveGoal((goal) =>
                                 goal === 'protein' ? null : 'protein',
@@ -179,6 +272,7 @@ export default function MealMakerPreferencesSheet({
                     </button>
                     <div
                         id={`${pickerId}-protein`}
+                        data-goal="protein"
                         className="meal-maker-wheel-panel"
                         data-open={proteinOpen}
                         role="group"
@@ -188,6 +282,7 @@ export default function MealMakerPreferencesSheet({
                     >
                         <div className="meal-maker-wheel-panel-content">
                             <MealGoalWheel
+                                key={cleared}
                                 label="Protein"
                                 options={proteinOptions}
                                 initialValue={draftProtein}
