@@ -133,6 +133,7 @@ export default function MicronutrientList({
                                       label={label}
                                       scopeLabel={contributionScope}
                                       unit={unit}
+                                      dailyValue={dailyValue}
                                       contribution={contribution}
                                       percentageText={
                                           available ? percentageText : 'N/A'

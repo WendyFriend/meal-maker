@@ -28,6 +28,7 @@ const AT_BAR_TIP = {
 export default function MicronutrientContributors({
     label,
     unit,
+    dailyValue,
     contribution,
     trigger,
     percentageText,
@@ -36,6 +37,7 @@ export default function MicronutrientContributors({
     scopeLabel?: string;
     label: string;
     unit: string;
+    dailyValue: number;
     contribution: NutrientContribution;
     trigger: ReactNode;
     percentageText: string;
@@ -54,7 +56,16 @@ export default function MicronutrientContributors({
             placement={AT_BAR_TIP}
         >
             <div className="micronutrient-contributors">
-                <h4>{label}</h4>
+                {/* The target at the right, over the foods' amounts. */}
+                <div className="micronutrient-contributors-title">
+                    <h4>{label}</h4>
+                    <p className="micronutrient-daily-target">
+                        Daily target{' '}
+                        <strong>
+                            {dailyValue.toLocaleString()} {unit}
+                        </strong>
+                    </p>
+                </div>
                 <p className="micronutrient-contributors-caption">
                     Top 3 contributors in {scopeLabel}
                 </p>

@@ -137,3 +137,9 @@
 
 /* Wide screens: the card grid is shared with My Foods (`collection-wide`,
    SavedCollection.css). */
+
+/* A phone row's picture: the recipe's photo, else its foods (RecipeCardPicture). */
+.my-meals-row-picture {
+    flex: 0 0 40px;
+    width: 40px;
+}

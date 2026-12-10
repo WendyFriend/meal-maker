@@ -8,7 +8,6 @@ import {
 import LoadingSpinner from '../components/LoadingSpinner';
 import { getRecipes } from '../services/recipeService';
 import { totalNutrition } from '../utils/nutrition';
-import defaultMealPhoto from '../assets/default-meal-photo.jpg';
 import { recipeServings, servingPortion } from '../utils/servings';
 import { PortionPicker } from './PortionPicker';
 import RecipeCardPicture from '../components/RecipeCardPicture';
@@ -326,14 +325,14 @@ function RecipePicker({
                                 disabled={Boolean(addingId)}
                                 onClick={() => void add(recipe)}
                             >
-                                <img
-                                    src={defaultMealPhoto}
-                                    alt=""
-                                    width="36"
-                                    height="36"
-                                    loading="lazy"
-                                    decoding="async"
-                                />
+                                {/* As My Recipes' rows: its photo, else its
+                                    foods' pictures. */}
+                                <span className="add-meal-recipe-picture">
+                                    <RecipeCardPicture
+                                        recipe={recipe}
+                                        compact
+                                    />
+                                </span>
                                 <span className="add-meal-recipe-info">
                                     <strong>{recipe.recipeName}</strong>
                                     <small>

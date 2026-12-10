@@ -16,7 +16,6 @@ import {
 } from './services/recipeService';
 import ActionToast from './components/ActionToast';
 import { successToastColors } from './components/actionToastColors';
-import defaultMealPhoto from './assets/default-meal-photo.jpg';
 import LogMealButton from './journal/LogMealButton';
 import { canAddToDiary, useAddToDiary } from './journal/useAddToDiary';
 import AddToDiaryIconPaths from './components/AddToDiaryIcon';
@@ -718,18 +717,12 @@ export default function MyMeals({
                                                 recipe={recipe}
                                             />
                                         ) : (
-                                            <img
-                                                className="meal-ingredient-thumbnail meal-ingredient-thumbnail-photo"
-                                                src={
-                                                    recipe.photoUrl ??
-                                                    defaultMealPhoto
-                                                }
-                                                alt=""
-                                                width="40"
-                                                height="40"
-                                                loading="lazy"
-                                                decoding="async"
-                                            />
+                                            <span className="my-meals-row-picture">
+                                                <RecipeCardPicture
+                                                    recipe={recipe}
+                                                    compact
+                                                />
+                                            </span>
                                         )
                                     }
                                     // Wide: in the card's menu instead.

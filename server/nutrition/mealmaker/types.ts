@@ -107,6 +107,13 @@ export type MealMakerLabelResponse = {
     labelFound: boolean;
     servingSize: string | null;
     per100: Partial<Record<string, MealMakerLabelAmount | null>>;
+    perServing?: Partial<Record<string, MealMakerLabelAmount | null>>;
+    // Rows beyond the standard ones: vitamins, minerals, added sugars...
+    other?: {
+        name: string;
+        perServing?: MealMakerLabelAmount | null;
+        per100: MealMakerLabelAmount | null;
+    }[];
     warnings?: string[];
     ingredient?: Record<string, unknown> & {
         micronutrientsPer100g?: Record<string, unknown>;

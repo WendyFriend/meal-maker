@@ -12,9 +12,17 @@ import type { JournalEntry } from '../../shared/types/journal';
 import type {
     IngredientInfo,
     MealIngredient,
+    NutritionLabelScan,
     UserIngredient,
 } from '../../shared/types/types';
 import CloseIcon from '../components/CloseIcon';
+import {
+    IngredientPhotoButton,
+    IngredientPhotoFlow,
+} from '../components/IngredientPhotoAdd';
+import { labelIngredient } from '../utils/labelFood';
+import type { ScannedIngredient } from '../services/nutritionPhotoService';
+import { ingredientDraftFromFoodSearch } from '../services/foodSearchService';
 import MealTotal from './MealTotal';
 import IngredientSection, {
     IngredientSectionActions,
@@ -194,6 +202,11 @@ export default function JournalMealIngredients({
     const startAdding = isNew && !initialDraft?.length;
     const [adding, setAdding] = useState(startAdding);
     const [ingredientName, setIngredientName] = useState('');
+    // Adding from a photo: the camera and reading, then a scanned label
+    // waiting for its food's name.
+    const [takingPhoto, setTakingPhoto] = useState(false);
+    const [labelScan, setLabelScan] = useState<NutritionLabelScan | null>(null);
+    const labelScanRef = useRef(labelScan);
     const [openSwipeIndex, setOpenSwipeIndex] = useState<number | null>(null);
     const renameKeys = useSheetRenameKeys();
     // My Recipes, offered as foods while adding: one bread roll from a batch.
@@ -454,7 +467,7 @@ export default function JournalMealIngredients({
         if (isNew) {
             onDiscardNew?.(
                 pendingName
-                    ? [...snapshot, ingredientFromName(pendingName)]
+                    ? [...snapshot, typedIngredient(pendingName)]
                     : snapshot,
             );
             return;
@@ -485,6 +498,52 @@ export default function JournalMealIngredients({
         );
     }
 
+    /** A typed name's food: a scanned label's values, if one is waiting. */
+    function typedIngredient(name: string): MealIngredient {
+        const label = labelScanRef.current;
+        return label ? labelIngredient(name, label) : ingredientFromName(name);
+    }
+
+    function updateLabelScan(next: NutritionLabelScan | null) {
+        labelScanRef.current = next;
+        setLabelScan(next);
+    }
+
+    /**
+     * A read label: added under the typed name, else the name read off the
+     * pack (renamed with a tap), else it waits for one.
+     */
+    function addLabel(scan: NutritionLabelScan) {
+        const name = ingredientName.trim() || scan.name?.trim();
+        if (!name) {
+            // Only now does the keyboard come up, to name it.
+            updateLabelScan(scan);
+            openComposer();
+            setIngredientName('');
+            composerInput()?.focus({ preventScroll: true });
+            return;
+        }
+        updateDraft((current) => [...current, labelIngredient(name, scan)]);
+        closeComposer();
+        setError('');
+    }
+
+    /** The foods found in a photo, each with its matched nutrition. */
+    function addFoods(found: ScannedIngredient[]) {
+        const added = found.map(({ name, food }) =>
+            newIngredient(
+                food
+                    ? { ...ingredientDraftFromFoodSearch(food), name }
+                    : { name },
+            ),
+        );
+        updateDraft((current) => [...current, ...added]);
+        for (const food of added)
+            if (food.nutritionUnavailable) void startNutritionLookup(food.name);
+        if (!ingredientName.trim()) closeComposer();
+        setError('');
+    }
+
     // A new meal is never unchanged: saving it is what creates it.
     const isUnchanged = (list: MealIngredient[]) =>
         !isNew && JSON.stringify(list) === JSON.stringify(entryIngredients);
@@ -506,6 +565,7 @@ export default function JournalMealIngredients({
         addingRef.current = false;
         setIngredientName('');
         setAdding(false);
+        updateLabelScan(null);
     }
 
     function updateRenaming(next: { index: number; value: string } | null) {
@@ -643,15 +703,21 @@ export default function JournalMealIngredients({
         const trimmed = name.trim();
         if (!addingRef.current || cancelAddIntent.current) return;
         if (!trimmed) {
-            if (submitted) closeComposer();
+            // A scanned label waits for its name.
+            if (submitted && !labelScanRef.current) closeComposer();
             return;
         }
         addingRef.current = false;
         // "2 walnuts" or "10g walnuts": the amount comes with the name.
-        const added = withTypedAmount(
-            selected ? newIngredient(selected) : ingredientFromName(trimmed),
-            amount,
-        );
+        // A scanned label keeps its values, whatever name is picked.
+        const added = labelScanRef.current
+            ? typedIngredient(selected?.name ?? trimmed)
+            : withTypedAmount(
+                  selected
+                      ? newIngredient(selected)
+                      : ingredientFromName(trimmed),
+                  amount,
+              );
         if (submitted) {
             // Render the row now so focus moves within this key press, which
             // mobile browsers need to keep the keyboard open.
@@ -676,10 +742,14 @@ export default function JournalMealIngredients({
         }
         // A name already committed on blur is in the draft; only a name still
         // in the field is added here.
-        const pendingName = addingRef.current ? ingredientName.trim() : '';
+        // A scanned label left unnamed is still kept.
+        const pendingName = addingRef.current
+            ? ingredientName.trim() ||
+              (labelScanRef.current ? 'Scanned food' : '')
+            : '';
         addingRef.current = false;
         const next = pendingName
-            ? [...draftRef.current, ingredientFromName(pendingName)]
+            ? [...draftRef.current, typedIngredient(pendingName)]
             : draftRef.current;
         if (!next.length) {
             if (isNew && leaving) {
@@ -950,7 +1020,8 @@ export default function JournalMealIngredients({
 
     // Moving on without ✓ saves the edit; only ✕ discards it.
     useSaveOnLeave({
-        active: editing,
+        // The camera (and a photo library opened from it) isn't leaving.
+        active: editing && !takingPhoto,
         containers: () => [contentRef.current, actionsContainer],
         onLeave: () => {
             if (editingRef.current) void saveIngredients({ leaving: true });
@@ -1221,7 +1292,20 @@ export default function JournalMealIngredients({
                                     enterKeyHint={
                                         ingredientName.trim() ? 'next' : 'done'
                                     }
+                                    placeholder={
+                                        labelScan ? 'Name this food' : undefined
+                                    }
                                     onOpenSheet={() => {}}
+                                />
+                                <IngredientPhotoButton
+                                    disabled={takingPhoto}
+                                    onClick={() => {
+                                        // The keyboard stays down while the
+                                        // photo is taken and read: no dialog
+                                        // hands focus back to the field.
+                                        dismissKeyboard();
+                                        setTakingPhoto(true);
+                                    }}
                                 />
                                 <button
                                     type="button"
@@ -1278,6 +1362,17 @@ export default function JournalMealIngredients({
             {/* Outside the card, so Undo still works if the meal collapses. */}
             {discardUndo.undoToast &&
                 createPortal(discardUndo.undoToast, document.body)}
+            {takingPhoto &&
+                createPortal(
+                    <IngredientPhotoFlow
+                        name={ingredientName}
+                        backLabel="Back to My Diary"
+                        onLabel={addLabel}
+                        onFoods={addFoods}
+                        onClose={() => setTakingPhoto(false)}
+                    />,
+                    document.body,
+                )}
         </div>
     );
 }

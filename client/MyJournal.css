@@ -1019,6 +1019,40 @@
     height: 20px;
 }
 
+/* Add from a photo: a label or the food itself. */
+.ingredient-photo-add-button {
+    display: grid;
+    flex: 0 0 40px;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--coral);
+    cursor: pointer;
+}
+
+.ingredient-photo-add-button svg {
+    width: 22px;
+    height: 22px;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.ingredient-photo-add-button:disabled {
+    opacity: 0.45;
+}
+
+@media (hover: hover) {
+    .ingredient-photo-add-button:hover:not(:disabled) {
+        background: var(--accent-bg);
+    }
+}
+
 .journal-meal-total {
     container-type: inline-size;
     margin-top: 8px;

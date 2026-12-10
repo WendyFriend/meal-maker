@@ -59,6 +59,10 @@ export type NutritionLabelScan = {
     >;
     // Drinks are labelled per 100 mL.
     basis: '100g' | '100mL';
+    // One serving as printed ("1 pouch (90 g)"), in grams (or mL).
+    servingGrams?: number;
+    // The food, when Nutrition Lab could tell from the label.
+    name?: string;
     // Things to check, such as numbers that don't add up.
     warnings: string[];
 };

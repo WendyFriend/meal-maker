@@ -46,6 +46,15 @@ export function shrinkPhoto(
     });
 }
 
+/** A photo request that failed, with the server's status (422: unreadable). */
+export class PhotoRequestError extends Error {
+    readonly status: number;
+    constructor(message: string, status: number) {
+        super(message);
+        this.status = status;
+    }
+}
+
 async function postPhoto<T extends object>(
     path: string,
     photo: string,
@@ -62,11 +71,12 @@ async function postPhoto<T extends object>(
         T | { message?: string };
     if (response.ok && isResult(body)) return body;
     plusLimitReached(response.status, body);
-    throw new Error(
+    throw new PhotoRequestError(
         ('message' in body &&
             typeof body.message === 'string' &&
             body.message) ||
             fallbackMessage,
+        response.status,
     );
 }
 

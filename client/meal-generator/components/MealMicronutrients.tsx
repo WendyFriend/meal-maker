@@ -3,6 +3,7 @@ import LoadingSpinner from '../../components/LoadingSpinner';
 import type { MealIngredient } from '../../../shared/types/types';
 import {
     DAILY_VALUE_SOURCE,
+    FIBER_DAILY_VALUE_GRAMS,
     MICRONUTRIENTS,
     type MicronutrientValues,
 } from '../../../shared/micronutrients';
@@ -45,6 +46,7 @@ function MealFiber({
                     <MicronutrientContributors
                         label={label}
                         unit="g"
+                        dailyValue={FIBER_DAILY_VALUE_GRAMS}
                         contribution={contribution}
                         scopeLabel={scope === 'day' ? 'this day' : 'this meal'}
                         percentageText={track ? percentageText : 'N/A'}

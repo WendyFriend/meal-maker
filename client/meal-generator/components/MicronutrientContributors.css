@@ -4,6 +4,27 @@
     font-size: 15px;
     font-weight: 650;
 }
+.micronutrient-contributors-title {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 4px;
+}
+.micronutrient-contributors-title h4 {
+    margin: 0;
+}
+.micronutrient-daily-target {
+    flex-shrink: 0;
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 13px;
+}
+.micronutrient-daily-target strong {
+    color: var(--text-h);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
 .micronutrient-contributors-caption {
     margin: 0 0 10px;
     color: var(--text-muted);

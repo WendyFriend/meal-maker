@@ -10,15 +10,27 @@ import {
 import defaultMealPhoto from '../assets/default-meal-photo.jpg';
 import './RecipeCardPicture.css';
 
-/** How many foods a recipe card without a photo shows. */
+/** How many foods a recipe card without a photo shows (a list row's small
+ * picture: two, so each stays recognisable). */
 const FOODS_SHOWN = 4;
+const COMPACT_FOODS_SHOWN = 2;
 
 /**
  * A recipe card's square picture (My Recipes on wide screens): the
  * recipe's own photo, else its first foods that have pictures on a white
- * tile, as a shop shows a basket, else the default meal photo.
+ * tile, as a shop shows a basket, else the default meal photo. `compact`
+ * is the same picture for a list row (My Recipes and Add meal on phones).
  */
-function RecipeCardPicture({ recipe }: { recipe: Recipe }) {
+function RecipeCardPicture({
+    recipe,
+    compact = false,
+}: {
+    recipe: Recipe;
+    compact?: boolean;
+}) {
+    const className = compact
+        ? 'recipe-card-picture recipe-card-picture-compact'
+        : 'recipe-card-picture';
     const saved = useContext(IngredientCollectionContext)?.ingredients;
     const foods = recipe.ingredients
         .map(ingredientPicture)
@@ -28,10 +40,10 @@ function RecipeCardPicture({ recipe }: { recipe: Recipe }) {
                 photoUrl: savedFoodPhoto(saved, food.name) ?? food.photoUrl,
             }),
         )
-        .slice(0, FOODS_SHOWN);
+        .slice(0, compact ? COMPACT_FOODS_SHOWN : FOODS_SHOWN);
     if (recipe.photoUrl || !foods.length)
         return (
-            <span className="recipe-card-picture">
+            <span className={className}>
                 <img
                     src={recipe.photoUrl ?? defaultMealPhoto}
                     alt=""
@@ -41,7 +53,7 @@ function RecipeCardPicture({ recipe }: { recipe: Recipe }) {
             </span>
         );
     return (
-        <span className="recipe-card-picture" data-foods={foods.length}>
+        <span className={className} data-foods={foods.length}>
             {foods.map((food, index) => (
                 // Food pictures have wide white margins of their own: each
                 // is drawn larger than its cell (RecipeCardPicture.css).

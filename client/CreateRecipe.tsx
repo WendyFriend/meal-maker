@@ -96,6 +96,7 @@ export function RecipeIngredientNameInput({
     onOpenSheet,
     enterKeyHint = 'done',
     recipes,
+    placeholder = 'Ingredient name',
 }: {
     value: string;
     index: number;
@@ -123,6 +124,7 @@ export function RecipeIngredientNameInput({
      * e.g. a bread roll from a batch.
      */
     recipes?: Recipe[];
+    placeholder?: string;
 }) {
     const listboxId = useId();
     const [open, setOpen] = useState(false);
@@ -270,7 +272,7 @@ export function RecipeIngredientNameInput({
                         ? `${listboxId}-${activeIndex}`
                         : undefined
                 }
-                placeholder="Ingredient name"
+                placeholder={placeholder}
                 enterKeyHint={enterKeyHint}
                 value={value}
                 onChange={(event) => {

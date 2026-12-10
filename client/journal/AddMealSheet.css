@@ -55,12 +55,9 @@
     outline-offset: -2px;
 }
 
-.add-meal-recipes img {
+.add-meal-recipe-picture {
     flex: 0 0 36px;
     width: 36px;
-    height: 36px;
-    border-radius: 8px;
-    object-fit: cover;
 }
 
 .add-meal-recipe-info {
