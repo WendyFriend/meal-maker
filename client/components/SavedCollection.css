@@ -821,3 +821,51 @@
         animation: none;
     }
 }
+
+/* My Foods' search, past the saved foods: the database's foods under a
+   quiet label (FoodLookupResults), to look at without adding. */
+.food-lookup {
+    margin-top: 28px;
+    animation: motion-fade-in var(--motion-fade) var(--motion-ease) both;
+}
+
+.saved-collection-list + .food-lookup,
+.saved-collection-empty + .food-lookup {
+    margin-top: 32px;
+}
+
+.food-lookup-title {
+    margin: 0 4px 10px;
+    color: var(--text-muted);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0;
+}
+
+.food-lookup-status {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin: 0;
+    padding: 24px 16px;
+    color: var(--text-muted);
+    font-size: 14px;
+}
+
+.food-lookup-status button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--accent);
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .food-lookup {
+        animation: none;
+    }
+}

@@ -326,3 +326,51 @@ it('releases the camera when the scanner closes', async () => {
     fireEvent.click(screen.getByRole('button', { name: 'Back to My Foods' }));
     expect(stop).toHaveBeenCalledOnce();
 });
+
+it('looks a food up in the database from the search, without adding it', async () => {
+    vi.mocked(searchNutritionLabFoods).mockResolvedValue([
+        {
+            fdcId: 170379,
+            name: 'Broccoli',
+            description: 'Broccoli, raw',
+            per100g: { kcal: 34, proteinG: 2.8, carbsG: 6.6, fatG: 0.4 },
+        },
+        {
+            fdcId: 170380,
+            name: 'Broccolini',
+            description: 'Broccolini, raw',
+            per100g: { kcal: 30, proteinG: 2.5, carbsG: 5, fatG: 0.3 },
+        },
+    ]);
+    const onSaveFromDatabase = vi.fn();
+    render(
+        <MyIngredients
+            ingredients={[
+                {
+                    ingredientId: 'saved-broccoli',
+                    name: 'Broccoli',
+                    caloriesPer100g: 34,
+                    proteinPer100g: 2.8,
+                    carbohydratePer100g: 6.6,
+                    fatPer100g: 0.4,
+                },
+            ]}
+            onAdd={vi.fn()}
+            onSaveFromDatabase={onSaveFromDatabase}
+            onOpen={vi.fn()}
+            onDeleteMany={vi.fn()}
+        />,
+    );
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search foods' }), {
+        target: { value: 'broc' },
+    });
+    const lookup = await screen.findByRole('region', {
+        name: 'Food database',
+    });
+    // A food already saved shows only among My Foods.
+    expect(within(lookup).queryByText('Broccoli')).not.toBeInTheDocument();
+    expect(within(lookup).getByText('30 kcal')).toBeInTheDocument();
+    fireEvent.click(within(lookup).getByText('Broccolini'));
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Broccolini');
+    expect(onSaveFromDatabase).not.toHaveBeenCalled();
+});

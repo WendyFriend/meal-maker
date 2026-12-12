@@ -27,6 +27,10 @@ import { useMediaQuery } from './hooks/useMediaQuery';
 import { LISTING_QUERY } from './utils/breakpoints';
 import { useUndoableDelete } from './hooks/useUndoableDelete';
 import { useArrivals } from './hooks/useRowExit';
+import { useFoodDatabaseSearch } from './hooks/useFoodDatabaseSearch';
+import FoodLookupResults from './components/FoodLookupResults';
+import IngredientNutritionSheet from './meal-generator/components/IngredientNutritionSheet';
+import { ingredientDraftFromFoodSearch } from './services/foodSearchService';
 
 type IngredientMenu = {
     ingredient: UserIngredient;
@@ -88,6 +92,8 @@ export default function MyIngredients({
         null,
     );
     const [swipeError, setSwipeError] = useState<string>();
+    // A database food opened from the search, to look at without adding.
+    const [lookedUp, setLookedUp] = useState<IngredientInfo | null>(null);
     const [addMode, setAddMode] = useState<
         'choices' | 'search' | 'camera-food' | 'camera-label' | null
     >(null);
@@ -166,6 +172,27 @@ export default function MyIngredients({
             setIngredientMenu(null);
         },
     });
+    // Searching also looks the food up in the database, below the saved
+    // matches, so any food's nutrition can be seen without adding it.
+    const lookingUp = !selecting && search.trim().length >= 2;
+    const database = useFoodDatabaseSearch(search, isActive && lookingUp, {
+        quietSpinner: filteredIngredients.length > 0,
+    });
+    const savedNames = new Set(
+        visibleIngredients.map(({ name }) => normalizeIngredientName(name)),
+    );
+    const databaseFoods = lookingUp
+        ? database.foods.filter(
+              ({ name, per100g }) =>
+                  typeof per100g.kcal === 'number' &&
+                  !savedNames.has(normalizeIngredientName(name)),
+          )
+        : [];
+    // "No matching foods" only once the database has nothing either.
+    const nothingFound =
+        filteredIngredients.length === 0 &&
+        (!lookingUp ||
+            (database.settled && !database.error && !databaseFoods.length));
     // A food added opens up in the list.
     useArrivals(
         ingredients.map(({ ingredientId }) => ingredientId),
@@ -429,34 +456,54 @@ export default function MyIngredients({
                     })}
                 </div>
             ) : (
-                <div className="saved-collection-empty">
-                    <div
-                        className="saved-collection-empty-icon"
-                        aria-hidden="true"
-                    >
-                        {visibleIngredients.length === 0 ? (
-                            <svg viewBox="0 0 32 32" fill="none">
-                                <path d="M5 17h22c-.8 7-5 11-11 11S5.8 24 5 17Z" />
-                                <path d="M16 17V9m0 4c-4 0-6-2-6-6 4 0 6 2 6 6Zm0-2c0-4 2-6 6-6 0 4-2 6-6 6Z" />
-                            </svg>
-                        ) : (
-                            <svg viewBox="0 0 24 24" fill="none">
-                                <circle cx="10.8" cy="10.8" r="6.8" />
-                                <path d="m16 16 4.2 4.2" />
-                            </svg>
-                        )}
+                nothingFound && (
+                    <div className="saved-collection-empty">
+                        <div
+                            className="saved-collection-empty-icon"
+                            aria-hidden="true"
+                        >
+                            {visibleIngredients.length === 0 ? (
+                                <svg viewBox="0 0 32 32" fill="none">
+                                    <path d="M5 17h22c-.8 7-5 11-11 11S5.8 24 5 17Z" />
+                                    <path d="M16 17V9m0 4c-4 0-6-2-6-6 4 0 6 2 6 6Zm0-2c0-4 2-6 6-6 0 4-2 6-6 6Z" />
+                                </svg>
+                            ) : (
+                                <svg viewBox="0 0 24 24" fill="none">
+                                    <circle cx="10.8" cy="10.8" r="6.8" />
+                                    <path d="m16 16 4.2 4.2" />
+                                </svg>
+                            )}
+                        </div>
+                        <p className="saved-collection-empty-title">
+                            {visibleIngredients.length === 0
+                                ? 'No foods yet'
+                                : 'No matching foods'}
+                        </p>
+                        <p className="saved-collection-empty-hint">
+                            {visibleIngredients.length === 0
+                                ? 'Add a food to start building your pantry.'
+                                : 'Try a different search.'}
+                        </p>
                     </div>
-                    <p className="saved-collection-empty-title">
-                        {visibleIngredients.length === 0
-                            ? 'No foods yet'
-                            : 'No matching foods'}
-                    </p>
-                    <p className="saved-collection-empty-hint">
-                        {visibleIngredients.length === 0
-                            ? 'Add a food to start building your pantry.'
-                            : 'Try a different search.'}
-                    </p>
-                </div>
+                )
+            )}
+            {lookingUp && (
+                <FoodLookupResults
+                    foods={databaseFoods}
+                    wide={wide}
+                    spinning={database.spinning}
+                    error={database.error}
+                    onRetry={database.retry}
+                    onOpen={(food) =>
+                        setLookedUp(ingredientDraftFromFoodSearch(food))
+                    }
+                />
+            )}
+            {isActive && lookedUp && (
+                <IngredientNutritionSheet
+                    ingredient={lookedUp}
+                    onClose={() => setLookedUp(null)}
+                />
             )}
             {isActive &&
                 createPortal(

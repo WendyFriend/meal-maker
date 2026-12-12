@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { IngredientInfo, UserIngredient } from '../../shared/types/types';
 import {
-    cachedNutritionLabFoods,
     foodSearchKey,
     ingredientFromFoodSearch,
-    searchNutritionLabFoods,
     type FoodSearchResult,
 } from '../services/foodSearchService';
+import { useFoodDatabaseSearch } from '../hooks/useFoodDatabaseSearch';
 import IngredientThumbnail from '../meal-generator/components/IngredientThumbnail';
 import { commonQuickAddIngredients } from '../meal-generator/components/commonQuickAddIngredients';
 import { normalizeIngredientName } from '../utils/Ingredient';
@@ -76,13 +75,6 @@ export default function AddIngredientSheet({
     onRefreshSavedIngredients?: () => void;
 }) {
     const [query, setQuery] = useState('');
-    const [searchResult, setSearchResult] = useState<{
-        key: string;
-        foods: FoodSearchResult[];
-        error?: string;
-    }>();
-    const [spinnerQuery, setSpinnerQuery] = useState('');
-    const [retryCount, setRetryCount] = useState(0);
     const [pendingByName, setPendingByName] = useState<
         Record<string, 'add' | 'remove'>
     >({});
@@ -108,53 +100,12 @@ export default function AddIngredientSheet({
     const inputRef = useRef<HTMLInputElement>(null);
     const wide = useMediaQuery(LISTING_QUERY);
     const searchKey = foodSearchKey(query);
-
-    useEffect(() => {
-        if (!searching || searchKey.length < 2) return;
-        const cached = cachedNutritionLabFoods(searchKey);
-        if (cached) {
-            let active = true;
-            queueMicrotask(() => {
-                if (active) setSearchResult({ key: searchKey, foods: cached });
-            });
-            return () => {
-                active = false;
-            };
-        }
-        const controller = new AbortController();
-        const hasLocalMatches = commonFoods.some(({ name }) =>
-            normalizeIngredientName(name).includes(searchKey),
-        );
-        const spinnerTimer = window.setTimeout(
-            () => setSpinnerQuery(searchKey),
-            hasLocalMatches ? 500 : 280,
-        );
-        const timer = window.setTimeout(
-            () => {
-                void searchNutritionLabFoods(searchKey, controller.signal)
-                    .then((foods) => {
-                        window.clearTimeout(spinnerTimer);
-                        if (!controller.signal.aborted)
-                            setSearchResult({ key: searchKey, foods });
-                    })
-                    .catch(() => {
-                        window.clearTimeout(spinnerTimer);
-                        if (!controller.signal.aborted)
-                            setSearchResult({
-                                key: searchKey,
-                                foods: [],
-                                error: 'Could not load results.',
-                            });
-                    });
-            },
-            searchKey.length === 2 ? 420 : 260,
-        );
-        return () => {
-            window.clearTimeout(timer);
-            window.clearTimeout(spinnerTimer);
-            controller.abort();
-        };
-    }, [searchKey, searching, retryCount]);
+    const matchingCommonFoods = commonFoods.filter(({ name }) =>
+        normalizeIngredientName(name).includes(searchKey),
+    );
+    const database = useFoodDatabaseSearch(query, searching, {
+        quietSpinner: matchingCommonFoods.length > 0,
+    });
     useEffect(() => {
         if (!searching) return;
         const frame = window.requestAnimationFrame(() =>
@@ -189,35 +140,18 @@ export default function AddIngredientSheet({
             return next;
         });
     }
-    const matchingCommonFoods = commonFoods.filter(({ name }) =>
-        normalizeIngredientName(name).includes(searchKey),
-    );
-    const previousMatches =
-        searchResult && searchKey.startsWith(searchResult.key)
-            ? searchResult.foods.filter(({ name, description }) =>
-                  `${name} ${description}`.toLowerCase().includes(searchKey),
-              )
-            : [];
+    // The database's foods once they arrive (none is an answer too),
+    // common foods meanwhile.
     const results: SearchOption[] =
-        searchKey.length >= 2
-            ? searchResult?.key === searchKey && !searchResult.error
-                ? searchResult.foods.map((food) => ({
-                      key: `food:${food.fdcId}`,
-                      name: food.name,
-                      food,
-                  }))
-                : previousMatches.length
-                  ? previousMatches.map((food) => ({
-                        key: `food:${food.fdcId}`,
-                        name: food.name,
-                        food,
-                    }))
-                  : matchingCommonFoods
+        database.foods.length || (database.settled && !database.error)
+            ? database.foods.map((food) => ({
+                  key: `food:${food.fdcId}`,
+                  name: food.name,
+                  food,
+              }))
             : matchingCommonFoods;
-    const searchPending =
-        searchKey.length >= 2 && searchResult?.key !== searchKey;
-    const searchError =
-        searchResult?.key === searchKey ? searchResult.error : undefined;
+    const searchPending = database.pending;
+    const searchError = database.error;
 
     async function add(option: SearchOption) {
         const { name } = option;
@@ -354,7 +288,6 @@ export default function AddIngredientSheet({
                                 value={query}
                                 onChange={(event) => {
                                     setQuery(event.target.value);
-                                    setSpinnerQuery('');
                                     setError('');
                                     setSaveFailure(undefined);
                                 }}
@@ -368,7 +301,6 @@ export default function AddIngredientSheet({
                                     aria-label="Clear search"
                                     onClick={() => {
                                         setQuery('');
-                                        setSpinnerQuery('');
                                         inputRef.current?.focus();
                                     }}
                                 >
@@ -450,7 +382,7 @@ export default function AddIngredientSheet({
                                 </div>
                             );
                         })}
-                        {searchPending && spinnerQuery === searchKey && (
+                        {database.spinning && (
                             <div
                                 className="add-ingredient-search-loading"
                                 role="status"
@@ -465,14 +397,7 @@ export default function AddIngredientSheet({
                                 role="alert"
                             >
                                 <span>{searchError}</span>
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        setSearchResult(undefined);
-                                        setSpinnerQuery('');
-                                        setRetryCount((count) => count + 1);
-                                    }}
-                                >
+                                <button type="button" onClick={database.retry}>
                                     Retry
                                 </button>
                             </div>
