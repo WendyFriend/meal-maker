@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { localDayBounds } from './nutrition';
+import { localDayBounds, relativeDay } from './nutrition';
 import { totalNutrition } from '../utils/nutrition';
 
 describe('journal daily totals', () => {
@@ -43,5 +43,15 @@ describe('journal daily totals', () => {
     );
     it('rejects impossible dates', () => {
         expect(() => localDayBounds('2026-02-30')).toThrow();
+    });
+});
+
+describe('relativeDay', () => {
+    it('names nearby days and dates the rest', () => {
+        const today = '2026-12-12';
+        expect(relativeDay('2026-12-12', today)).toBe('Today');
+        expect(relativeDay('2026-12-13', today)).toBe('Tomorrow');
+        expect(relativeDay('2026-12-11', today)).toBe('Yesterday');
+        expect(relativeDay('2026-12-16', today)).toBe('Wed, 16 Dec');
     });
 });

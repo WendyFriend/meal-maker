@@ -13,7 +13,7 @@ import MyJournal from './MyJournal';
 import { mockPickerEnvironment } from './test/pickerEnvironment';
 import { fixMenuOption } from './test/fixMenu';
 import { IngredientCollectionContext } from './ingredients/IngredientCollectionContext';
-import { localDateValue } from './journal/nutrition';
+import { addDays, dateOfDay, localDateValue } from './journal/nutrition';
 import { MissingJournalEntryError } from './services/journalErrors';
 import { notifyJournalChanged } from './journal/changes';
 import { getRecipes, saveRecipe } from './services/recipeService';
@@ -2005,6 +2005,18 @@ describe('My Diary', () => {
             expect(
                 screen.getByRole('menu', { name: 'Fruit snack actions' }),
             ).toBeInTheDocument();
+            // The page holds still under the finger (a scroll would close
+            // the menu), and a little wobble keeps it open.
+            let scrolled = true;
+            act(() => {
+                scrolled = fireEvent.touchMove(document, {
+                    touches: [{ clientX: 23, clientY: 20 }],
+                });
+            });
+            expect(scrolled).toBe(false);
+            expect(
+                screen.getByRole('menu', { name: 'Fruit snack actions' }),
+            ).toBeInTheDocument();
             fireEvent.touchEnd(document);
             act(() => vi.advanceTimersByTime(220));
         } finally {
@@ -2016,7 +2028,7 @@ describe('My Diary', () => {
                 .getAllByRole('menuitem')
                 .map((item) => item.textContent),
             // On touch, hold and drag reorders, so there is no Move Up/Down.
-        ).toEqual(['Edit', 'Duplicate', 'Save to My Recipes', 'Delete']);
+        ).toEqual(['Edit', 'Copy to…', 'Save to My Recipes', 'Delete']);
         expect(reorderJournalEntries).not.toHaveBeenCalled();
         // The release does not also open or close the meal.
         fireEvent.click(first);
@@ -2101,7 +2113,7 @@ describe('My Diary', () => {
             within(screen.getByRole('menu', { name: 'Fruit snack actions' }))
                 .getAllByRole('menuitem')
                 .map((item) => item.textContent),
-        ).toEqual(['Edit', 'Duplicate', 'Save to My Recipes', 'Delete']);
+        ).toEqual(['Edit', 'Copy to…', 'Save to My Recipes', 'Delete']);
     });
 
     it('opens the meal’s menu from a long press or right-click on its ingredients, and a food’s from the food', async () => {
@@ -2141,7 +2153,7 @@ describe('My Diary', () => {
         hold(area);
         expect(
             items(screen.getByRole('menu', { name: 'Fruit snack actions' })),
-        ).toEqual(['Edit', 'Duplicate', 'Save to My Recipes', 'Delete']);
+        ).toEqual(['Edit', 'Copy to…', 'Save to My Recipes', 'Delete']);
         fireEvent.keyDown(document, { key: 'Escape' });
         expect(screen.queryByRole('menu')).not.toBeInTheDocument();
 
@@ -2363,7 +2375,7 @@ it('opens the meal page from View Details, not from its name', async () => {
     ).toEqual([
         'View Details',
         'Edit',
-        'Duplicate',
+        'Copy to…',
         'Save to My Recipes',
         'Delete',
     ]);
@@ -2472,7 +2484,7 @@ it('offers Move Up and Move Down from right-click', async () => {
         within(screen.getByRole('menu', { name: 'Tofu bowl actions' }))
             .getAllByRole('menuitem')
             .map((item) => item.textContent),
-    ).toEqual(['Edit', 'Duplicate', 'Save to My Recipes', 'Move Up', 'Delete']);
+    ).toEqual(['Edit', 'Copy to…', 'Save to My Recipes', 'Move Up', 'Delete']);
 });
 
 it('shows no recipe chevron without a way to open meals', async () => {
@@ -2753,7 +2765,7 @@ describe('editing header', () => {
     });
 });
 
-it('duplicates a meal right after the original', async () => {
+it('copies a meal to its own day right after the original', async () => {
     const lunch = { ...entry, id: '2', mealName: 'Lunch' };
     vi.mocked(getJournalEntries).mockResolvedValue([entry, lunch]);
     vi.mocked(saveJournalEntry).mockResolvedValue({ ...entry, id: '3' });
@@ -2764,7 +2776,18 @@ it('duplicates a meal right after the original', async () => {
             .getByRole('button', { name: 'Meal 1, Fruit snack' })
             .closest('.journal-meal-row')!,
     );
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Duplicate' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Copy to…' }));
+    fireEvent.click(
+        within(
+            screen.getByRole('dialog', { name: 'Copy Fruit snack to' }),
+        ).getByRole('button', {
+            name: `Choose ${new Date().toLocaleDateString('en-AU', {
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+            })}`,
+        }),
+    );
     expect(await screen.findByText('Meal duplicated.')).toBeInTheDocument();
     expect(saveJournalEntry).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -2781,6 +2804,75 @@ it('duplicates a meal right after the original', async () => {
         '3',
         '2',
     ]);
+});
+
+it('copies a meal to tomorrow or to a day chosen on the calendar', async () => {
+    vi.mocked(getJournalEntries).mockResolvedValue([entry]);
+    vi.mocked(saveJournalEntry).mockResolvedValue({ ...entry, id: '3' });
+    render(<MyJournal />);
+    const toggle = await screen.findByRole('button', {
+        name: 'Meal 1, Fruit snack',
+    });
+    const tomorrow = addDays(localDateValue(), 1);
+    fireEvent.contextMenu(toggle.closest('.journal-meal-row')!);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Copy to…' }));
+    // One tap for the next day, under the month.
+    fireEvent.click(
+        within(
+            screen.getByRole('dialog', { name: 'Copy Fruit snack to' }),
+        ).getByRole('button', { name: 'Tomorrow' }),
+    );
+    expect(await screen.findByText('Copied to Tomorrow.')).toBeInTheDocument();
+    // Looked up first, so the copy is listed after that day's meals.
+    expect(getJournalEntries).toHaveBeenCalledWith(tomorrow);
+    expect(saveJournalEntry).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+            mealName: 'Fruit snack',
+            ingredients: entry.ingredients,
+        }),
+        expect.anything(),
+    );
+    expect(
+        localDateValue(
+            new Date(vi.mocked(saveJournalEntry).mock.calls[0][0].eatenAt),
+        ),
+    ).toBe(tomorrow);
+    // Today is unchanged.
+    expect(
+        screen.queryByRole('button', { name: 'Meal 2, Fruit snack' }),
+    ).not.toBeInTheDocument();
+
+    fireEvent.contextMenu(toggle.closest('.journal-meal-row')!);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Copy to…' }));
+    const sheet = screen.getByRole('dialog', {
+        name: 'Copy Fruit snack to',
+    });
+    const later = addDays(localDateValue(), 2);
+    const laterDate = dateOfDay(later);
+    if (laterDate.getDate() < 3)
+        fireEvent.click(
+            within(sheet).getByRole('button', { name: 'Next month' }),
+        );
+    fireEvent.click(
+        within(sheet).getByRole('button', {
+            name: `Choose ${laterDate.toLocaleDateString('en-AU', {
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+            })}`,
+        }),
+    );
+    await waitFor(() => expect(saveJournalEntry).toHaveBeenCalledTimes(2));
+    expect(
+        localDateValue(
+            new Date(vi.mocked(saveJournalEntry).mock.calls[1][0].eatenAt),
+        ),
+    ).toBe(later);
+    // View goes to the day it was copied to.
+    fireEvent.click(await screen.findByRole('button', { name: 'View' }));
+    await waitFor(() =>
+        expect(getJournalEntries).toHaveBeenLastCalledWith(later),
+    );
 });
 
 it('saves a meal to My Recipes from its menu', async () => {

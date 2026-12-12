@@ -25,6 +25,19 @@ export function displayDay(day: string) {
     });
 }
 
+/** A day as a menu or toast names it: "Today", "Tomorrow", "Yesterday",
+ *  else "Wed, 16 Dec". */
+export function relativeDay(day: string, today = localDateValue()) {
+    if (day === today) return 'Today';
+    if (day === addDays(today, 1)) return 'Tomorrow';
+    if (day === addDays(today, -1)) return 'Yesterday';
+    return dateOfDay(day).toLocaleDateString('en-AU', {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+    });
+}
+
 export function localDayBounds(day: string) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(day))
         throw new Error('Choose a valid date.');

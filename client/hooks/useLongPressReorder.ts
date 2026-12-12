@@ -125,8 +125,29 @@ export function useLongPressReorder({
         press.current = null;
     }, []);
 
-    const cancelTap = useCallback((event: TouchEvent) => {
-        if (event.cancelable) event.preventDefault();
+    /**
+     * Holds the page still from the moment a finger's hold lifts the item
+     * until it lets go (before the drag's own listeners are attached, and
+     * for a lone item, which has none): any scroll would close the menu
+     * the hold opens. The release is no tap either: its click would close
+     * that menu (or open the item).
+     */
+    const holdPage = useCallback(() => {
+        const still = (event: TouchEvent) => {
+            if (event.cancelable) event.preventDefault();
+        };
+        const release = (event: TouchEvent) => {
+            if (event.cancelable) event.preventDefault();
+            document.removeEventListener('touchmove', still, true);
+            document.removeEventListener('touchend', release, true);
+            document.removeEventListener('touchcancel', release, true);
+        };
+        document.addEventListener('touchmove', still, {
+            passive: false,
+            capture: true,
+        });
+        document.addEventListener('touchend', release, true);
+        document.addEventListener('touchcancel', release, true);
     }, []);
 
     const resetStyles = useCallback((slots: Slot[]) => {
@@ -227,14 +248,7 @@ export function useLongPressReorder({
             if (from < 0 || (dragging && slots.length < 2)) return;
             navigator.vibrate?.(10);
             suppressClick.current = true;
-            if (!dragging) {
-                // The finger's release must not tap: its click would
-                // close the menu just opened (or open the item).
-                document.addEventListener('touchend', cancelTap, {
-                    capture: true,
-                    once: true,
-                });
-            }
+            if (!dragging) holdPage();
             // Nothing to reorder against: go straight to the menu.
             if (slots.length < 2) {
                 onHoldRef.current?.(id);
@@ -257,7 +271,7 @@ export function useLongPressReorder({
             holding.current = !dragging && Boolean(onHoldRef.current);
             if (!dragging) onHoldRef.current?.(id);
         },
-        [listRef, paint, cancelTap],
+        [listRef, paint, holdPage],
     );
 
     useEffect(() => {

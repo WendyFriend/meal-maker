@@ -7,6 +7,10 @@ type PlanCalendarProps = {
     selectedDay: string;
     onSelect: (day: string) => void;
     onClose: () => void;
+    /** The sheet's title; "Choose date" by default. */
+    title?: string;
+    /** The one-tap day under the month; Today by default. */
+    quickDay?: { label: string; day: string };
 };
 
 const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -15,6 +19,8 @@ export default function PlanCalendar({
     selectedDay,
     onSelect,
     onClose,
+    title = 'Choose date',
+    quickDay,
 }: PlanCalendarProps) {
     const [selectedYear, selectedMonth] = selectedDay.split('-').map(Number);
     const [visibleMonth, setVisibleMonth] = useState(
@@ -33,9 +39,9 @@ export default function PlanCalendar({
     return (
         <SlidingSheet
             className="plan-calendar-sheet"
-            label="Choose diary date"
+            label={title === 'Choose date' ? 'Choose diary date' : title}
             onClose={onClose}
-            header={<h2>Choose date</h2>}
+            header={<h2>{title}</h2>}
         >
             <div className="plan-calendar-month">
                 <button
@@ -97,9 +103,9 @@ export default function PlanCalendar({
             <button
                 type="button"
                 className="plan-calendar-today"
-                onClick={() => onSelect(today)}
+                onClick={() => onSelect(quickDay?.day ?? today)}
             >
-                Today
+                {quickDay?.label ?? 'Today'}
             </button>
         </SlidingSheet>
     );

@@ -24,7 +24,13 @@ import {
 import SwipeableCollectionRow from './components/SwipeableCollectionRow';
 import MealMicronutrients from './meal-generator/components/MealMicronutrients';
 import NutritionOverview from './meal-generator/components/NutritionOverview';
-import { dateOfDay, displayDay, localDateValue } from './journal/nutrition';
+import {
+    addDays,
+    dateOfDay,
+    displayDay,
+    localDateValue,
+    relativeDay,
+} from './journal/nutrition';
 import { subscribeJournalChanges } from './journal/changes';
 import PlanCalendar from './journal/PlanCalendar';
 import JournalMealIngredients from './journal/JournalMealIngredients';
@@ -122,6 +128,9 @@ function MealGlance({ ingredients }: { ingredients: MealIngredient[] }) {
 function mealMenuHeight(items: number) {
     return items * 44 + 19;
 }
+
+/** A toast's trailing action, such as View. */
+type ToastAction = { label: string; onClick: () => void };
 
 /**
  * Where a held item's menu opens, as iOS context menus sit beside their
@@ -237,6 +246,7 @@ export default function MyJournal({
     const accountGate = useAccountGate();
     const showCalorieBars = useCalorieBars();
     const [day, setDay] = useState(() => initialDay ?? localDateValue());
+    const nextDay = addDays(day, 1);
     const [calendarOpen, setCalendarOpen] = useState(false);
     const wide = useMediaQuery(LISTING_QUERY);
     const [attempt, setAttempt] = useState(0);
@@ -333,10 +343,16 @@ export default function MyJournal({
         key: number;
         message: string;
         failed?: boolean;
+        action?: ToastAction;
     } | null>(null);
     const menuToastKey = useRef(0);
-    const showMenuToast = (message: string, failed = false) =>
-        setMenuToast({ key: ++menuToastKey.current, message, failed });
+    const showMenuToast = (
+        message: string,
+        failed = false,
+        action?: ToastAction,
+    ) => setMenuToast({ key: ++menuToastKey.current, message, failed, action });
+    /** The meal whose Copy to… calendar is open. */
+    const [copyingMeal, setCopyingMeal] = useState<JournalEntry | null>(null);
     const [newMeal, setNewMeal] = useState<NewMeal | null>(null);
     // A created meal keeps its new-meal row key, so the card (and its save
     // spinner and nutrition follow-up) stays mounted when it is replaced.
@@ -1352,9 +1368,14 @@ export default function MyJournal({
                 onSelect: () => editMeal(entry),
             },
             {
-                label: 'Duplicate',
-                icon: <DuplicateIconPaths />,
-                onSelect: () => void duplicateMeal(entry),
+                label: 'Copy to…',
+                icon: (
+                    <>
+                        <rect x="3" y="5" width="18" height="16" rx="2" />
+                        <path d="M7 3v4m10-4v4M3 10h18" />
+                    </>
+                ),
+                onSelect: () => setCopyingMeal(entry),
             },
             {
                 label: 'Save to My Recipes',
@@ -1420,6 +1441,37 @@ export default function MyJournal({
                 .catch(() =>
                     setOrderError('Could not save meal order. Try again.'),
                 );
+    }
+
+    /**
+     * Logs the meal again on another day, last on that day, with the same
+     * name and portions (a meal liked enough to have again); on its own
+     * day, right after it.
+     */
+    async function copyMealTo(entry: JournalEntry, target: string) {
+        if (target === day) {
+            void duplicateMeal(entry);
+            return;
+        }
+        const name = relativeDay(target);
+        try {
+            const planned = await store.getEntries(target);
+            await store.save(
+                {
+                    eatenAt: nextPlanTime(target, planned),
+                    mealName: entry.mealName,
+                    ingredients: entry.ingredients,
+                },
+                journalChangeSource.current,
+            );
+        } catch {
+            showMenuToast('Could not copy this meal. Try again.', true);
+            return;
+        }
+        showMenuToast(`Copied to ${name}.`, false, {
+            label: 'View',
+            onClick: () => selectDay(target),
+        });
     }
 
     /** Copies the meal into My Recipes (no link back, like the ★). */
@@ -1580,6 +1632,22 @@ export default function MyJournal({
                     }}
                 />
             )}
+            {isActive && copyingMeal && (
+                <PlanCalendar
+                    title={`Copy ${copyingMeal.mealName} to`}
+                    selectedDay={day}
+                    quickDay={{
+                        label: relativeDay(nextDay),
+                        day: nextDay,
+                    }}
+                    onClose={() => setCopyingMeal(null)}
+                    onSelect={(target) => {
+                        const meal = copyingMeal;
+                        setCopyingMeal(null);
+                        void copyMealTo(meal, target);
+                    }}
+                />
+            )}
             {refreshError && (
                 <div className="saved-collection-refresh-error" role="alert">
                     <span>{refreshError}</span>
@@ -1719,7 +1787,14 @@ export default function MyJournal({
                                         >
                                             <SwipeableCollectionRow
                                                 name={entry.mealName}
-                                                enabled={!liftedId && !isNew}
+                                                // Not while a meal or a food
+                                                // is held: a sideways wobble
+                                                // would slide the card.
+                                                enabled={
+                                                    !liftedId &&
+                                                    !draggedFood &&
+                                                    !isNew
+                                                }
                                                 open={openSwipeId === entry.id}
                                                 onOpen={() =>
                                                     setOpenSwipeId(entry.id)
@@ -2269,6 +2344,7 @@ export default function MyJournal({
                     message={menuToast.message}
                     placement="floating"
                     colors={menuToast.failed ? undefined : successToastColors}
+                    action={menuToast.action}
                     onClose={() => setMenuToast(null)}
                 />
             )}
@@ -2277,7 +2353,11 @@ export default function MyJournal({
             {moveToast.undoToast}
             {isActive && view === 'meals' && (
                 <FoodRemoveZone
-                    shown={Boolean(draggedFood) && foodDrag.byTouch}
+                    // Once the held food moves (its menu closes), as a
+                    // hold is the menu and a move the drag.
+                    shown={
+                        Boolean(draggedFood) && foodDrag.byTouch && !foodMenu
+                    }
                     active={foodDrag.mode === 'remove'}
                 />
             )}

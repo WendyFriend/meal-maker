@@ -1895,6 +1895,18 @@
     transition: background 200ms ease 150ms;
 }
 
+/* A finger's hold builds as a meal's does: the row presses in a little
+   on the card's white surface, then the lifted card grows from there. */
+@media (pointer: coarse) and (prefers-reduced-motion: no-preference) {
+    .journal-ingredient-read-item[data-pressing] {
+        background: var(--surface);
+        scale: 0.97;
+        transition:
+            background-color 330ms ease 120ms,
+            scale 330ms cubic-bezier(0.3, 0, 0.6, 1) 120ms;
+    }
+}
+
 /* A food's ⋯ (its menu): beside the row in the card's margin, shown on
    hover, as Gmail's and Todoist's row actions; only on the wide cards,
    which have that margin (right-click works everywhere). */
@@ -2094,7 +2106,7 @@ body[data-ingredient-dragging]
 
 @keyframes journal-ingredient-lift-touch {
     from {
-        scale: 1;
+        scale: 0.97;
         box-shadow: 0 0 0 rgb(28 38 35 / 0%);
     }
 }
@@ -2156,6 +2168,18 @@ body[data-ingredient-dragging]
 body[data-ingredient-removing] .journal-ingredient-read-item[data-drag-source] {
     background: transparent;
     box-shadow: none;
+}
+
+.journal-ingredient-ghost-settle {
+    animation: journal-ingredient-settle 220ms var(--motion-ease) both;
+}
+
+@keyframes journal-ingredient-settle {
+    to {
+        opacity: 0;
+        scale: 1;
+        box-shadow: 0 0 0 rgb(28 38 35 / 0%);
+    }
 }
 
 .journal-ingredient-ghost-poof {

@@ -544,6 +544,9 @@ export function useIngredientDrag({
                 );
             if (wasDragging && landing === 'remove')
                 poofGhost(ghostRef.current);
+            // Held and let go: it settles back into its row (its menu
+            // stays), as a held meal does.
+            else if (wasDragging && held) settleGhost(ghostRef.current);
             finish();
             if (!wasDragging || !source) return;
             // The click that ends a drag opens nothing.
@@ -639,6 +642,21 @@ function poofGhost(ghost: HTMLElement | null) {
     if (!ghost || reducedMotion()) return;
     const copy = ghost.cloneNode(true) as HTMLElement;
     copy.firstElementChild?.classList.add('journal-ingredient-ghost-poof');
+    document.body.append(copy);
+    const drop = () => copy.remove();
+    copy.addEventListener('animationend', drop, { once: true });
+    window.setTimeout(drop, 400);
+}
+
+/**
+ * A food held and let go settles back into its row, as a held meal does:
+ * a copy of the ghost (which unmounts with the drag) eases to the row's
+ * size as its shadow and the copy fade, while the row shows again.
+ */
+function settleGhost(ghost: HTMLElement | null) {
+    if (!ghost || reducedMotion()) return;
+    const copy = ghost.cloneNode(true) as HTMLElement;
+    copy.firstElementChild?.classList.add('journal-ingredient-ghost-settle');
     document.body.append(copy);
     const drop = () => copy.remove();
     copy.addEventListener('animationend', drop, { once: true });
