@@ -144,11 +144,19 @@ type Uses = Partial<Record<Allowance, number[]>>;
 type State = {
     userId: string | null;
     membership: Membership | null;
+    /** Whether the membership is known yet (loaded, or remembered here). */
+    known: boolean;
     /** The account's uses this week, as last loaded and since recorded. */
     uses: Uses;
     prompt: PlusFeature | null;
 };
-let state: State = { userId: null, membership: null, uses: {}, prompt: null };
+let state: State = {
+    userId: null,
+    membership: null,
+    known: true,
+    uses: {},
+    prompt: null,
+};
 const listeners = new Set<() => void>();
 
 function update(change: Partial<State>) {
@@ -161,16 +169,61 @@ function subscribe(listener: () => void) {
     return () => listeners.delete(listener);
 }
 
-/** Set by App as the person signs in and their membership loads. */
+const membershipKey = (userId: string) =>
+    `meal-maker-plus-membership:${userId}`;
+
+/** The membership last loaded for this account on this device, if any. */
+function rememberedMembership(userId: string): Membership | null | undefined {
+    try {
+        const saved = localStorage.getItem(membershipKey(userId));
+        return saved == null ? undefined : (JSON.parse(saved) as Membership);
+    } catch {
+        return undefined;
+    }
+}
+
+/**
+ * Set by PlusHost as the person signs in and their membership loads.
+ * Without a membership (signing in, before it loads) the one last loaded
+ * on this device is shown, so a member never flashes as free on opening
+ * the app; with none (a new device), it is unknown until it loads, and
+ * pages leave what depends on it blank (`usePlus` `known`). It only decides
+ * what is shown, as the server enforces Plus.
+ */
 export function setPlusAccount(
     userId: string | null,
-    membership: Membership | null,
+    membership?: Membership | null,
 ) {
-    update(
-        userId === state.userId
-            ? { membership }
-            : { userId, membership, uses: {} },
-    );
+    if (membership !== undefined && userId && !plusPreview)
+        try {
+            localStorage.setItem(
+                membershipKey(userId),
+                JSON.stringify(membership),
+            );
+        } catch {
+            // Storage unavailable: the next opening waits for the load.
+        }
+    if (userId === state.userId) {
+        if (membership !== undefined) update({ membership, known: true });
+        return;
+    }
+    const shown =
+        membership !== undefined
+            ? membership
+            : userId && !plusPreview
+              ? rememberedMembership(userId)
+              : null;
+    update({
+        userId,
+        membership: shown ?? null,
+        known: !userId || shown !== undefined,
+        uses: {},
+    });
+}
+
+/** The membership could not load (offline, say): what is shown stays. */
+export function plusLoadFailed() {
+    if (!state.known) update({ known: true });
 }
 
 /** Loads the account's uses this week (on sign-in and when shown again). */
@@ -181,10 +234,14 @@ export async function loadPlusUses(now = Date.now()) {
     if (state.userId === userId) update({ uses });
 }
 
-/** The membership and whether it is Plus, kept current on every page. */
+/**
+ * The membership, whether it is Plus, and whether that is known yet (pages
+ * leave what depends on it blank until it is), kept current on every page.
+ */
 export function usePlus() {
     const membership = useSyncExternalStore(subscribe, () => state.membership);
-    return { membership, isPlus: isPlusMembership(membership) };
+    const known = useSyncExternalStore(subscribe, () => state.known);
+    return { membership, isPlus: isPlusMembership(membership), known };
 }
 
 export function usePlusPrompt() {

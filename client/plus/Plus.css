@@ -365,6 +365,36 @@
     margin-top: 6px;
 }
 
+/* Until the membership loads on a new device, what depends on it is blank
+   (keeping its place), then fades in, so a member is never offered Plus. */
+.plus-pending {
+    min-height: 260px;
+}
+
+.plus-plans,
+.plus-member {
+    animation: motion-fade-in var(--motion-fade) var(--motion-ease);
+}
+
+.weekly-report-body {
+    transition: opacity var(--motion-fade) var(--motion-ease);
+}
+
+.weekly-report-body[data-plus-pending] {
+    opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .plus-plans,
+    .plus-member {
+        animation: none;
+    }
+
+    .weekly-report-body {
+        transition: none;
+    }
+}
+
 /* Weekly Report without Plus: the report shows softly behind a card. */
 /* `inert` already blocks taps and selection; this only softens it. */
 .weekly-report-body[data-locked] {

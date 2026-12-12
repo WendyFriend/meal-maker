@@ -18,11 +18,14 @@ export default function IngredientDragGhost({
     ingredient,
     copying,
     removing = false,
+    byTouch = false,
 }: {
     ghostRef: Ref<HTMLDivElement>;
     ingredient: MealIngredient;
     copying: boolean;
     removing?: boolean;
+    /** Lifted by a finger: over the bin it shrinks toward the fingertip. */
+    byTouch?: boolean;
 }) {
     return createPortal(
         <div
@@ -33,6 +36,7 @@ export default function IngredientDragGhost({
             <div
                 className="journal-ingredient-ghost-card"
                 data-removing={removing || undefined}
+                data-touch={byTouch || undefined}
             >
                 <IngredientThumbnail {...ingredientPicture(ingredient)} />
                 <span className="journal-ingredient-ghost-name">

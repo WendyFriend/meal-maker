@@ -36,7 +36,7 @@ export default function Profile({
     onOpenTheme?: () => void;
 }) {
     const { user } = useAuth();
-    const { membership } = usePlus();
+    const { membership, known: membershipKnown } = usePlus();
     const state = membershipState(membership);
     const [error, setError] = useState('');
     const [deleting, setDeleting] = useState(false);
@@ -83,7 +83,11 @@ export default function Profile({
                     aria-labelledby="profile-plus-title"
                 >
                     <h2 id="profile-plus-title">Membership</h2>
-                    {state === 'none' || state === 'ended' ? (
+                    {!membershipKnown ? (
+                        // Blank, keeping its place, until it loads on a new
+                        // device, rather than offering Plus to a member.
+                        <div className="profile-plus-pending" />
+                    ) : state === 'none' || state === 'ended' ? (
                         // Not a member: a card in Plus's colours, as
                         // YouTube's and Spotify's account pages offer
                         // Premium, so the plans are a tap away on phones.

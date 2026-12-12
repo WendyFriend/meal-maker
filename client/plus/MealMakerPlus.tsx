@@ -38,7 +38,7 @@ import './Plus.css';
  * happen on Stripe's pages. Members see their plan and Manage Subscription.
  */
 export default function MealMakerPlus() {
-    const { membership, isPlus } = usePlus();
+    const { membership, isPlus, known } = usePlus();
     const [plan, setPlan] = useState<Plan>('yearly');
     const [busy, setBusy] = useState(false);
     const [failed, setFailed] = useState<{ key: number; message: string }>();
@@ -115,7 +115,10 @@ export default function MealMakerPlus() {
                 </div>
             )}
 
-            {isPlus && membership ? (
+            {!known ? (
+                // Blank until the membership loads on a new device.
+                <div className="plus-pending" />
+            ) : isPlus && membership ? (
                 <div className="plus-member" data-state={state}>
                     <p className="plus-member-title">{memberTitle(state)}</p>
                     <p className="plus-member-detail">

@@ -9,6 +9,7 @@ import {
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import MyJournal from './MyJournal';
+import { LONG_PRESS_MS } from './hooks/useLongPressReorder';
 import { pageJournal } from './journal/journalStore';
 import type { JournalEntry } from '../shared/types/journal';
 import type { MealIngredient } from '../shared/types/types';
@@ -248,6 +249,8 @@ describe('Dragging a food within and off its meal', () => {
                         100 + Number(el.dataset.ingredientDrag) * 50,
                         50,
                     );
+                if (el.matches('[data-food-remove-zone]'))
+                    return box(700, 64, 64);
                 if (el.matches('ul')) return box(100, 200);
                 if (el.dataset.reorderId === 'breakfast') return box(0, 400);
                 if (el.matches('ol')) return box(0, 800);
@@ -294,6 +297,72 @@ describe('Dragging a food within and off its meal', () => {
             await waitFor(() =>
                 expect(names('breakfast')).toEqual(['Lentils']),
             );
+            await screen.findByText('Oats removed.');
+            await user.click(screen.getByRole('button', { name: 'Undo' }));
+            await waitFor(() =>
+                expect(names('breakfast')).toEqual(['Lentils', 'Oats']),
+            );
+        } finally {
+            rects.mockRestore();
+        }
+    });
+});
+
+describe('Removing a food with a finger', () => {
+    it('lifts it with a hold and removes it on the bin, with Undo', async () => {
+        const rects = vi
+            .spyOn(Element.prototype, 'getBoundingClientRect')
+            .mockImplementation(function (this: Element) {
+                const bin = this.matches('[data-food-remove-zone]');
+                return {
+                    top: bin ? 700 : 0,
+                    bottom: bin ? 764 : 0,
+                    left: bin ? 160 : 0,
+                    right: bin ? 224 : 0,
+                    width: bin ? 64 : 0,
+                    height: bin ? 64 : 0,
+                    x: 0,
+                    y: 0,
+                    toJSON: () => ({}),
+                } as DOMRect;
+            });
+        const user = userEvent.setup();
+        try {
+            renderDiary();
+            // A food removed in a test before may still be fading out.
+            const row = await waitFor(() => {
+                const found = screen
+                    .getAllByText('Oats')
+                    .map((name) =>
+                        name.closest<HTMLElement>('[data-ingredient-drag]'),
+                    )
+                    .find(Boolean);
+                expect(found).toBeTruthy();
+                return found!;
+            });
+            document.elementFromPoint = () => null;
+            fireEvent.pointerDown(row, {
+                pointerType: 'touch',
+                button: 0,
+                clientX: 40,
+                clientY: 120,
+            });
+            await act(
+                () =>
+                    new Promise((done) => setTimeout(done, LONG_PRESS_MS + 50)),
+            );
+            const bin = document.querySelector('[data-food-remove-zone]')!;
+            expect(bin).toHaveAttribute('data-shown');
+            fireEvent.touchMove(document, {
+                touches: [{ clientX: 190, clientY: 730 }],
+            });
+            await act(() => new Promise((done) => requestAnimationFrame(done)));
+            expect(bin).toHaveAttribute('data-active');
+            fireEvent.touchEnd(document, { touches: [] });
+            await waitFor(() =>
+                expect(names('breakfast')).toEqual(['Lentils']),
+            );
+            expect(bin).not.toHaveAttribute('data-shown');
             await screen.findByText('Oats removed.');
             await user.click(screen.getByRole('button', { name: 'Undo' }));
             await waitFor(() =>

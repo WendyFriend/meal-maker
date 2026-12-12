@@ -19,7 +19,9 @@ import CloseIcon from '../components/CloseIcon';
 import {
     IngredientPhotoButton,
     IngredientPhotoFlow,
+    type PhotoReading,
 } from '../components/IngredientPhotoAdd';
+import LoadingSpinner from '../components/LoadingSpinner';
 import { labelIngredient } from '../utils/labelFood';
 import type { ScannedIngredient } from '../services/nutritionPhotoService';
 import { ingredientDraftFromFoodSearch } from '../services/foodSearchService';
@@ -117,6 +119,9 @@ function cachedIngredient(name: string): IngredientInfo | undefined {
         : undefined;
 }
 
+/** A read label waiting for its name. */
+type PendingLabel = NutritionLabelScan & { photoUrl?: string };
+
 export default function JournalMealIngredients({
     entry,
     expanded = true,
@@ -205,7 +210,10 @@ export default function JournalMealIngredients({
     // Adding from a photo: the camera and reading, then a scanned label
     // waiting for its food's name.
     const [takingPhoto, setTakingPhoto] = useState(false);
-    const [labelScan, setLabelScan] = useState<NutritionLabelScan | null>(null);
+    // A photo being read: shown as a row where its food will appear.
+    const [photoReading, setPhotoReading] = useState<PhotoReading | null>(null);
+    // A read label waiting for a name, with its photo as the picture.
+    const [labelScan, setLabelScan] = useState<PendingLabel | null>(null);
     const labelScanRef = useRef(labelScan);
     const [openSwipeIndex, setOpenSwipeIndex] = useState<number | null>(null);
     const renameKeys = useSheetRenameKeys();
@@ -501,10 +509,12 @@ export default function JournalMealIngredients({
     /** A typed name's food: a scanned label's values, if one is waiting. */
     function typedIngredient(name: string): MealIngredient {
         const label = labelScanRef.current;
-        return label ? labelIngredient(name, label) : ingredientFromName(name);
+        return label
+            ? labelIngredient(name, label, label.photoUrl)
+            : ingredientFromName(name);
     }
 
-    function updateLabelScan(next: NutritionLabelScan | null) {
+    function updateLabelScan(next: PendingLabel | null) {
         labelScanRef.current = next;
         setLabelScan(next);
     }
@@ -513,17 +523,20 @@ export default function JournalMealIngredients({
      * A read label: added under the typed name, else the name read off the
      * pack (renamed with a tap), else it waits for one.
      */
-    function addLabel(scan: NutritionLabelScan) {
+    function addLabel(scan: NutritionLabelScan, photoUrl: string) {
         const name = ingredientName.trim() || scan.name?.trim();
         if (!name) {
             // Only now does the keyboard come up, to name it.
-            updateLabelScan(scan);
+            updateLabelScan({ ...scan, photoUrl });
             openComposer();
             setIngredientName('');
             composerInput()?.focus({ preventScroll: true });
             return;
         }
-        updateDraft((current) => [...current, labelIngredient(name, scan)]);
+        updateDraft((current) => [
+            ...current,
+            labelIngredient(name, scan, photoUrl),
+        ]);
         closeComposer();
         setError('');
     }
@@ -1276,10 +1289,30 @@ export default function JournalMealIngredients({
                 </ul>
                 {editing && (
                     <>
-                        {adding && (
+                        {photoReading && (
+                            <div
+                                className="journal-photo-reading"
+                                role="status"
+                            >
+                                <IngredientThumbnail
+                                    name="Photo"
+                                    photoUrl={photoReading.photo}
+                                />
+                                <span className="ingredient-name journal-photo-reading-text">
+                                    {photoReading.source === 'label'
+                                        ? 'Reading label…'
+                                        : 'Finding foods…'}
+                                </span>
+                                <span className="journal-photo-reading-amount">
+                                    <LoadingSpinner size="small" />
+                                </span>
+                            </div>
+                        )}
+                        {adding && !photoReading && (
                             <div className="journal-ingredient-composer">
                                 <IngredientThumbnail
                                     name={ingredientName || 'Ingredient'}
+                                    photoUrl={labelScan?.photoUrl}
                                 />
                                 <RecipeIngredientNameInput
                                     value={ingredientName}
@@ -1369,6 +1402,7 @@ export default function JournalMealIngredients({
                         backLabel="Back to My Diary"
                         onLabel={addLabel}
                         onFoods={addFoods}
+                        onReading={setPhotoReading}
                         onClose={() => setTakingPhoto(false)}
                     />,
                     document.body,

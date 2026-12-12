@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import type { NutritionLabelScan } from '../../shared/types/types';
 import { canUse, recordUse } from '../plus/plus';
+import { uploadPhoto } from '../services/photoService';
 import {
     PhotoRequestError,
+    shrinkPhoto,
     scanIngredientsPhoto,
     scanNutritionLabel,
     type ScannedIngredient,
@@ -46,12 +48,38 @@ export function IngredientPhotoButton({
     );
 }
 
+/**
+ * The photo as the food's stored picture: a small copy (it shows at row
+ * size), uploaded for an account, else (a guest, or offline) kept inline.
+ * Loaded before it is used, so the row never shows it blank. Never fails.
+ */
+async function keptPicture(photo: string): Promise<string> {
+    const small = await shrinkPhoto(photo, 320);
+    let url = small;
+    try {
+        url = await uploadPhoto(await (await fetch(small)).blob());
+        const image = new Image();
+        image.src = url;
+        await Promise.race([
+            image.decode(),
+            new Promise((resolve) => setTimeout(resolve, 3000)),
+        ]);
+    } catch {
+        // The inline copy, or the URL as it is.
+    }
+    return url;
+}
+
 const sources = [
     { id: 'food', label: 'Take a photo', symbol: 'camera' },
     { id: 'label', label: 'Scan nutrition label', symbol: 'scan' },
 ] as const;
 
-type Source = (typeof sources)[number]['id'];
+export type PhotoSource = (typeof sources)[number]['id'];
+type Source = PhotoSource;
+
+/** A photo being read, shown where its food will land. */
+export type PhotoReading = { photo: string; source: PhotoSource };
 
 /**
  * As Add Food: Take a photo (the food) or Scan nutrition label, then the
@@ -66,13 +94,20 @@ export function IngredientPhotoFlow({
     backLabel,
     onLabel,
     onFoods,
+    onReading,
     onClose,
 }: {
     /** The name typed so far, which helps read a label. */
     name: string;
     backLabel: string;
-    onLabel: (scan: NutritionLabelScan) => void;
+    /** The label read, with the photo kept as the food's picture. */
+    onLabel: (scan: NutritionLabelScan, photoUrl: string) => void;
     onFoods: (foods: ScannedIngredient[]) => void;
+    /**
+     * The photo while it is read, then null. With it, the reading shows in
+     * the list (where the food will appear) instead of in a toast.
+     */
+    onReading?: (reading: PhotoReading | null) => void;
     onClose: () => void;
 }) {
     const [step, setStep] = useState<'choose' | Source | 'reading' | 'failed'>(
@@ -90,6 +125,9 @@ export function IngredientPhotoFlow({
         }
         setSource(source);
         setStep('reading');
+        onReading?.({ photo, source });
+        // Uploaded while the label is read, to stay the food's picture.
+        const picture = keptPicture(photo);
         try {
             const label = await scanNutritionLabel(photo, name).catch(
                 (failure: unknown) => {
@@ -104,7 +142,7 @@ export function IngredientPhotoFlow({
                 },
             );
             if (label) {
-                onLabel(label);
+                onLabel(label, await picture);
             } else {
                 const foods = await scanIngredientsPhoto(photo);
                 if (!foods.length)
@@ -112,8 +150,10 @@ export function IngredientPhotoFlow({
                 onFoods(foods);
             }
             recordUse('scan');
+            onReading?.(null);
             onClose();
         } catch (failure) {
+            onReading?.(null);
             setError(
                 failure instanceof Error && failure.message
                     ? failure.message
@@ -156,6 +196,7 @@ export function IngredientPhotoFlow({
                 onContinue={(photo) => void read(step, photo)}
             />
         );
+    if (step === 'reading' && onReading) return null;
     return (
         <div role="status">
             <ActionToast

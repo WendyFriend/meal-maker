@@ -1947,12 +1947,15 @@ describe('My Diary', () => {
                 vi.advanceTimersByTime(450);
             });
             expect(cards[0]).toHaveClass('journal-meal-dragging');
+            expect(screen.getByRole('menu')).toBeInTheDocument();
             act(() => {
                 fireEvent.touchMove(document, {
                     touches: [{ clientX: 20, clientY: 140 }],
                 });
                 vi.advanceTimersByTime(20);
             });
+            // Moving makes it a drag: the hold's menu goes.
+            expect(screen.queryByRole('menu')).not.toBeInTheDocument();
             // The meal numbers follow the drag before anything is saved.
             expect(first).toHaveAccessibleName('Meal 2, Fruit snack');
             expect(reorderJournalEntries).not.toHaveBeenCalled();
@@ -1976,7 +1979,7 @@ describe('My Diary', () => {
         secondBounds.mockRestore();
     });
 
-    it('opens the meal’s menu when a long press is let go without dragging', async () => {
+    it('opens the meal’s menu as a long press lifts it, and keeps it when let go', async () => {
         const second: JournalEntry = {
             ...entry,
             id: '2',
@@ -1998,6 +2001,10 @@ describe('My Diary', () => {
                 });
                 vi.advanceTimersByTime(450);
             });
+            // Open while the finger is still down, as iOS context menus.
+            expect(
+                screen.getByRole('menu', { name: 'Fruit snack actions' }),
+            ).toBeInTheDocument();
             fireEvent.touchEnd(document);
             act(() => vi.advanceTimersByTime(220));
         } finally {
@@ -2138,16 +2145,30 @@ describe('My Diary', () => {
         fireEvent.keyDown(document, { key: 'Escape' });
         expect(screen.queryByRole('menu')).not.toBeInTheDocument();
 
-        // A food held and let go without moving: the food's own menu.
+        // A food held: its own menu opens at once, while still held, and
+        // stays when let go without moving.
         hold(ingredient);
+        const heldMenu = screen.getByRole('menu', { name: /actions$/ });
+        expect(heldMenu).not.toHaveAccessibleName('Fruit snack actions');
+        expect(items(heldMenu)).toEqual(['Change Food', 'Duplicate', 'Delete']);
+        act(() => {
+            fireEvent.touchEnd(document);
+        });
+        expect(screen.getByRole('menu', { name: /actions$/ })).toBe(heldMenu);
+        fireEvent.keyDown(document, { key: 'Escape' });
+
+        // Held and moved on: the menu closes, as the food is carried.
+        hold(ingredient);
+        expect(screen.getByRole('menu')).toBeInTheDocument();
+        act(() => {
+            fireEvent.touchMove(document, {
+                touches: [{ clientX: 40, clientY: 360 }],
+            });
+        });
         expect(screen.queryByRole('menu')).not.toBeInTheDocument();
         act(() => {
             fireEvent.touchEnd(document);
         });
-        const heldMenu = await screen.findByRole('menu', { name: /actions$/ });
-        expect(heldMenu).not.toHaveAccessibleName('Fruit snack actions');
-        expect(items(heldMenu)).toEqual(['Change Food', 'Duplicate', 'Delete']);
-        fireEvent.keyDown(document, { key: 'Escape' });
 
         // With a mouse, right-click on a food is the food's, elsewhere in
         // the open meal the meal's.

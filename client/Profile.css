@@ -353,6 +353,24 @@
     }
 }
 
+/* The membership row's place, blank until it loads on a new device; what
+   replaces it fades in. */
+.profile-plus-pending {
+    min-height: 80px;
+}
+
+.profile-plus-card,
+.profile-insights:has(#profile-plus-title) > .profile-link-row {
+    animation: motion-fade-in var(--motion-fade) var(--motion-ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .profile-plus-card,
+    .profile-insights:has(#profile-plus-title) > .profile-link-row {
+        animation: none;
+    }
+}
+
 /* Profile's offer of Plus to someone without it: a card in the Plus page's
    colours, as YouTube's and Spotify's account pages offer Premium. */
 .profile-plus-card {

@@ -57,8 +57,10 @@ export function reorderTarget(slots: Slot[], from: number, delta: number) {
  * iOS-style reordering with no edit mode: long press lifts an item, the
  * others slide aside as it is dragged, and releasing drops it in place.
  * A mouse needs no hold: pressing and moving drags at once, as on websites.
- * Like iOS context menus, letting go without moving calls `onHold`
- * instead (e.g. to show the item's menu); a lone item goes straight there.
+ * Like iOS context menus, a touch hold calls `onHold` at once, while the
+ * finger is still down (e.g. to show the item's menu): letting go keeps
+ * it, moving calls `onHoldMove` (to close it) and drags. A lone item only
+ * gets `onHold`.
  *
  * Movement is applied straight to the DOM in animation frames, so a drag
  * does not re-render the list; React only hears about crossings and the
@@ -70,13 +72,16 @@ export function useLongPressReorder({
     onLift,
     onReorder,
     onHold,
+    onHoldMove,
 }: {
     listRef: RefObject<HTMLElement | null>;
     enabled: boolean;
     onLift?: () => void;
     onReorder: (id: string, to: number) => void;
-    /** A long press released without dragging. */
+    /** A touch hold has lifted the item (the finger is still down). */
     onHold?: (id: string) => void;
+    /** The held item has started moving: a drag, not a hold. */
+    onHoldMove?: () => void;
 }) {
     const [liftedId, setLiftedId] = useState<string | null>(null);
     const [projection, setProjection] = useState<{
@@ -103,10 +108,14 @@ export function useLongPressReorder({
     const onReorderRef = useRef(onReorder);
     const onLiftRef = useRef(onLift);
     const onHoldRef = useRef(onHold);
+    const onHoldMoveRef = useRef(onHoldMove);
+    // The hold's menu is open, until the item moves.
+    const holding = useRef(false);
     useEffect(() => {
         onReorderRef.current = onReorder;
         onLiftRef.current = onLift;
         onHoldRef.current = onHold;
+        onHoldMoveRef.current = onHoldMove;
     });
 
     const cancelPress = useCallback(() => {
@@ -114,6 +123,10 @@ export function useLongPressReorder({
         timer.current = null;
         if (press.current) delete press.current.el.dataset.pressing;
         press.current = null;
+    }, []);
+
+    const cancelTap = useCallback((event: TouchEvent) => {
+        if (event.cancelable) event.preventDefault();
     }, []);
 
     const resetStyles = useCallback((slots: Slot[]) => {
@@ -161,6 +174,7 @@ export function useLongPressReorder({
         const current = drag.current;
         if (!current) return;
         drag.current = null;
+        holding.current = false;
         if (frame.current !== null) cancelAnimationFrame(frame.current);
         frame.current = null;
         const { to, landing } = reorderTarget(
@@ -168,8 +182,6 @@ export function useLongPressReorder({
             current.from,
             delta.current,
         );
-        // Held and let go: the item settles back and its menu opens.
-        if (travel.current <= MOVE_TOLERANCE) onHoldRef.current?.(current.id);
         const settleMs = window.matchMedia?.('(prefers-reduced-motion: reduce)')
             .matches
             ? 0
@@ -215,6 +227,14 @@ export function useLongPressReorder({
             if (from < 0 || (dragging && slots.length < 2)) return;
             navigator.vibrate?.(10);
             suppressClick.current = true;
+            if (!dragging) {
+                // The finger's release must not tap: its click would
+                // close the menu just opened (or open the item).
+                document.addEventListener('touchend', cancelTap, {
+                    capture: true,
+                    once: true,
+                });
+            }
             // Nothing to reorder against: go straight to the menu.
             if (slots.length < 2) {
                 onHoldRef.current?.(id);
@@ -233,8 +253,11 @@ export function useLongPressReorder({
             setLiftedId(id);
             setProjection({ from, to: from });
             paint();
+            // A hold opens the menu at once, beside the lifted item.
+            holding.current = !dragging && Boolean(onHoldRef.current);
+            if (!dragging) onHoldRef.current?.(id);
         },
-        [listRef, paint],
+        [listRef, paint, cancelTap],
     );
 
     useEffect(() => {
@@ -244,6 +267,10 @@ export function useLongPressReorder({
             if (!current) return;
             delta.current = clientY - current.startY;
             travel.current = Math.max(travel.current, Math.abs(delta.current));
+            if (holding.current && travel.current > MOVE_TOLERANCE) {
+                holding.current = false;
+                onHoldMoveRef.current?.();
+            }
             frame.current ??= requestAnimationFrame(paint);
         };
         const onTouchMove = (event: TouchEvent) => {

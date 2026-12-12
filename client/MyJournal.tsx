@@ -76,6 +76,7 @@ import { useMediaQuery } from './hooks/useMediaQuery';
 import { LISTING_QUERY, PHONE_QUERY } from './utils/breakpoints';
 import DayStepper from './journal/DayStepper';
 import IngredientDragGhost from './journal/IngredientDragGhost';
+import FoodRemoveZone from './journal/FoodRemoveZone';
 import {
     NEW_MEAL_DROP,
     useIngredientDrag,
@@ -120,6 +121,22 @@ function MealGlance({ ingredients }: { ingredients: MealIngredient[] }) {
 /** A meal menu's height: 44px items plus Delete's divider. */
 function mealMenuHeight(items: number) {
     return items * 44 + 19;
+}
+
+/**
+ * Where a held item's menu opens, as iOS context menus sit beside their
+ * preview: under the item, else over it, else clear of the finger.
+ */
+function menuBesideY(
+    bounds: DOMRect | undefined,
+    fingerY: number,
+    height: number,
+) {
+    const fits = (y: number) => y >= 8 && y + height <= window.innerHeight - 8;
+    const places = bounds
+        ? [bounds.bottom + 8, bounds.top - 8 - height, fingerY + 24]
+        : [fingerY + 24];
+    return places.find(fits) ?? fingerY - 24 - height;
 }
 
 /** Surfaces opened from a meal (sheets, popups, menus, toasts). */
@@ -525,18 +542,25 @@ export default function MyJournal({
             listRef: mealListRef,
             // A lone meal still opens its menu on a long press.
             enabled: isActive && view === 'meals' && entries.length > 0,
-            // Held and let go without dragging: the meal's menu, as on iOS.
+            // A finger has held a meal: its menu opens at once, while the
+            // finger is down, beside the lifted meal; moving closes it.
             onHold: (id) => {
                 const entry = entries.find((item) => item.id === id);
-                const row = mealListRef.current?.querySelector<HTMLElement>(
-                    `[data-reorder-id="${CSS.escape(id)}"] .journal-meal-row`,
+                const item = mealListRef.current?.querySelector<HTMLElement>(
+                    `[data-reorder-id="${CSS.escape(id)}"]`,
                 );
-                if (!entry || !row) return;
-                const bounds = row.getBoundingClientRect();
+                const row =
+                    item?.querySelector<HTMLElement>('.journal-meal-row');
+                if (!entry || !item || !row) return;
+                const bounds = item.getBoundingClientRect();
                 const touch = lastPointerType.current === 'touch';
-                // Held on the ingredients: the menu opens where the finger
-                // was, not at the (possibly far away) title.
-                const point = pressPoint.current;
+                const height = mealMenuHeight(
+                    mealMenuActions(entry, touch).length + 1,
+                );
+                const point = pressPoint.current ?? {
+                    x: bounds.left + 16,
+                    y: bounds.top + 16,
+                };
                 setOpenSwipeId(null);
                 setMealMenu({
                     entry,
@@ -546,14 +570,13 @@ export default function MyJournal({
                             '.journal-meal-toggle',
                         ) ?? row,
                     ...contextMenuPosition(
-                        point?.x ?? bounds.left + 16,
-                        point?.y ?? bounds.bottom,
-                        mealMenuHeight(
-                            mealMenuActions(entry, touch).length + 1,
-                        ),
+                        point.x,
+                        menuBesideY(bounds, point.y, height),
+                        height,
                     ),
                 });
             },
+            onHoldMove: () => setMealMenu(null),
             onLift: () => {
                 // The saved order must list every meal, so settle any removal.
                 finishRemoval();
@@ -587,17 +610,22 @@ export default function MyJournal({
             const entry = mealOf(source);
             if (entry) void deleteFood(entry, source.index);
         },
-        // A finger held a food and let go: its menu, where it was held.
+        // A finger has held a food: its menu opens at once, beside the
+        // lifted row; moving closes it.
         onHold: (source, point) => {
             const entry = mealOf(source);
-            if (entry)
-                openFoodMenu(
-                    entry,
-                    source.index,
-                    foodRow(entry.id, source.index),
-                    point,
-                );
+            if (!entry) return;
+            const row = foodRow(entry.id, source.index);
+            openFoodMenu(entry, source.index, row, {
+                x: point.x,
+                y: menuBesideY(
+                    row?.getBoundingClientRect(),
+                    point.y,
+                    mealMenuHeight(3),
+                ),
+            });
         },
+        onHoldMove: closeFoodMenu,
     });
     const draggedFood = foodDrag.dragging
         ? mealOf(foodDrag.dragging)?.ingredients[foodDrag.dragging.index]
@@ -2247,12 +2275,19 @@ export default function MyJournal({
             {undoToast}
             {discardToast.undoToast}
             {moveToast.undoToast}
+            {isActive && view === 'meals' && (
+                <FoodRemoveZone
+                    shown={Boolean(draggedFood) && foodDrag.byTouch}
+                    active={foodDrag.mode === 'remove'}
+                />
+            )}
             {draggedFood && (
                 <IngredientDragGhost
                     ghostRef={foodDrag.ghostRef}
                     ingredient={draggedFood}
                     copying={foodDrag.copying && foodDrag.mode === 'move'}
                     removing={foodDrag.mode === 'remove'}
+                    byTouch={foodDrag.byTouch}
                 />
             )}
         </section>

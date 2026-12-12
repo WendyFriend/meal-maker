@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useState } from 'react';
 import ActionToast from '../components/ActionToast';
 import { addDays, localDateValue } from '../journal/nutrition';
 import { getMembership } from '../services/membershipService';
@@ -7,6 +7,7 @@ import {
     isPlusMembership,
     loadPlusUses,
     markTrialReminded,
+    plusLoadFailed,
     planPrice,
     plusNotice,
     setPlusAccount,
@@ -62,8 +63,10 @@ export default function PlusHost({
         () => userId != null && backFromCheckout,
     );
 
+    // Before the first paint, so the remembered membership shows at once.
+    useLayoutEffect(() => setPlusAccount(userId), [userId]);
+
     useEffect(() => {
-        setPlusAccount(userId, null);
         if (!userId) return;
         let active = true;
         let timer = 0;
@@ -73,7 +76,8 @@ export default function PlusHost({
                 if (active) setPlusAccount(userId, membership);
                 return membership;
             } catch {
-                // No membership table yet, or offline: not Plus for now.
+                // No membership table yet, or offline: what is shown stays.
+                if (active) plusLoadFailed();
                 return null;
             }
         };

@@ -66,7 +66,7 @@ export default function WeeklyReport({
     /** Opens Meal Maker Plus, for people without it. */
     onOpenPlus?: () => void;
 }) {
-    const { isPlus } = usePlus();
+    const { isPlus, known } = usePlus();
     const today = localDateValue();
     const [start, setStart] = useState(() => weekStart(today));
     const [data, setData] = useState<
@@ -118,11 +118,13 @@ export default function WeeklyReport({
 
             {/* Weekly Report is part of Plus: without it, the person's own
                 report shows softly behind a short card about Plus. */}
-            {!isPlus && <PlusLock onOpenPlus={onOpenPlus} />}
+            {known && !isPlus && <PlusLock onOpenPlus={onOpenPlus} />}
             <div
                 className="weekly-report-body"
                 inert={!isPlus}
-                data-locked={isPlus ? undefined : ''}
+                data-locked={known && !isPlus ? '' : undefined}
+                // Blank until the membership loads on a new device.
+                data-plus-pending={known ? undefined : ''}
             >
                 <div className="weekly-report-week">
                     <button

@@ -14,6 +14,7 @@ import {
     plusNotice,
     recordUse,
     setPlusAccount,
+    usePlus,
     usePlusPrompt,
 } from './plus';
 
@@ -109,6 +110,31 @@ it('never limits or counts a member', () => {
     }
     setPlusAccount('someone', null);
     expect(allowanceLeft('meal')).toBe(FREE_PER_WEEK.meal);
+});
+
+it('shows a member as Plus from the first moment of the next visit', () => {
+    setPlusAccount('someone', member);
+    setPlusAccount(null, null);
+    // Opening the app again: the membership has not loaded yet.
+    setPlusAccount('someone');
+    expect(allowanceLeft('meal')).toBe(Infinity);
+    setPlusAccount('someone', null);
+    setPlusAccount(null, null);
+    setPlusAccount('someone');
+    expect(allowanceLeft('meal')).toBe(FREE_PER_WEEK.meal);
+});
+
+it('leaves the membership unknown on a new device until it loads', () => {
+    function Known() {
+        return <p>known: {String(usePlus().known)}</p>;
+    }
+    setPlusAccount(null, null);
+    render(<Known />);
+    act(() => setPlusAccount('new device'));
+    expect(screen.getByText('known: false')).toBeTruthy();
+    act(() => setPlusAccount('new device', member));
+    expect(screen.getByText('known: true')).toBeTruthy();
+    expect(allowanceLeft('meal')).toBe(Infinity);
 });
 
 it('keeps one photo on a free account, and tells about Plus for more', async () => {

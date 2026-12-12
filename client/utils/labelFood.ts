@@ -28,9 +28,11 @@ export function labelFood(
 export function labelIngredient(
     name: string,
     scan: NutritionLabelScan,
+    photoUrl?: string,
 ): MealIngredient {
     return {
         ...newIngredient(labelFood(name, scan.nutrition)),
         weight: scan.servingGrams ?? 100,
+        ...(photoUrl && { photoUrl }),
     };
 }
