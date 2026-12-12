@@ -1,3 +1,3 @@
 // version.ts
 
-export const APP_VERSION = '0.6.297';
+export const APP_VERSION = '0.6.303';

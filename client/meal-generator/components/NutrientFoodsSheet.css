@@ -1,0 +1,279 @@
+/* Foods rich in a nutrient (NutrientFoodsSheet): the day against the
+   target in the nutrient's colour, then two short lists of foods per
+   100 g, each with a thin bar of the Daily Value it gives. */
+@media (min-width: 601px) {
+    .sliding-sheet.nutrient-foods-sheet {
+        width: 480px;
+    }
+}
+
+/* With a mouse, a white dialog as the ingredient sheet's: the title stays
+   and only the foods scroll, inset clear of the rounded corners, so the
+   scrollbar never squares them off. */
+@media (min-width: 601px) and (hover: hover) and (pointer: fine) {
+    .sliding-sheet.nutrient-foods-sheet {
+        display: flex;
+        flex-direction: column;
+        max-height: min(86dvh, 820px);
+        padding: 0;
+        overflow: hidden;
+        border-radius: 24px;
+        background: var(--surface);
+        box-shadow: 0 24px 64px rgb(28 38 35 / 22%);
+    }
+
+    .nutrient-foods-sheet .sliding-sheet-header {
+        flex: none;
+        margin: 0;
+        padding: 24px 32px 8px;
+    }
+
+    .nutrient-foods-sheet .sliding-sheet-handle {
+        display: none;
+    }
+
+    .nutrient-foods-sheet .nutrient-foods {
+        flex: 1 1 auto;
+        min-height: 0;
+        margin: 0 6px 16px 0;
+        padding: 4px 26px 8px 32px;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+    }
+}
+
+.nutrient-foods-title {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+}
+
+.nutrient-foods-title h2 {
+    margin: 0;
+    color: var(--text-h-strong);
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.nutrient-foods-icon {
+    width: 36px;
+    height: 36px;
+    padding: 8px;
+}
+
+.nutrient-foods {
+    padding-top: 4px;
+}
+
+.nutrient-foods-benefit {
+    margin: 0 0 16px;
+    color: var(--text);
+    font-size: 15px;
+    line-height: 1.5;
+}
+
+.nutrient-foods-today {
+    padding: 14px 16px;
+    border-radius: 16px;
+    background: var(--nutrient-tint);
+}
+
+.nutrient-foods-today p {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 6px;
+    align-items: baseline;
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 14px;
+}
+
+.nutrient-foods-today p > span:first-child {
+    flex-basis: 100%;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.nutrient-foods-today strong {
+    color: var(--text-h-strong);
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+}
+
+.nutrient-foods-today-bar {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin-top: 10px;
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.nutrient-foods-today progress {
+    flex: 1;
+    min-width: 0;
+    height: 6px;
+    overflow: hidden;
+    border: 0;
+    border-radius: 99px;
+    appearance: none;
+    background: var(--surface);
+}
+
+.nutrient-foods-today progress::-webkit-progress-bar {
+    border-radius: 99px;
+    background: var(--surface);
+}
+
+.nutrient-foods-today progress::-webkit-progress-value {
+    border-radius: 99px;
+    background: var(--nutrient-color);
+}
+
+.nutrient-foods-today progress::-moz-progress-bar {
+    border-radius: 99px;
+    background: var(--nutrient-color);
+}
+
+.nutrient-foods-heading {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+    justify-content: space-between;
+    margin: 24px 0 4px;
+}
+
+.nutrient-foods-heading h3 {
+    margin: 0;
+    color: var(--text-h-strong);
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+.nutrient-foods-heading span {
+    color: var(--text-muted);
+    font-size: 13px;
+}
+
+.nutrient-foods-group {
+    margin-top: 12px;
+}
+
+.nutrient-foods-group h3 {
+    margin: 0 0 2px;
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+}
+
+.nutrient-foods-group ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.nutrient-foods-group li {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    min-height: 72px;
+    padding: 6px 0;
+}
+
+.nutrient-foods-group li + li {
+    border-top: 1px solid var(--border);
+}
+
+.nutrient-foods-group .meal-ingredient-thumbnail {
+    flex: none;
+    width: 40px;
+    height: 40px;
+}
+
+.nutrient-food-name {
+    flex: 1;
+    min-width: 0;
+    color: var(--text-h);
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.nutrient-food-name small {
+    display: block;
+    margin-top: 1px;
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.nutrient-food-bar {
+    display: block;
+    height: 4px;
+    margin-top: 6px;
+    overflow: hidden;
+    border-radius: 99px;
+    background: var(--nutrient-tint);
+}
+
+.nutrient-food-bar > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--nutrient-color);
+}
+
+.nutrient-food-amount {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: flex-end;
+    min-width: 72px;
+    font-variant-numeric: tabular-nums;
+}
+
+.nutrient-food-amount strong {
+    color: var(--text-h-strong);
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.nutrient-food-amount small {
+    color: var(--text-muted);
+    font-size: 12px;
+}
+
+.nutrient-food-amount .nutrient-food-per-100g {
+    margin-top: 2px;
+    font-size: 11px;
+    white-space: nowrap;
+    opacity: 0.8;
+}
+
+.nutrient-foods-note {
+    margin: 6px 0 0;
+    color: var(--text-muted);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.nutrient-foods-source {
+    margin: 24px 0 0;
+    color: var(--text-muted);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.nutrient-foods-source a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}

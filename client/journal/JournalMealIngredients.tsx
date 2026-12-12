@@ -140,7 +140,6 @@ export default function JournalMealIngredients({
     nameChanged = false,
     onDiscardName,
     draggable = false,
-    onFoodMenu,
 }: {
     entry: JournalEntry;
     /** Whether the meal card is open; header actions only show while it is. */
@@ -193,8 +192,6 @@ export default function JournalMealIngredients({
     onDraftChange?: (ingredients: MealIngredient[] | null) => void;
     /** Its foods can be dragged to other meals with a mouse (view mode). */
     draggable?: boolean;
-    /** Opens a food's menu from its ⋯ (view mode, shown on hover). */
-    onFoodMenu?: (index: number, trigger: HTMLElement) => void;
 }) {
     const [editing, setEditing] = useState(isNew);
     const [draft, setDraft] = useState<MealIngredient[]>(
@@ -1262,27 +1259,6 @@ export default function JournalMealIngredients({
                                     }
                                     {...sheetHandlers(index)}
                                 />
-                            )}
-                            {draggable && !editing && onFoodMenu && (
-                                // Shown beside the row on hover (wide
-                                // screens), as Gmail's and Todoist's row
-                                // actions; a press here never drags.
-                                <button
-                                    type="button"
-                                    className="journal-ingredient-more"
-                                    aria-label={`${ingredient.name} actions`}
-                                    title="More"
-                                    data-no-food-drag
-                                    onClick={(event) =>
-                                        onFoodMenu(index, event.currentTarget)
-                                    }
-                                >
-                                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                                        <circle cx="5" cy="12" r="1.6" />
-                                        <circle cx="12" cy="12" r="1.6" />
-                                        <circle cx="19" cy="12" r="1.6" />
-                                    </svg>
-                                </button>
                             )}
                         </li>
                     ))}

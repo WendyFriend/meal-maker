@@ -2313,9 +2313,29 @@ describe('My Diary', () => {
             within(daily).getByRole('button', { name: 'Iron' }).closest('li'),
         ).toHaveTextContent('3 mg');
         expect(within(daily).getByText('This day · % DV')).toBeInTheDocument();
-        expect(daily.querySelector('.meal-fiber-label')).toHaveTextContent(
-            'Fibre',
-        );
+        expect(
+            within(daily).getByRole('button', { name: 'Fibre' }),
+        ).toBeInTheDocument();
+
+        // A nutrient's name opens the foods rich in it, plant-based and
+        // animal-based, per 100 g, under the day's amount.
+        fireEvent.click(within(daily).getByRole('button', { name: 'Iron' }));
+        const sheet = screen.getByRole('dialog', {
+            name: 'Foods rich in iron',
+        });
+        expect(sheet).toHaveTextContent('This day3 mgof 18 mg');
+        const plant = within(sheet).getByRole('region', {
+            name: 'Plant-based foods',
+        });
+        // Per everyday serving (as NIH's lists), per 100 g under it.
+        expect(
+            within(plant)
+                .getAllByRole('listitem')
+                .map((item) => item.textContent),
+        ).toContain('Lentils, cooked½ cup · 99 g3.3 mg18% DV3.33 mg per 100 g');
+        expect(
+            within(sheet).getByRole('region', { name: 'Animal-based foods' }),
+        ).toHaveTextContent('Chicken liver1 serve · 85 g9.89 mg');
     });
     it('loads the selected day, displays an empty day honestly, and retries failed requests', async () => {
         vi.mocked(getJournalEntries).mockRejectedValueOnce(

@@ -15,6 +15,7 @@ export default function FiberRow({
     basis,
     missing = false,
     trackWrapper,
+    onOpen,
 }: {
     /** Undefined when no ingredient's fibre is known. */
     grams: number | undefined;
@@ -24,6 +25,8 @@ export default function FiberRow({
     /** Some ingredients have no fibre value. */
     missing?: boolean;
     trackWrapper?: (track: ReactNode, percentageText: string) => ReactNode;
+    /** Its name opens more about it (My Diary: foods rich in it). */
+    onOpen?: () => void;
 }) {
     const percentage =
         grams === undefined ? 0 : (grams / FIBER_DAILY_VALUE_GRAMS) * 100;
@@ -46,9 +49,23 @@ export default function FiberRow({
                     id="fibre"
                     className="ingredient-micronutrient-icon"
                 />
-                <span className="ingredient-micronutrient-trigger meal-fiber-label">
-                    {label}
-                </span>
+                {onOpen ? (
+                    <button
+                        type="button"
+                        className="ingredient-micronutrient-trigger"
+                        aria-haspopup="dialog"
+                        onClick={onOpen}
+                    >
+                        {label}
+                        <svg viewBox="0 0 16 16" aria-hidden="true">
+                            <path d="m6 4 4 4-4 4" />
+                        </svg>
+                    </button>
+                ) : (
+                    <span className="ingredient-micronutrient-trigger meal-fiber-label">
+                        {label}
+                    </span>
+                )}
                 <span className="ingredient-micronutrient-value">
                     <span>
                         {grams === undefined

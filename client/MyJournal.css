@@ -1907,65 +1907,6 @@
     }
 }
 
-/* A food's ⋯ (its menu): beside the row in the card's margin, shown on
-   hover, as Gmail's and Todoist's row actions; only on the wide cards,
-   which have that margin (right-click works everywhere). */
-.journal-ingredient-more {
-    display: none;
-}
-
-@media (hover: hover) and (pointer: fine) {
-    /* The open meal clips only its height (as it opens and closes), so
-       the ⋯ can sit in the card's side margin. */
-    .my-journal-wide .journal-meal-expand-inner {
-        overflow: visible clip;
-    }
-
-    .my-journal-wide .journal-ingredient-more {
-        position: absolute;
-        top: 50%;
-        right: -23px;
-        display: grid;
-        place-items: center;
-        width: 22px;
-        height: 32px;
-        margin-top: -16px;
-        padding: 0;
-        border: 0;
-        border-radius: 8px;
-        background: transparent;
-        color: var(--text-muted);
-        cursor: pointer;
-        opacity: 0;
-        transition:
-            opacity 150ms ease,
-            background 150ms ease,
-            color 150ms ease;
-    }
-
-    .my-journal-wide
-        .journal-ingredient-read-item:hover
-        .journal-ingredient-more,
-    .my-journal-wide .journal-ingredient-more:focus-visible {
-        opacity: 1;
-    }
-
-    .my-journal-wide .journal-ingredient-more:hover {
-        background: var(--surface-muted);
-        color: var(--text-h-strong);
-    }
-
-    body[data-ingredient-dragging] .journal-ingredient-more {
-        opacity: 0;
-    }
-}
-
-.journal-ingredient-more svg {
-    width: 18px;
-    height: 18px;
-    fill: currentColor;
-}
-
 /* While a food is carried, its row is an empty slot where it will land,
    as Trello's and Apple's lists leave room (a faded copy read as
    disabled): its content goes and a soft sunken tile keeps its place,

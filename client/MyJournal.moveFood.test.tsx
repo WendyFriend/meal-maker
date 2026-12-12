@@ -417,18 +417,15 @@ describe('Change Food', () => {
             ).toHaveValue('Oats'),
         );
     });
-    it('opens a food’s menu from its ⋯', async () => {
-        const user = userEvent.setup();
+    it('has no ⋯ on food rows (right-click opens the menu)', async () => {
         renderDiary();
-        const more = await screen.findByRole('button', {
-            name: 'Oats actions',
-        });
-        await user.click(more);
-        const menu = await screen.findByRole('menu', { name: 'Oats actions' });
+        await waitFor(() =>
+            expect(
+                document.querySelector('[data-ingredient-drag]'),
+            ).toBeTruthy(),
+        );
         expect(
-            within(menu)
-                .getAllByRole('menuitem')
-                .map((item) => item.textContent),
-        ).toEqual(['Change Food', 'Duplicate', 'Delete']);
+            screen.queryByRole('button', { name: 'Oats actions' }),
+        ).toBeNull();
     });
 });

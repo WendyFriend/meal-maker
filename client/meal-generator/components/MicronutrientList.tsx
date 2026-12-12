@@ -31,6 +31,7 @@ export default function MicronutrientList({
     editor,
     contributionScope,
     leadingItem,
+    onOpen,
 }: {
     amounts: MicronutrientValues;
     contributionScope?: string;
@@ -38,6 +39,9 @@ export default function MicronutrientList({
     basis?: string;
     contributions?: MicronutrientContributions;
     leadingItem?: ReactNode;
+    /** Its name opens more about it (My Diary: foods rich in it)
+     *  instead of the explanation below it. */
+    onOpen?: (key: MicronutrientKey) => void;
 }) {
     const [expandedNutrient, setExpandedNutrient] = useState<
         (typeof MICRONUTRIENTS)[number]['key'] | null
@@ -83,15 +87,30 @@ export default function MicronutrientList({
                             <button
                                 type="button"
                                 className="ingredient-micronutrient-trigger"
-                                aria-expanded={expanded}
-                                aria-controls={informationId}
-                                onClick={() =>
-                                    setExpandedNutrient(expanded ? null : key)
-                                }
+                                {...(onOpen
+                                    ? {
+                                          'aria-haspopup': 'dialog' as const,
+                                          onClick: () => onOpen(key),
+                                      }
+                                    : {
+                                          'aria-expanded': expanded,
+                                          'aria-controls': informationId,
+                                          onClick: () =>
+                                              setExpandedNutrient(
+                                                  expanded ? null : key,
+                                              ),
+                                      })}
                             >
                                 {label}
                                 <svg viewBox="0 0 16 16" aria-hidden="true">
-                                    <path d="m5 6 3 3 3-3" />
+                                    {/* › opens the sheet, ▾ the explanation */}
+                                    <path
+                                        d={
+                                            onOpen
+                                                ? 'm6 4 4 4-4 4'
+                                                : 'm5 6 3 3 3-3'
+                                        }
+                                    />
                                 </svg>
                             </button>
                             {editor ? (

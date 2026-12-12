@@ -991,7 +991,7 @@ export default function MyJournal({
 
     /**
      * A food's own menu (Change Food, Duplicate, Delete), at `point` (a
-     * right-click or a finger's hold) or under `trigger` (its ⋯).
+     * right-click or a finger's hold), else under `trigger`.
      */
     function openFoodMenu(
         entry: JournalEntry,
@@ -1007,7 +1007,7 @@ export default function MyJournal({
             index,
             trigger: trigger ?? null,
             ...contextMenuPosition(
-                // Under the ⋯, lined up with its right edge.
+                // Under the trigger, lined up with its right edge.
                 point?.x ?? (bounds ? bounds.right - MENU_WIDTH : 0),
                 point?.y ?? bounds?.bottom ?? 0,
                 mealMenuHeight(3),
@@ -2038,19 +2038,6 @@ export default function MyJournal({
                                                             entry={entry}
                                                             expanded={expanded}
                                                             draggable={!isNew}
-                                                            onFoodMenu={
-                                                                isNew
-                                                                    ? undefined
-                                                                    : (
-                                                                          index,
-                                                                          trigger,
-                                                                      ) =>
-                                                                          openFoodMenu(
-                                                                              entry,
-                                                                              index,
-                                                                              trigger,
-                                                                          )
-                                                            }
                                                             onDraftChange={(
                                                                 draft,
                                                             ) =>
@@ -2272,6 +2259,7 @@ export default function MyJournal({
                                 <MealMicronutrients
                                     ingredients={ingredients}
                                     scope="day"
+                                    foodSources
                                 />
                             </div>
                         )}

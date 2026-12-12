@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import type { MealIngredient } from '../../../shared/types/types';
 import {
@@ -10,6 +10,8 @@ import {
 import MicronutrientList from './MicronutrientList';
 import NutritionInfo from './NutritionInfo';
 import FiberRow from './FiberRow';
+import NutrientFoodsSheet from './NutrientFoodsSheet';
+import type { NutrientId } from '../../utils/nutrientFoods';
 import MicronutrientContributors from './MicronutrientContributors';
 import { useMicronutrientLookup } from '../../hooks/useMicronutrientLookup';
 import { micronutrientLookupKey } from '../../services/micronutrientService';
@@ -22,17 +24,19 @@ import {
     type RecipeNutritionEnrichment,
 } from '../../utils/recipeNutrition';
 
+const fiberTotal = (ingredients: MealIngredient[]) =>
+    nutrientTotal(ingredients, ({ fiberPer100g }) => fiberPer100g);
+
 function MealFiber({
     ingredients,
     scope,
+    onOpen,
 }: {
     ingredients: MealIngredient[];
     scope: 'meal' | 'day';
+    onOpen?: () => void;
 }) {
-    const { total, contribution } = nutrientTotal(
-        ingredients,
-        ({ fiberPer100g }) => fiberPer100g,
-    );
+    const { total, contribution } = fiberTotal(ingredients);
     const label = scope === 'day' ? 'Fibre' : 'Fiber';
     const missing = contribution.missing.length > 0;
     return (
@@ -41,6 +45,7 @@ function MealFiber({
             label={label}
             basis={scope === 'day' ? 'for this day' : 'in this meal'}
             missing={missing}
+            onOpen={onOpen}
             trackWrapper={(track, percentageText) =>
                 (track || missing) && (
                     <MicronutrientContributors
@@ -68,14 +73,18 @@ export default function MealMicronutrients({
     ingredients,
     scope = 'meal',
     perServing = false,
+    foodSources = false,
     onNutritionFound,
 }: {
     ingredients: MealIngredient[];
     scope?: 'meal' | 'day';
     /** One serving of a batch recipe. */
     perServing?: boolean;
+    /** A nutrient's name opens the foods rich in it (My Diary). */
+    foodSources?: boolean;
     onNutritionFound?: (enrichments: RecipeNutritionEnrichment[]) => void;
 }) {
+    const [openNutrient, setOpenNutrient] = useState<NutrientId | null>(null);
     const { data, loading, failed, unmatched, retry } = useMicronutrientLookup(
         ingredients.filter(({ weight }) => weight > 0),
     );
@@ -180,13 +189,36 @@ export default function MealMicronutrients({
             )}
             <MicronutrientList
                 leadingItem={
-                    <MealFiber ingredients={ingredients} scope={scope} />
+                    <MealFiber
+                        ingredients={ingredients}
+                        scope={scope}
+                        onOpen={
+                            foodSources
+                                ? () => setOpenNutrient('fibre')
+                                : undefined
+                        }
+                    />
                 }
+                onOpen={foodSources ? setOpenNutrient : undefined}
                 amounts={totals}
                 basis={scope === 'day' ? 'for this day' : 'in this meal'}
                 contributions={contributions}
                 contributionScope={scope === 'day' ? 'this day' : 'this meal'}
             />
+            {openNutrient && (
+                <NutrientFoodsSheet
+                    id={openNutrient}
+                    amount={
+                        openNutrient === 'fibre'
+                            ? ingredients.length
+                                ? fiberTotal(ingredients).total
+                                : 0
+                            : totals[openNutrient]
+                    }
+                    scopeLabel={scope === 'day' ? 'This day' : 'This meal'}
+                    onClose={() => setOpenNutrient(null)}
+                />
+            )}
         </section>
     );
 }
