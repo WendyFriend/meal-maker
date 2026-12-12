@@ -11,6 +11,7 @@ import './SwipeableIngredientRow.css';
 
 const REVEAL_WIDTH = 84;
 const REMOVE_DURATION = 230;
+const noop = () => undefined;
 
 type Gesture = {
     pointerId: number;
@@ -24,20 +25,25 @@ export default function SwipeableIngredientRow({
     children,
     name,
     enabled,
-    open,
-    onOpen,
-    onClose,
+    open = false,
+    onOpen = noop,
+    onClose = noop,
     onRemove,
     menuDelete = false,
+    swipe = true,
 }: {
     children: ReactNode;
     name: string;
     enabled: boolean;
-    open: boolean;
-    onOpen: () => void;
-    onClose: () => void;
+    /** Swiped open (needs `swipe`). */
+    open?: boolean;
+    onOpen?: () => void;
+    onClose?: () => void;
     onRemove: () => void;
     menuDelete?: boolean;
+    /** Off: no swipe to reveal Remove (My Diary: right-click, Delete key
+     *  or a hold's menu remove instead). */
+    swipe?: boolean;
 }) {
     const gesture = useRef<Gesture | null>(null);
     const suppressClick = useRef(false);
@@ -134,7 +140,11 @@ export default function SwipeableIngredientRow({
             data-removing={removing}
             aria-busy={removing}
             tabIndex={0}
-            aria-label={`${name}, swipe left or press Left Arrow to reveal Remove`}
+            aria-label={
+                swipe
+                    ? `${name}, swipe left or press Left Arrow to reveal Remove`
+                    : `${name}, press Delete to remove`
+            }
             onPointerDownCapture={(event) => {
                 lastPointerType.current = event.pointerType;
             }}
@@ -176,7 +186,7 @@ export default function SwipeableIngredientRow({
                     return;
                 }
                 if (event.target !== event.currentTarget) return;
-                if (event.key === 'ArrowLeft') {
+                if (event.key === 'ArrowLeft' && swipe) {
                     event.preventDefault();
                     onOpen();
                     window.requestAnimationFrame(() =>
@@ -209,7 +219,7 @@ export default function SwipeableIngredientRow({
             <div
                 className="meal-ingredient-swipe-content"
                 onPointerDown={(event) => {
-                    if (removing) return;
+                    if (removing || !swipe) return;
                     if (event.pointerType === 'mouse' && event.button !== 0)
                         return;
                     gesture.current = {

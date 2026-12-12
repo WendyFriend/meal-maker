@@ -268,8 +268,8 @@
     transition: border-top-color 180ms ease-in;
 }
 
-/* Rows sit on the page canvas; the shared swipe row only reveals Delete in
-   the uncovered strip, so the content can stay transparent. */
+/* Rows sit on the page canvas (the shared row shell, with no swipe on My
+   Diary), so the content stays transparent. */
 .journal-meal-card .saved-collection-swipe-content {
     background: transparent;
 }
@@ -2162,8 +2162,18 @@ body[data-ingredient-removing] .journal-ingredient-read-item[data-drag-source] {
    the page above holds every place a food can go (meals, New meal), and
    the bar below only the bin, so the two never overlap. */
 @media (max-width: 640px) {
+    /* Lifted a little above the tab bar's middle, so it is a short drag
+       away (with its reach, `BIN_MARGIN`, around and below it). */
     .journal-food-remove-zone {
-        bottom: env(safe-area-inset-bottom);
+        bottom: calc(36px + env(safe-area-inset-bottom));
+    }
+
+    /* New meal stays clear of the bin's reach: the page can scroll it up
+       above it. */
+    @media (pointer: coarse) {
+        .journal-new-meal-drop {
+            margin-bottom: 40px;
+        }
     }
 
     .bottom-navigation {

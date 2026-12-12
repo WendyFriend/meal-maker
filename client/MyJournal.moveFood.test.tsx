@@ -355,12 +355,6 @@ describe('Removing a food with a finger', () => {
             // Held, it has its menu; the bin comes with the drag.
             expect(screen.getByRole('menu')).toBeInTheDocument();
             expect(bin).not.toHaveAttribute('data-shown');
-            // Held, its meal card never slides aside on a sideways wobble.
-            expect(
-                [...document.querySelectorAll('.saved-collection-swipe')].map(
-                    (swipe) => swipe.getAttribute('data-enabled'),
-                ),
-            ).toEqual(['false', 'false']);
             fireEvent.touchMove(document, {
                 touches: [{ clientX: 190, clientY: 730 }],
             });

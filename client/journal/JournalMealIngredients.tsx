@@ -212,7 +212,6 @@ export default function JournalMealIngredients({
     // A read label waiting for a name, with its photo as the picture.
     const [labelScan, setLabelScan] = useState<PendingLabel | null>(null);
     const labelScanRef = useRef(labelScan);
-    const [openSwipeIndex, setOpenSwipeIndex] = useState<number | null>(null);
     const renameKeys = useSheetRenameKeys();
     // My Recipes, offered as foods while adding: one bread roll from a batch.
     const recipes = useSavedRecipes(editing);
@@ -428,7 +427,6 @@ export default function JournalMealIngredients({
         addingRef.current = false;
         setAdding(false);
         setIngredientName('');
-        setOpenSwipeIndex(null);
         renameKeys.reset();
         updateRenaming(null);
         setError('');
@@ -451,7 +449,6 @@ export default function JournalMealIngredients({
         setAdding(false);
         setIngredientName('');
         setWeightDrafts({});
-        setOpenSwipeIndex(null);
         updateRenaming(null);
         setError('');
     }
@@ -591,7 +588,6 @@ export default function JournalMealIngredients({
     function startRename(index: number) {
         const ingredient = draftRef.current[index];
         if (!ingredient || saving) return;
-        setOpenSwipeIndex(null);
         flushSync(() => updateRenaming({ index, value: ingredient.name }));
         const input = contentRef.current?.querySelector<HTMLInputElement>(
             '.journal-ingredient-rename input',
@@ -852,7 +848,6 @@ export default function JournalMealIngredients({
             setAdding(false);
             setIngredientName('');
             setWeightDrafts({});
-            setOpenSwipeIndex(null);
         } catch {
             editingRef.current = true;
             setEditing(true);
@@ -1120,9 +1115,6 @@ export default function JournalMealIngredients({
                                 <SwipeableIngredientRow
                                     name={ingredient.name}
                                     enabled={!saving}
-                                    open={openSwipeIndex === index}
-                                    onOpen={() => setOpenSwipeIndex(index)}
-                                    onClose={() => setOpenSwipeIndex(null)}
                                     onRemove={() => {
                                         updateDraft((current) =>
                                             current.filter(
@@ -1132,9 +1124,9 @@ export default function JournalMealIngredients({
                                         );
                                         setWeightDrafts({});
                                         renameKeys.reset();
-                                        setOpenSwipeIndex(null);
                                     }}
                                     menuDelete
+                                    swipe={false}
                                 >
                                     <IngredientSectionRow
                                         ingredient={ingredient}

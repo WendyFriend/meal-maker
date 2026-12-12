@@ -19,9 +19,11 @@ export const FOOD_REMOVE_ZONE = 'data-food-remove-zone';
 const BIN_SCALE = 0.3;
 /** How far inside the lifted card's edge a finger holds it, at least. */
 const FINGER_INSET = 24;
-/** How near the bin a finger counts as over it: fingers are imprecise, but
- *  New meal may sit just above it. */
-const BIN_MARGIN = 12;
+/** How near the bin a finger counts as over it, around it and anywhere
+ *  below it (as Instagram's bin catches a sticker dragged towards it), so
+ *  it is reached without a long drag; New meal is kept clear of that
+ *  (`MyJournal.css`) and the page scrolls only above it. */
+const BIN_MARGIN = 36;
 
 /** Pixels a mouse moves before a press becomes a drag (a click otherwise). */
 const DRAG_THRESHOLD = 6;
@@ -293,9 +295,24 @@ export function useIngredientDrag({
         /** Whether a finger holds the food over the remove bin. */
         function overBin() {
             if (!press?.touch) return false;
-            const bin = document.querySelector(`[${FOOD_REMOVE_ZONE}]`);
+            const reach = binReach();
             const { x, y } = pointer.current;
-            return Boolean(bin && contains(bin, x, y, BIN_MARGIN));
+            return Boolean(
+                reach && x >= reach.left && x <= reach.right && y >= reach.top,
+            );
+        }
+        /** Where a finger counts as over the bin: around it and below it. */
+        function binReach() {
+            const bin = press?.touch
+                ? document.querySelector(`[${FOOD_REMOVE_ZONE}]`)
+                : null;
+            if (!bin) return null;
+            const { left, right, top } = bin.getBoundingClientRect();
+            return {
+                left: left - BIN_MARGIN,
+                right: right + BIN_MARGIN,
+                top: top - BIN_MARGIN,
+            };
         }
         function updateTarget() {
             const { x, y } = pointer.current;
@@ -341,7 +358,9 @@ export function useIngredientDrag({
             const scroller = pageScroller();
             // Resting on the bin, the page holds still.
             if (scroller && !overBin()) {
-                const { top, bottom } = scroller.getBoundingClientRect();
+                const { top, bottom: end } = scroller.getBoundingClientRect();
+                // A finger scrolls down from above the bin, not inside it.
+                const bottom = Math.min(end, binReach()?.top ?? end);
                 const { y } = pointer.current;
                 const speed =
                     y < top + EDGE

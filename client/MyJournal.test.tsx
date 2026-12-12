@@ -411,7 +411,7 @@ describe('My Diary', () => {
         );
         editMeal('Fruit snack');
         fireEvent.keyDown(
-            screen.getByLabelText(/Orange, swipe left or press Left Arrow/),
+            screen.getByLabelText('Orange, press Delete to remove'),
             { key: 'Delete' },
         );
         await waitFor(() =>
@@ -1817,13 +1817,7 @@ describe('My Diary', () => {
         expect(first).toHaveAccessibleName('Meal 1, Fruit snack');
     });
 
-    it('removes a meal on a left swipe and restores it with Undo', async () => {
-        const second: JournalEntry = {
-            ...entry,
-            id: '2',
-            mealName: 'Tofu bowl',
-        };
-        vi.mocked(getJournalEntries).mockResolvedValue([entry, second]);
+    it('has no swipe to delete on meal rows', async () => {
         render(<MyJournal />);
         const row = await screen.findByRole('button', {
             name: 'Meal 1, Fruit snack',
@@ -1832,28 +1826,9 @@ describe('My Diary', () => {
         fireEvent.pointerDown(row, { ...touch, button: 0, clientX: 160 });
         fireEvent.pointerMove(row, { ...touch, clientX: 70 });
         fireEvent.pointerUp(row, { ...touch, clientX: 70 });
-        fireEvent.click(
-            screen.getByRole('button', { name: 'Delete Fruit snack' }),
-        );
-
-        expect(row.closest('.journal-meal-card')).toHaveClass(
-            'collection-row-exiting',
-        );
-        await waitFor(() =>
-            expect(
-                screen.queryByRole('button', { name: /Fruit snack/ }),
-            ).not.toBeInTheDocument(),
-        );
         expect(
-            screen.getByRole('button', { name: 'Meal 1, Tofu bowl' }),
-        ).toBeInTheDocument();
-        expect(screen.getByRole('status')).toHaveTextContent('Meal removed.');
-
-        fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
-        expect(
-            screen.getByRole('button', { name: 'Meal 1, Fruit snack' }),
-        ).toBeInTheDocument();
-        expect(screen.queryByText('Meal removed.')).not.toBeInTheDocument();
+            screen.queryByRole('button', { name: 'Delete Fruit snack' }),
+        ).not.toBeInTheDocument();
         expect(deleteJournalEntry).not.toHaveBeenCalled();
     });
 

@@ -21,7 +21,6 @@ import {
     contextMenuPosition,
     MENU_WIDTH,
 } from './components/contextMenuPosition';
-import SwipeableCollectionRow from './components/SwipeableCollectionRow';
 import MealMicronutrients from './meal-generator/components/MealMicronutrients';
 import NutritionOverview from './meal-generator/components/NutritionOverview';
 import {
@@ -391,9 +390,8 @@ export default function MyJournal({
         entries: JournalEntry[];
         error?: string;
     }>();
-    // Swipe or right-click to remove. The meal hides at once and is only
-    // deleted when the Undo toast expires, so Undo needs no re-insert.
-    const [openSwipeId, setOpenSwipeId] = useState<string | null>(null);
+    // The menu's Delete (right-click or a hold) removes a meal: it hides at
+    // once and is only deleted when the Undo toast expires.
     const [mealMenu, setMealMenu] = useState<{
         entry: JournalEntry;
         x: number;
@@ -451,7 +449,6 @@ export default function MyJournal({
         undoToast,
     } = useUndoableDelete<HTMLLIElement>({
         isActive,
-        onHidden: () => setOpenSwipeId(null),
         commit: async (ids) => {
             const removed = new Set<string>();
             await Promise.all(
@@ -499,7 +496,6 @@ export default function MyJournal({
         if (!isActive) return;
         return () => {
             setCalendarOpen(false);
-            setOpenSwipeId(null);
             setMealMenu(null);
         };
     }, [isActive]);
@@ -547,7 +543,6 @@ export default function MyJournal({
         ? [...entries, shownNewMeal.entry]
         : entries;
     function openAddMeal() {
-        setOpenSwipeId(null);
         // A guest has no recipes to choose from: straight to a new meal.
         if (accountGate) startNewMeal();
         else setAddingMeal(true);
@@ -577,7 +572,6 @@ export default function MyJournal({
                     x: bounds.left + 16,
                     y: bounds.top + 16,
                 };
-                setOpenSwipeId(null);
                 setMealMenu({
                     entry,
                     touch,
@@ -596,7 +590,6 @@ export default function MyJournal({
             onLift: () => {
                 // The saved order must list every meal, so settle any removal.
                 finishRemoval();
-                setOpenSwipeId(null);
                 setMealMenu(null);
             },
             onReorder: (id, to) => {
@@ -700,7 +693,6 @@ export default function MyJournal({
         setRefreshError('');
         setExpandedEntryIds([]);
         setOrderError('');
-        setOpenSwipeId(null);
         // Unmounting the new meal saves it (or drops it if empty).
         setNewMeal(null);
         setDay(nextDay);
@@ -1000,7 +992,6 @@ export default function MyJournal({
         point?: { x: number; y: number },
     ) {
         const bounds = trigger?.getBoundingClientRect();
-        setOpenSwipeId(null);
         setMealMenu(null);
         setFoodMenu({
             entry,
@@ -1082,7 +1073,6 @@ export default function MyJournal({
     /** "Create New Meal": an empty meal card, open for ingredients. */
     function startNewMeal() {
         setAddingMeal(false);
-        setOpenSwipeId(null);
         discardToast.dismiss();
         const key = `new-meal-${Date.now()}`;
         setExpandedEntryIds((ids) => [...ids, key]);
@@ -1263,7 +1253,6 @@ export default function MyJournal({
             card?.querySelector<HTMLElement>('.journal-meal-toggle') ??
             event.currentTarget;
         const bounds = event.currentTarget.getBoundingClientRect();
-        setOpenSwipeId(null);
         setMealMenu({
             entry,
             touch: false,
@@ -1785,232 +1774,222 @@ export default function MyJournal({
                                             style={exitStyle(entry.id)}
                                             key={key}
                                         >
-                                            <SwipeableCollectionRow
-                                                name={entry.mealName}
-                                                // Not while a meal or a food
-                                                // is held: a sideways wobble
-                                                // would slide the card.
-                                                enabled={
-                                                    !liftedId &&
-                                                    !draggedFood &&
-                                                    !isNew
-                                                }
-                                                open={openSwipeId === entry.id}
-                                                onOpen={() =>
-                                                    setOpenSwipeId(entry.id)
-                                                }
-                                                onClose={() =>
-                                                    setOpenSwipeId((id) =>
-                                                        id === entry.id
-                                                            ? null
-                                                            : id,
-                                                    )
-                                                }
-                                                onDelete={() =>
-                                                    removeMeal(entry)
-                                                }
-                                            >
-                                                {/* Long press, right-click and Alt+Arrow work anywhere on
+                                            {/* The row's shell (no swipe: right-click or a hold's
+                                                menu deletes). */}
+                                            <div className="saved-collection-swipe">
+                                                <div className="saved-collection-swipe-content">
+                                                    {/* Long press, right-click and Alt+Arrow work anywhere on
                                                     the row. A collapsed meal expands from anywhere; once
                                                     expanded, the name (with its chevron) opens the meal
                                                     page and the trailing chevron collapses it. */}
-                                                <div
-                                                    className={`journal-meal-row${editingMeal ? ' journal-meal-row-editing' : ''}`}
-                                                    // Editing pauses reordering, so a long press
-                                                    // near ✕ / ✓ never lifts the meal.
-                                                    {...(editingMeal
-                                                        ? {}
-                                                        : press)}
-                                                    onPointerDown={(event) => {
-                                                        lastPointerType.current =
-                                                            event.pointerType;
-                                                        pressPoint.current =
-                                                            null;
-                                                        if (!editingMeal)
-                                                            press.onPointerDown(
-                                                                event,
-                                                            );
-                                                    }}
-                                                    onKeyDown={(event) => {
-                                                        if (!event.altKey)
-                                                            return;
-                                                        const offset =
-                                                            event.key ===
-                                                            'ArrowUp'
-                                                                ? -1
-                                                                : event.key ===
-                                                                    'ArrowDown'
-                                                                  ? 1
-                                                                  : 0;
-                                                        if (!offset) return;
-                                                        event.preventDefault();
-                                                        moveMeal(
-                                                            entry.id,
-                                                            offset,
-                                                        );
-                                                    }}
-                                                    onContextMenu={(event) => {
-                                                        // Leave the open edit actions their own menu.
-                                                        if (
-                                                            isNew ||
-                                                            (
-                                                                event.target as HTMLElement
-                                                            ).closest(
-                                                                '.journal-meal-ingredient-actions',
-                                                            )
-                                                        )
-                                                            return;
-                                                        openMealContextMenu(
+                                                    <div
+                                                        className={`journal-meal-row${editingMeal ? ' journal-meal-row-editing' : ''}`}
+                                                        // Editing pauses reordering, so a long press
+                                                        // near ✕ / ✓ never lifts the meal.
+                                                        {...(editingMeal
+                                                            ? {}
+                                                            : press)}
+                                                        onPointerDown={(
                                                             event,
-                                                            entry,
-                                                            editingMeal,
-                                                        );
-                                                    }}
-                                                >
-                                                    {/* No collapse while editing: leaving saves,
-                                                        and ✓ takes this column. */}
-                                                    {!editingMeal && (
-                                                        <button
-                                                            type="button"
-                                                            className="journal-meal-toggle"
-                                                            aria-label={`Meal ${mealNumber}, ${entry.mealName}`}
-                                                            aria-expanded={
-                                                                expanded
-                                                            }
-                                                            aria-controls={`journal-meal-${entry.id}`}
-                                                            aria-keyshortcuts={
-                                                                entries.length >
-                                                                1
-                                                                    ? 'Alt+ArrowUp Alt+ArrowDown'
-                                                                    : undefined
-                                                            }
-                                                            title={
-                                                                entries.length >
-                                                                1
-                                                                    ? 'Drag to reorder'
-                                                                    : undefined
-                                                            }
-                                                            onClick={() =>
-                                                                toggleEntry(key)
-                                                            }
-                                                        >
-                                                            {wide && (
-                                                                <MealGlance
-                                                                    ingredients={glanceOf(
-                                                                        entry,
-                                                                    )}
-                                                                />
-                                                            )}
-                                                            <svg
-                                                                className="journal-meal-chevron"
-                                                                viewBox="0 0 24 24"
-                                                                fill="none"
-                                                                aria-hidden="true"
-                                                            >
-                                                                <path d="m6 9 6 6 6-6" />
-                                                            </svg>
-                                                        </button>
-                                                    )}
-                                                    {/* The meal page opens from the meal's
-                                                        menu (View Details), so the whole row
-                                                        just opens and closes the meal. */}
-                                                    {/* While editing, the name is part of the edit:
-                                                        tapping it renames the meal. */}
-                                                    <span
-                                                        className={`journal-meal-label${editingMeal ? ' journal-meal-label-editing' : ''}`}
-                                                        aria-hidden={
-                                                            !editingMeal
-                                                        }
-                                                        data-part-of-edit={
-                                                            editingMeal ||
-                                                            undefined
-                                                        }
+                                                        ) => {
+                                                            lastPointerType.current =
+                                                                event.pointerType;
+                                                            pressPoint.current =
+                                                                null;
+                                                            if (!editingMeal)
+                                                                press.onPointerDown(
+                                                                    event,
+                                                                );
+                                                        }}
+                                                        onKeyDown={(event) => {
+                                                            if (!event.altKey)
+                                                                return;
+                                                            const offset =
+                                                                event.key ===
+                                                                'ArrowUp'
+                                                                    ? -1
+                                                                    : event.key ===
+                                                                        'ArrowDown'
+                                                                      ? 1
+                                                                      : 0;
+                                                            if (!offset) return;
+                                                            event.preventDefault();
+                                                            moveMeal(
+                                                                entry.id,
+                                                                offset,
+                                                            );
+                                                        }}
+                                                        onContextMenu={(
+                                                            event,
+                                                        ) => {
+                                                            // Leave the open edit actions their own menu.
+                                                            if (
+                                                                isNew ||
+                                                                (
+                                                                    event.target as HTMLElement
+                                                                ).closest(
+                                                                    '.journal-meal-ingredient-actions',
+                                                                )
+                                                            )
+                                                                return;
+                                                            openMealContextMenu(
+                                                                event,
+                                                                entry,
+                                                                editingMeal,
+                                                            );
+                                                        }}
                                                     >
-                                                        <MealLabelText
-                                                            number={mealNumber}
-                                                            name={shownName}
-                                                            aside={
-                                                                !wide &&
-                                                                !editingMeal && (
+                                                        {/* No collapse while editing: leaving saves,
+                                                        and ✓ takes this column. */}
+                                                        {!editingMeal && (
+                                                            <button
+                                                                type="button"
+                                                                className="journal-meal-toggle"
+                                                                aria-label={`Meal ${mealNumber}, ${entry.mealName}`}
+                                                                aria-expanded={
+                                                                    expanded
+                                                                }
+                                                                aria-controls={`journal-meal-${entry.id}`}
+                                                                aria-keyshortcuts={
+                                                                    entries.length >
+                                                                    1
+                                                                        ? 'Alt+ArrowUp Alt+ArrowDown'
+                                                                        : undefined
+                                                                }
+                                                                title={
+                                                                    entries.length >
+                                                                    1
+                                                                        ? 'Drag to reorder'
+                                                                        : undefined
+                                                                }
+                                                                onClick={() =>
+                                                                    toggleEntry(
+                                                                        key,
+                                                                    )
+                                                                }
+                                                            >
+                                                                {wide && (
                                                                     <MealGlance
                                                                         ingredients={glanceOf(
                                                                             entry,
                                                                         )}
                                                                     />
-                                                                )
+                                                                )}
+                                                                <svg
+                                                                    className="journal-meal-chevron"
+                                                                    viewBox="0 0 24 24"
+                                                                    fill="none"
+                                                                    aria-hidden="true"
+                                                                >
+                                                                    <path d="m6 9 6 6 6-6" />
+                                                                </svg>
+                                                            </button>
+                                                        )}
+                                                        {/* The meal page opens from the meal's
+                                                        menu (View Details), so the whole row
+                                                        just opens and closes the meal. */}
+                                                        {/* While editing, the name is part of the edit:
+                                                        tapping it renames the meal. */}
+                                                        <span
+                                                            className={`journal-meal-label${editingMeal ? ' journal-meal-label-editing' : ''}`}
+                                                            aria-hidden={
+                                                                !editingMeal
                                                             }
-                                                            note={
-                                                                editingMeal
-                                                                    ? undefined
-                                                                    : entry
+                                                            data-part-of-edit={
+                                                                editingMeal ||
+                                                                undefined
                                                             }
-                                                            placeholder={
-                                                                isNew &&
-                                                                !(
-                                                                    key in
-                                                                    nameDrafts
-                                                                )
-                                                            }
-                                                            nameEditor={
-                                                                renamingMeal ? (
-                                                                    <MealNameField
-                                                                        value={
-                                                                            shownName
-                                                                        }
-                                                                        placeholder={
-                                                                            isNew
-                                                                                ? entry.mealName
-                                                                                : 'Meal name'
-                                                                        }
-                                                                        onChange={(
-                                                                            name,
-                                                                        ) =>
-                                                                            setNameDraft(
-                                                                                key,
+                                                        >
+                                                            <MealLabelText
+                                                                number={
+                                                                    mealNumber
+                                                                }
+                                                                name={shownName}
+                                                                aside={
+                                                                    !wide &&
+                                                                    !editingMeal && (
+                                                                        <MealGlance
+                                                                            ingredients={glanceOf(
+                                                                                entry,
+                                                                            )}
+                                                                        />
+                                                                    )
+                                                                }
+                                                                note={
+                                                                    editingMeal
+                                                                        ? undefined
+                                                                        : entry
+                                                                }
+                                                                placeholder={
+                                                                    isNew &&
+                                                                    !(
+                                                                        key in
+                                                                        nameDrafts
+                                                                    )
+                                                                }
+                                                                nameEditor={
+                                                                    renamingMeal ? (
+                                                                        <MealNameField
+                                                                            value={
+                                                                                shownName
+                                                                            }
+                                                                            placeholder={
+                                                                                isNew
+                                                                                    ? entry.mealName
+                                                                                    : 'Meal name'
+                                                                            }
+                                                                            onChange={(
                                                                                 name,
-                                                                            )
-                                                                        }
-                                                                        onSave={() =>
-                                                                            closeRename()
-                                                                        }
-                                                                        onCancel={() =>
-                                                                            closeRename(
-                                                                                true,
-                                                                            )
-                                                                        }
-                                                                    />
-                                                                ) : editingMeal ? (
-                                                                    <button
-                                                                        type="button"
-                                                                        className="journal-meal-name-button"
-                                                                        aria-label={`Rename ${shownName}`}
-                                                                        onClick={() =>
-                                                                            startRename(
-                                                                                key,
-                                                                                isNew &&
-                                                                                    !(
-                                                                                        key in
-                                                                                        nameDrafts
-                                                                                    )
-                                                                                    ? ''
-                                                                                    : shownName,
-                                                                            )
-                                                                        }
-                                                                    >
-                                                                        {
-                                                                            shownName
-                                                                        }
-                                                                    </button>
-                                                                ) : undefined
-                                                            }
+                                                                            ) =>
+                                                                                setNameDraft(
+                                                                                    key,
+                                                                                    name,
+                                                                                )
+                                                                            }
+                                                                            onSave={() =>
+                                                                                closeRename()
+                                                                            }
+                                                                            onCancel={() =>
+                                                                                closeRename(
+                                                                                    true,
+                                                                                )
+                                                                            }
+                                                                        />
+                                                                    ) : editingMeal ? (
+                                                                        <button
+                                                                            type="button"
+                                                                            className="journal-meal-name-button"
+                                                                            aria-label={`Rename ${shownName}`}
+                                                                            onClick={() =>
+                                                                                startRename(
+                                                                                    key,
+                                                                                    isNew &&
+                                                                                        !(
+                                                                                            key in
+                                                                                            nameDrafts
+                                                                                        )
+                                                                                        ? ''
+                                                                                        : shownName,
+                                                                                )
+                                                                            }
+                                                                        >
+                                                                            {
+                                                                                shownName
+                                                                            }
+                                                                        </button>
+                                                                    ) : undefined
+                                                                }
+                                                            />
+                                                        </span>
+                                                        <div
+                                                            className="journal-meal-ingredient-actions"
+                                                            ref={actionSlotRef(
+                                                                key,
+                                                            )}
                                                         />
-                                                    </span>
-                                                    <div
-                                                        className="journal-meal-ingredient-actions"
-                                                        ref={actionSlotRef(key)}
-                                                    />
+                                                    </div>
                                                 </div>
-                                            </SwipeableCollectionRow>
+                                            </div>
                                             <div
                                                 className="journal-meal-expand"
                                                 id={`journal-meal-${entry.id}`}
