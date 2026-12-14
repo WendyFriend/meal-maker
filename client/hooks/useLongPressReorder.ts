@@ -13,6 +13,12 @@ export const LONG_PRESS_MS = 450;
 /** Matches the settle transition in the list's CSS. */
 export const REORDER_SETTLE_MS = 220;
 const MOVE_TOLERANCE = 10;
+/**
+ * A finger's press the browser cancels after this long, still in place, is
+ * the system's own long press (Android's can come before LONG_PRESS_MS,
+ * cancelling the pointer before or instead of its `contextmenu`): it lifts.
+ */
+export const SYSTEM_HOLD_MS = 300;
 const LIFT_SCALE = 1.03;
 /**
  * The lifted item grows to LIFT_SCALE over this long, from the slightly
@@ -96,6 +102,8 @@ export function useLongPressReorder({
         el: HTMLElement;
         /** A mouse: dragging starts as soon as it moves, as on websites. */
         mouse: boolean;
+        /** When it was pressed (`performance.now()`). */
+        at: number;
     } | null>(null);
     const drag = useRef<Drag | null>(null);
     const delta = useRef(0);
@@ -374,7 +382,14 @@ export function useLongPressReorder({
                         '[data-reorder-id]',
                     ) ?? event.currentTarget;
                 const mouse = event.pointerType === 'mouse';
-                press.current = { x: event.clientX, y: startY, id, el, mouse };
+                press.current = {
+                    x: event.clientX,
+                    y: startY,
+                    id,
+                    el,
+                    mouse,
+                    at: performance.now(),
+                };
                 // A mouse needs no hold: it drags once it moves (and
                 // right-click opens the menu).
                 if (mouse) return;
@@ -403,7 +418,19 @@ export function useLongPressReorder({
                 } else cancelPress();
             },
             onPointerUp: cancelPress,
-            onPointerCancel: cancelPress,
+            // A scroll starting cancels the press; the system's long press
+            // (held still a while) lifts it instead, as `holdNow` does.
+            onPointerCancel() {
+                const start = press.current;
+                if (
+                    enabled &&
+                    start &&
+                    !start.mouse &&
+                    performance.now() - start.at >= SYSTEM_HOLD_MS
+                )
+                    liftPressed();
+                else cancelPress();
+            },
             onPointerLeave: cancelPress,
             // The release after a drag must not also open the item.
             onClickCapture(event: ReactMouseEvent<HTMLElement>) {

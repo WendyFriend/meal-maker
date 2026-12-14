@@ -8,7 +8,7 @@ import {
 import { flushSync } from 'react-dom';
 import { reducedMotion } from '../utils/motion';
 import { pageScroller } from '../utils/pageScroll';
-import { LONG_PRESS_MS } from '../hooks/useLongPressReorder';
+import { LONG_PRESS_MS, SYSTEM_HOLD_MS } from '../hooks/useLongPressReorder';
 
 /** The drop zone that makes a new meal from the dragged food. */
 export const NEW_MEAL_DROP = 'new-meal';
@@ -63,6 +63,8 @@ type Press = IngredientDragSource & {
     y: number;
     offsetX: number;
     offsetY: number;
+    /** When it was pressed (`performance.now()`). */
+    at: number;
 };
 
 /**
@@ -408,6 +410,7 @@ export function useIngredientDrag({
                 // it by its corner, clear of the pointer.
                 offsetX: touch ? offsetX : Math.min(offsetX, 48),
                 offsetY: touch ? offsetY : Math.min(offsetY, 28),
+                at: performance.now(),
             };
             pointer.current = {
                 x: event.clientX,
@@ -527,9 +530,18 @@ export function useIngredientDrag({
         }
 
         // A finger that has lifted the food carries on through touch
-        // events, whatever the browser does with its pointer.
+        // events, whatever the browser does with its pointer. One held
+        // still a while is the system's own long press (Android's can
+        // cancel the pointer before ours): it lifts, as a meal does.
         function onPointerCancel() {
-            if (!(press?.touch && started)) finish();
+            if (press?.touch && started) return;
+            if (
+                press?.touch &&
+                performance.now() - press.at >= SYSTEM_HOLD_MS &&
+                liftHeld()
+            )
+                return;
+            finish();
         }
 
         function onPointerUp(event: PointerEvent) {

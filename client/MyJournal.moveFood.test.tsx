@@ -377,6 +377,49 @@ describe('Removing a food with a finger', () => {
     });
 });
 
+describe('Holding a food on Android', () => {
+    it('lifts with its menu when the system’s long press cancels the pointer', async () => {
+        renderDiary();
+        const row = await waitFor(() => {
+            const found = screen
+                .getAllByText('Oats')
+                .map((name) =>
+                    name.closest<HTMLElement>('[data-ingredient-drag]'),
+                )
+                .find(Boolean);
+            expect(found).toBeTruthy();
+            return found!;
+        });
+        const now = vi.spyOn(performance, 'now');
+        try {
+            // Cancelled early (a scroll starting): no lift, no menu.
+            now.mockReturnValue(1000);
+            fireEvent.pointerDown(row, { pointerType: 'touch', button: 0 });
+            now.mockReturnValue(1100);
+            fireEvent.pointerCancel(row, { pointerType: 'touch' });
+            expect(row).not.toHaveAttribute('data-pressing');
+            expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+
+            // Held still, then cancelled by the system: it lifts, its
+            // menu opens and stays while the finger is down.
+            fireEvent.touchStart(row, { touches: [{ clientX: 40 }] });
+            now.mockReturnValue(2000);
+            fireEvent.pointerDown(row, { pointerType: 'touch', button: 0 });
+            now.mockReturnValue(2400);
+            act(() => {
+                fireEvent.pointerCancel(row, { pointerType: 'touch' });
+            });
+            fireEvent.contextMenu(row);
+            fireEvent.scroll(window);
+            expect(screen.getByRole('menu')).toBeInTheDocument();
+            fireEvent.touchEnd(document, { touches: [] });
+            expect(screen.getByRole('menu')).toBeInTheDocument();
+        } finally {
+            now.mockRestore();
+        }
+    });
+});
+
 describe('Change Food', () => {
     it("opens the food's name for correcting", async () => {
         const user = userEvent.setup();

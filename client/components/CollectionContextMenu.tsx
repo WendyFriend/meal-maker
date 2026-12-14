@@ -4,6 +4,23 @@ import './CollectionContextMenu.css';
 
 type MenuAction = { label: string; icon: ReactNode; onSelect: () => void };
 
+/**
+ * Fingers on the screen. A touch hold opens a menu while its finger is
+ * still down, and the system's own long press (Android's can land just
+ * after ours) may then move focus or nudge the page: none of that is the
+ * person leaving the menu, so blur, scroll and resize only close it once
+ * the finger has lifted. A tap outside still closes it.
+ */
+let touches = 0;
+if (typeof document !== 'undefined') {
+    const count = (event: TouchEvent) => {
+        touches = event.touches.length;
+    };
+    document.addEventListener('touchstart', count, true);
+    document.addEventListener('touchend', count, true);
+    document.addEventListener('touchcancel', count, true);
+}
+
 export default function CollectionContextMenu({
     name,
     x,
@@ -48,7 +65,7 @@ export default function CollectionContextMenu({
             trigger?.focus({ preventScroll: true });
         }
         function closeMenu() {
-            onClose();
+            if (!touches) onClose();
         }
         document.addEventListener('pointerdown', closeOnOutsidePointer);
         document.addEventListener('keydown', closeOnEscape);
@@ -108,7 +125,10 @@ export default function CollectionContextMenu({
                 items[next]?.focus({ preventScroll: true });
             }}
             onBlur={(event) => {
-                if (!event.currentTarget.contains(event.relatedTarget))
+                // Focus moved on to something else (Tab); not focus the
+                // browser cleared, nor any while the opening finger is down.
+                const next = event.relatedTarget;
+                if (next && !event.currentTarget.contains(next) && !touches)
                     onClose();
             }}
         >

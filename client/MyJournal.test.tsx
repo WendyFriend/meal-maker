@@ -2075,6 +2075,86 @@ describe('My Diary', () => {
         ).toBeInTheDocument();
     });
 
+    it('lifts when Android’s long press cancels the pointer first', async () => {
+        const second: JournalEntry = {
+            ...entry,
+            id: '2',
+            mealName: 'Tofu bowl',
+        };
+        vi.mocked(getJournalEntries).mockResolvedValue([entry, second]);
+        render(<MyJournal />);
+        const first = await screen.findByRole('button', {
+            name: 'Meal 1, Fruit snack',
+        });
+        const card = first.closest('li')!;
+        const now = vi.spyOn(performance, 'now');
+        try {
+            // A scroll starting early still just ends the press.
+            now.mockReturnValue(1000);
+            fireEvent.pointerDown(first, { button: 0, pointerType: 'touch' });
+            now.mockReturnValue(1100);
+            fireEvent.pointerCancel(first, { pointerType: 'touch' });
+            expect(card).not.toHaveAttribute('data-pressing');
+            expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+
+            // Held still, then cancelled by the system's long press: lifts,
+            // and its menu opens (with or without a `contextmenu` after).
+            now.mockReturnValue(2000);
+            fireEvent.pointerDown(first, { button: 0, pointerType: 'touch' });
+            now.mockReturnValue(2400);
+            act(() => {
+                fireEvent.pointerCancel(first, { pointerType: 'touch' });
+            });
+            fireEvent.pointerLeave(first, { pointerType: 'touch' });
+            fireEvent.contextMenu(first);
+            expect(
+                screen.getByRole('menu', { name: 'Fruit snack actions' }),
+            ).toBeInTheDocument();
+        } finally {
+            now.mockRestore();
+            fireEvent.touchEnd(document);
+        }
+    });
+
+    it('keeps a held meal’s menu when focus moves while the finger is down', async () => {
+        const second: JournalEntry = {
+            ...entry,
+            id: '2',
+            mealName: 'Tofu bowl',
+        };
+        vi.mocked(getJournalEntries).mockResolvedValue([entry, second]);
+        render(<MyJournal />);
+        const first = await screen.findByRole('button', {
+            name: 'Meal 1, Fruit snack',
+        });
+        vi.useFakeTimers();
+        try {
+            fireEvent.touchStart(first, { touches: [{ clientX: 20 }] });
+            fireEvent.pointerDown(first, { button: 0, pointerType: 'touch' });
+            act(() => vi.advanceTimersByTime(500));
+            const menu = screen.getByRole('menu', {
+                name: 'Fruit snack actions',
+            });
+            // Android's own long press lands after ours: it takes focus
+            // and the page shifts, with the finger still down.
+            fireEvent.blur(within(menu).getAllByRole('menuitem')[0], {
+                relatedTarget: first,
+            });
+            fireEvent.scroll(window);
+            expect(menu).toBeInTheDocument();
+            fireEvent.touchEnd(document, { touches: [] });
+            act(() => vi.advanceTimersByTime(300));
+            expect(
+                screen.getByRole('menu', { name: 'Fruit snack actions' }),
+            ).toBeInTheDocument();
+            // Once the finger is up, a scroll closes it as before.
+            fireEvent.scroll(window);
+            expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
     it('clears the hold cue when the press ends early', async () => {
         render(<MyJournal />);
         const meal = await screen.findByRole('button', {
