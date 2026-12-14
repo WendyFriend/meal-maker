@@ -172,7 +172,7 @@ describe('Ingredient detail header editing', () => {
         await user.type(iron, '9');
         expect(
             screen.getByRole('progressbar', {
-                name: 'Iron daily value per 100 grams',
+                name: 'Iron daily target per 100 grams',
             }),
         ).toHaveAttribute('value', '50');
         const b12 = screen.getByRole('spinbutton', {

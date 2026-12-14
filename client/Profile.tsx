@@ -1,5 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useAuth } from './auth/useAuth';
+import { useMediaQuery } from './hooks/useMediaQuery';
+import { LISTING_QUERY } from './utils/breakpoints';
 import LoadingSpinner from './components/LoadingSpinner';
 import ConfirmPopover from './components/ConfirmPopover';
 import {
@@ -8,7 +10,15 @@ import {
     showDeveloperSettings,
 } from './features';
 import { deleteAccount } from './services/accountService';
-import { setCalorieBars, useCalorieBars, useChosenTheme } from './settings';
+import {
+    setCalorieBars,
+    useCalorieBars,
+    useChosenTheme,
+    useTargetOverrides,
+    useTargetProfile,
+} from './settings';
+import { targetProfileName } from './utils/dailyTargets';
+import DailyTargetsSheet from './DailyTargetsSheet';
 import { themeOf } from './themes';
 import { APP_VERSION } from './version';
 import { membershipLabel, membershipState, usePlus } from './plus/plus';
@@ -27,6 +37,7 @@ export default function Profile({
     onOpenFeedback,
     onOpenPlus,
     onOpenTheme,
+    onOpenDailyTargets,
 }: {
     onSignOut: () => void;
     onAccountDeleted: () => void;
@@ -34,6 +45,8 @@ export default function Profile({
     onOpenFeedback?: () => void;
     onOpenPlus?: () => void;
     onOpenTheme?: () => void;
+    /** Computers open Daily targets as its own page, as Airbnb's settings. */
+    onOpenDailyTargets?: () => void;
 }) {
     const { user } = useAuth();
     const { membership, known: membershipKnown } = usePlus();
@@ -45,7 +58,20 @@ export default function Profile({
     );
     const showCalorieBars = useCalorieBars();
     const theme = useChosenTheme();
+    const targetProfile = useTargetProfile();
+    const targetOverrides = useTargetOverrides();
+    const [targetsOpen, setTargetsOpen] = useState(false);
+    const targetsPage = useMediaQuery(LISTING_QUERY) && onOpenDailyTargets;
     const email = user?.email ?? '';
+
+    /** Saves a setting with the account, saying so if that fails. */
+    function saveSetting(save: (userId: string) => Promise<unknown>) {
+        if (!user) return;
+        setError('');
+        save(user.id).catch(() =>
+            setError('Could not save that setting. Please try again.'),
+        );
+    }
 
     async function removeAccount() {
         setDeleting(true);
@@ -195,6 +221,28 @@ export default function Profile({
             )}
 
             <section
+                className="profile-settings profile-insights"
+                aria-labelledby="profile-nutrition-title"
+            >
+                <h2 id="profile-nutrition-title">Nutrition</h2>
+                <ProfileLink
+                    label="Daily targets"
+                    detail={targetProfileName(targetProfile, targetOverrides)}
+                    tone="green"
+                    icon={
+                        <>
+                            <circle cx="12" cy="12" r="8" />
+                            <circle cx="12" cy="12" r="3.5" />
+                        </>
+                    }
+                    onClick={targetsPage || (() => setTargetsOpen(true))}
+                />
+            </section>
+            {targetsOpen && (
+                <DailyTargetsSheet onClose={() => setTargetsOpen(false)} />
+            )}
+
+            <section
                 className="profile-settings"
                 aria-labelledby="profile-ingredients-title"
             >
@@ -217,14 +265,8 @@ export default function Profile({
                         checked={showCalorieBars}
                         disabled={!user}
                         onChange={(event) => {
-                            if (!user) return;
-                            setError('');
-                            setCalorieBars(user.id, event.target.checked).catch(
-                                () =>
-                                    setError(
-                                        'Could not save that setting. Please try again.',
-                                    ),
-                            );
+                            const show = event.target.checked;
+                            saveSetting((id) => setCalorieBars(id, show));
                         }}
                     />
                 </label>

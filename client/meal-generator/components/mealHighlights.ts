@@ -1,8 +1,8 @@
 import {
-    FIBER_DAILY_VALUE_GRAMS,
     MICRONUTRIENTS,
     type MicronutrientValues,
 } from '../../../shared/micronutrients';
+import { dailyTargets } from '../../utils/dailyTargets';
 import type { NutrientId } from './NutrientIcon';
 import { MICRONUTRIENT_INFORMATION } from './micronutrientInformation';
 
@@ -13,7 +13,7 @@ import { MICRONUTRIENT_INFORMATION } from './micronutrientInformation';
  * more of the calories from protein (or 25 g) is high protein, 6 g of
  * fibre is high in fibre (3 g a source), under a quarter of the calories
  * from carbs is low carb, and a vitamin or mineral is high at 20% of its
- * Daily Value (the FDA's "high in"), with what it does for you.
+ * daily target (the FDA's "high in" share), with what it does for you.
  */
 export type MealHighlight = {
     id: NutrientId;
@@ -21,7 +21,7 @@ export type MealHighlight = {
     detail: string;
 };
 
-/** The FDA's "high in" / "excellent source": 20% of the Daily Value. */
+/** The FDA's "high in" / "excellent source" share: 20% of the target. */
 const HIGH_IN_DAILY_VALUE = 20;
 const MOST_HIGHLIGHTS = 4;
 /** Room kept for vitamins and minerals when they stand out. */
@@ -33,6 +33,7 @@ export function mealHighlights({
     percentages,
     fibre,
     micronutrients = {},
+    targets = dailyTargets(null),
 }: {
     calories: number;
     protein: number;
@@ -45,6 +46,8 @@ export function mealHighlights({
      * from them only grows as missing values arrive.
      */
     micronutrients?: MicronutrientValues;
+    /** The person's daily targets (the food label's by default). */
+    targets?: ReturnType<typeof dailyTargets>;
 }): MealHighlight[] {
     if (calories <= 0) return [];
     const macros: MealHighlight[] = [];
@@ -59,7 +62,7 @@ export function mealHighlights({
         macros.push({
             id: 'fibre',
             title: fibre >= 6 ? 'High in fibre' : 'A source of fibre',
-            detail: `${Number(fibre.toFixed(1))} g, ${Math.round((fibre / FIBER_DAILY_VALUE_GRAMS) * 100)}% of your daily fibre.`,
+            detail: `${Number(fibre.toFixed(1))} g, ${Math.round((fibre / targets.fibre) * 100)}% of your daily fibre.`,
         });
     const carbShare = Math.round(percentages.carbohydrate);
     if (carbShare < 25)
@@ -69,12 +72,10 @@ export function mealHighlights({
             detail: `Only ${carbShare}% of its calories come from carbs.`,
         });
 
-    const nutrients: MealHighlight[] = MICRONUTRIENTS.map(
-        ({ key, dailyValue }) => ({
-            key,
-            share: Math.round(((micronutrients[key] ?? 0) / dailyValue) * 100),
-        }),
-    )
+    const nutrients: MealHighlight[] = MICRONUTRIENTS.map(({ key }) => ({
+        key,
+        share: Math.round(((micronutrients[key] ?? 0) / targets[key]) * 100),
+    }))
         .filter(({ share }) => share >= HIGH_IN_DAILY_VALUE)
         .sort((a, b) => b.share - a.share)
         .map(({ key, share }) => {

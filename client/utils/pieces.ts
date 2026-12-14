@@ -252,5 +252,9 @@ export function withTypedAmount<
         ...ingredient,
         weight: typed.grams,
         ...(typed.pieceWeight && { pieceWeight: typed.pieceWeight }),
+        // "200 g buns" weighs a recipe food in grams.
+        ...(amount &&
+            'grams' in amount &&
+            ingredient.servingWeight !== undefined && { inGrams: true }),
     };
 }

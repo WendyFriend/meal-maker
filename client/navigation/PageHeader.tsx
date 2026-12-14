@@ -277,6 +277,7 @@ export default function PageHeader({
                       currentPage !== 'plan-meal-detail' &&
                       currentPage !== 'weekly-report' &&
                       currentPage !== 'theme' &&
+                      currentPage !== 'daily-targets' &&
                       currentPage !== 'feedback' &&
                       currentPage !== 'plus' ? (
                         <div className="page-header-actions">

@@ -56,6 +56,7 @@ import {
 } from '../../utils/servings';
 import StarIconPath from '../../components/StarIcon';
 import AddToDiaryIconPaths from '../../components/AddToDiaryIcon';
+import { useDailyTargets } from '../../hooks/useDailyTargets';
 import { canAddToDiary, useAddToDiary } from '../../journal/useAddToDiary';
 
 type MealResultProps = {
@@ -185,6 +186,7 @@ export default function MealResult({
     // Profile › Calorie bars, wherever a meal's ingredients are listed.
     const showCalorieBars = useCalorieBars();
     const wide = useMediaQuery(LISTING_QUERY);
+    const { targets: dailyTargets } = useDailyTargets();
     const listing = layout === 'listing' && wide;
     const recipeListing = listing && listingVariant === 'recipe';
     // Read-only steps (Meal Maker's, a plan meal's) read as a timeline with
@@ -419,6 +421,7 @@ export default function MealResult({
                       servingIngredients,
                       micronutrientLookups,
                   ).totals,
+                  targets: dailyTargets,
               })
             : [];
     // Wide screens: the card's one action, as Airbnb's Reserve. It saves to

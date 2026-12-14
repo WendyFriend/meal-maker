@@ -1,0 +1,281 @@
+/* Profile › Daily targets (DailyTargetsSheet), laid out as Airbnb's forms:
+   "About you" as outlined pills (the chosen one filled in ink), then the
+   targets as Personal info's rows. */
+@media (min-width: 601px) {
+    .sliding-sheet.daily-targets-sheet {
+        width: 460px;
+    }
+}
+
+.daily-targets-title {
+    margin: 0;
+    color: var(--text-h-strong);
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.daily-targets {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    padding-bottom: 8px;
+}
+
+.daily-targets p {
+    margin: 0;
+}
+
+.daily-targets-note {
+    color: var(--text-muted);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.daily-targets .daily-targets-note {
+    margin-top: 10px;
+    font-size: 13px;
+}
+
+.daily-targets-note a {
+    color: inherit;
+}
+
+.daily-targets-group h3 {
+    margin: 0 0 12px;
+    color: var(--text-h-strong);
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+
+.daily-targets-person {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.daily-targets-segments {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.daily-targets-segments > span {
+    color: var(--text-muted);
+    font-size: 14px;
+}
+
+.daily-targets-segments > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.daily-targets-segments button {
+    min-width: 64px;
+    min-height: 40px;
+    padding: 0 18px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--text-h-strong);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+    transition:
+        background-color 150ms ease,
+        border-color 150ms ease,
+        color 150ms ease;
+}
+
+.daily-targets-segments button[aria-checked='true'] {
+    border-color: var(--text-h-strong);
+    background: var(--text-h-strong);
+    color: var(--surface);
+}
+
+/* The targets: plain rows with hairlines between, no card, as Airbnb's
+   Personal info: the icon (Key nutrients'), the name over its amount, an
+   underlined Edit at the right. */
+.daily-targets-row {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    gap: 4px 14px;
+    align-items: center;
+    padding: 20px 0;
+    border-bottom: 1px solid var(--border);
+    cursor: text;
+}
+
+.daily-targets-icon {
+    grid-row: 1 / 3;
+}
+
+.daily-targets-row > label {
+    color: var(--text-h-strong);
+    font-size: 16px;
+    cursor: text;
+}
+
+.daily-targets-edit {
+    grid-row: 1 / 3;
+    grid-column: 3;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text-h-strong);
+    font: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    text-align: right;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+
+/* The amount is the field, in the muted value type; while edited it turns
+   ink over an underline in the nutrient's colour (kept transparent
+   otherwise, so nothing moves). */
+.daily-targets-value {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    min-width: 0;
+    color: var(--text-muted);
+    font-size: 16px;
+}
+
+.daily-targets-number {
+    display: inline-grid;
+    min-width: 1ch;
+    max-width: 100%;
+    margin-right: 4px;
+    border-bottom: 2px solid transparent;
+    transition: border-color 150ms ease;
+}
+
+.daily-targets-number::after,
+.daily-targets-value input {
+    grid-area: 1 / 1;
+    font: inherit;
+    font-size: 16px;
+    font-variant-numeric: tabular-nums;
+}
+
+/* The input takes its width from a hidden copy of its text. */
+.daily-targets-number::after {
+    content: attr(data-value);
+    visibility: hidden;
+    white-space: pre;
+}
+
+.daily-targets-value input {
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    outline: none;
+    caret-color: var(--nutrient-color);
+}
+
+.daily-targets-row[data-editing] .daily-targets-number {
+    border-bottom-color: var(--nutrient-color);
+}
+
+.daily-targets-row[data-editing] .daily-targets-value input,
+.daily-targets-row[data-changed] .daily-targets-value input {
+    color: var(--text-h-strong);
+}
+
+.daily-targets-source {
+    white-space: pre;
+}
+
+/* Once changed, the default and Reset take a line of their own. */
+.daily-targets-row[data-changed] .daily-targets-source {
+    flex-basis: 100%;
+    margin-top: 2px;
+    font-size: 14px;
+}
+
+.daily-targets-reset {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--coral);
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+
+.daily-targets-error {
+    margin-bottom: 8px;
+    color: var(--danger);
+    font-size: 14px;
+}
+
+/* Computers: its own page, as Airbnb's Personal info: a page title over
+   a 720px column, the names in bold, the amounts and Edit a size smaller. */
+.daily-targets-page {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 24px 24px 64px;
+}
+
+.daily-targets-page h1 {
+    margin: 0 0 32px;
+    color: var(--text-h-strong);
+    font-size: 32px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.daily-targets-page .daily-targets {
+    gap: 40px;
+}
+
+.daily-targets-page .daily-targets-group h3 {
+    font-size: 22px;
+}
+
+.daily-targets-page .daily-targets-row {
+    padding: 24px 0;
+}
+
+.daily-targets-page .daily-targets-row > label {
+    font-weight: 600;
+}
+
+.daily-targets-page .daily-targets-value,
+.daily-targets-page .daily-targets-number::after,
+.daily-targets-page .daily-targets-value input,
+.daily-targets-page .daily-targets-edit {
+    font-size: 14px;
+}
+
+.daily-targets-page .daily-targets-row[data-changed] .daily-targets-source {
+    font-size: 13px;
+}
+
+@media (hover: hover) {
+    .daily-targets-segments button:hover:not([aria-checked='true']) {
+        border-color: var(--text-h-strong);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .daily-targets-segments button,
+    .daily-targets-number {
+        transition: none;
+    }
+}

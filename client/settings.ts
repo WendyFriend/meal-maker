@@ -2,6 +2,13 @@ import { useContext, useSyncExternalStore } from 'react';
 import { AuthContext } from './auth/context';
 import { supabase } from './lib/supabase';
 import { storedTheme, themeOf } from './themes';
+import {
+    parseTargetOverrides,
+    parseTargetProfile,
+    targetProfileValue,
+    type TargetOverrides,
+    type TargetProfile,
+} from './utils/dailyTargets';
 
 /**
  * Display preferences saved with the account (Supabase user metadata), so
@@ -10,7 +17,13 @@ import { storedTheme, themeOf } from './themes';
  */
 const CALORIE_BARS = 'recipe_calorie_bars';
 const THEME = 'theme';
-type Key = typeof CALORIE_BARS | typeof THEME;
+const NUTRIENT_TARGETS = 'nutrient_targets';
+const TARGET_OVERRIDES = 'nutrient_target_overrides';
+type Key =
+    | typeof CALORIE_BARS
+    | typeof THEME
+    | typeof NUTRIENT_TARGETS
+    | typeof TARGET_OVERRIDES;
 
 const listeners = new Set<() => void>();
 /** Changes not yet in the session's user, for whom they were made. */
@@ -84,4 +97,27 @@ export function setAccountTheme(userId: string, theme: string) {
 /** The theme in use: the account's choice, else this device's. */
 export function useChosenTheme() {
     return themeOf(useAccountTheme())?.id ?? storedTheme();
+}
+
+/** Whose daily targets Key nutrients use (utils/dailyTargets.ts): the
+ *  food label's (null, by default) or one adult's. */
+export function useTargetProfile(): TargetProfile {
+    return parseTargetProfile(useAccountSetting(NUTRIENT_TARGETS));
+}
+
+export function setTargetProfile(userId: string, profile: TargetProfile) {
+    return setAccountSetting(
+        userId,
+        NUTRIENT_TARGETS,
+        targetProfileValue(profile),
+    );
+}
+
+/** The person's own numbers for some nutrients, over either basis. */
+export function useTargetOverrides(): TargetOverrides {
+    return parseTargetOverrides(useAccountSetting(TARGET_OVERRIDES));
+}
+
+export function setTargetOverrides(userId: string, overrides: TargetOverrides) {
+    return setAccountSetting(userId, TARGET_OVERRIDES, overrides);
 }

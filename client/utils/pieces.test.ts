@@ -68,3 +68,16 @@ it('weighs a typed amount: pieces stay pieces, servings for a recipe food', () =
         withTypedAmount({ name: 'Quinoa', weight: 100 }, { pieces: 2 }),
     ).toEqual({ name: 'Quinoa', weight: 100 });
 });
+
+it('weighs a recipe food typed in grams in grams', () => {
+    const roll = { name: 'Bread rolls', weight: 150, servingWeight: 150 };
+    expect(withTypedAmount(roll, { grams: 200 })).toEqual({
+        ...roll,
+        weight: 200,
+        inGrams: true,
+    });
+    expect(withTypedAmount(roll, { pieces: 2 })).toEqual({
+        ...roll,
+        weight: 300,
+    });
+});

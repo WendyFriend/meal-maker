@@ -605,6 +605,25 @@ describe('My Diary', () => {
                 name: 'Bread rolls calorie contribution',
             }),
         ).toHaveAttribute('aria-valuetext', '700 kcal');
+        // Its unit switches to grams and back, keeping the weight.
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: 'Bread rolls in servings; switch to grams',
+            }),
+        );
+        expect(
+            screen.getByRole('spinbutton', {
+                name: 'Bread rolls weight in grams',
+            }),
+        ).toHaveValue(300);
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: 'Bread rolls in grams; switch to servings',
+            }),
+        );
+        expect(
+            screen.getByRole('spinbutton', { name: 'Bread rolls servings' }),
+        ).toHaveValue(2);
         fireEvent.click(
             screen.getByRole('button', { name: 'Save ingredients changes' }),
         );
@@ -613,6 +632,7 @@ describe('My Diary', () => {
         );
         const added = vi.mocked(updateJournalEntryIngredients).mock
             .calls[0][1][2];
+        expect(added.inGrams).toBeUndefined();
         expect(added).toMatchObject({
             name: 'Bread rolls',
             weight: 300,
@@ -2287,7 +2307,9 @@ describe('My Diary', () => {
         expect(
             within(daily).getByRole('button', { name: 'Iron' }).closest('li'),
         ).toHaveTextContent('3 mg');
-        expect(within(daily).getByText('This day · % DV')).toBeInTheDocument();
+        expect(
+            within(daily).getByText('This day · % of target'),
+        ).toBeInTheDocument();
         expect(
             within(daily).getByRole('button', { name: 'Fibre' }),
         ).toBeInTheDocument();
@@ -2307,7 +2329,7 @@ describe('My Diary', () => {
             within(plant)
                 .getAllByRole('listitem')
                 .map((item) => item.textContent),
-        ).toContain('Lentils, cooked½ cup · 99 g3.3 mg18% DV3.33 mg per 100 g');
+        ).toContain('Lentils, cooked½ cup · 99 g3.3 mg18%3.33 mg per 100 g');
         expect(
             within(sheet).getByRole('region', { name: 'Animal-based foods' }),
         ).toHaveTextContent('Chicken liver1 serve · 85 g9.89 mg');

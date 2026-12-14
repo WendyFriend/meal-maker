@@ -166,7 +166,7 @@ it('shows a recipe food per serving beside per 100 g, without a food lookup', ()
     expect(table.querySelector('tbody tr')).toHaveTextContent(
         'Calories150 kcal100 kcal',
     );
-    expect(screen.getByText('Per serving · % DV')).toBeInTheDocument();
+    expect(screen.getByText('Per serving · % of target')).toBeInTheDocument();
     expect(screen.getByText('3 mg')).toBeInTheDocument();
     expect(container.querySelector('img')).toBeNull();
     expect(fetch).not.toHaveBeenCalled();

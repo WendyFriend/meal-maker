@@ -142,6 +142,12 @@ export type MealIngredient = IngredientNutrition & {
      */
     servingWeight?: number;
     /**
+     * A recipe food weighed in grams instead (its unit pill tapped, or
+     * "200 g buns" typed): `servingWeight` is kept for its sheet's "Per
+     * serving" and to switch back.
+     */
+    inGrams?: true;
+    /**
      * Grams in one piece, for a food entered as a count ("2 walnuts"): its
      * amount is shown and entered in pieces; `weight` stays grams.
      */

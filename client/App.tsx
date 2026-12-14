@@ -8,6 +8,7 @@ import ActionToast from './components/ActionToast';
 import { successToastColors } from './components/actionToastColors';
 import { savePending, takePendingSave } from './services/pendingSave';
 import WeeklyReport from './WeeklyReport';
+import { DailyTargetsPage } from './DailyTargetsSheet';
 import ThemePage from './ThemePage';
 import SendFeedback from './SendFeedback';
 import BottomNavigation from './navigation/BottomNavigation';
@@ -1485,6 +1486,7 @@ function App() {
                         currentPage === 'meal-photo' ||
                         currentPage === 'weekly-report' ||
                         currentPage === 'theme' ||
+                        currentPage === 'daily-targets' ||
                         currentPage === 'feedback' ||
                         currentPage === 'plus'
                     }
@@ -1657,10 +1659,17 @@ function App() {
                                 }
                                 onOpenPlus={() => navigateToPage('plus')}
                                 onOpenTheme={() => navigateToPage('theme')}
+                                onOpenDailyTargets={() =>
+                                    navigateToPage('daily-targets')
+                                }
                             />
                         )}
 
                         {currentPage === 'theme' && <ThemePage />}
+
+                        {currentPage === 'daily-targets' && (
+                            <DailyTargetsPage />
+                        )}
 
                         {currentPage === 'weekly-report' && (
                             <WeeklyReport

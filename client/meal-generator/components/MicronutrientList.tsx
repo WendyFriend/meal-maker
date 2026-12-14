@@ -10,6 +10,7 @@ import MicronutrientContributors, {
 } from './MicronutrientContributors';
 import NutrientIcon from './NutrientIcon';
 import { dailyValueText } from '../../utils/nutrition';
+import { useDailyTargets } from '../../hooks/useDailyTargets';
 import './IngredientNutritionDetails.css';
 
 export type MicronutrientEditor = {
@@ -47,10 +48,12 @@ export default function MicronutrientList({
         (typeof MICRONUTRIENTS)[number]['key'] | null
     >(null);
     const detailsId = useId();
+    const { targets } = useDailyTargets();
     return (
         <ul className="ingredient-micronutrients">
             {leadingItem}
-            {MICRONUTRIENTS.map(({ key, label, unit, dailyValue }) => {
+            {MICRONUTRIENTS.map(({ key, label, unit }) => {
+                const dailyValue = targets[key];
                 const inputValue =
                     editor?.values[key] ?? String(amounts[key] ?? '');
                 const amount = editor
@@ -71,10 +74,12 @@ export default function MicronutrientList({
                         <progress
                             max={100}
                             value={Math.min(100, percentage)}
-                            aria-label={`${label} daily value ${basis}`}
-                            aria-valuetext={`${percentageText} of Daily Value${hasMissingData ? ' from ingredients with available data' : ''}`}
+                            aria-label={`${label} daily target ${basis}`}
+                            aria-valuetext={`${percentageText} of your daily target${hasMissingData ? ' from ingredients with available data' : ''}`}
                         />
-                        <span aria-hidden="true">{percentageText} DV</span>
+                        <span aria-hidden="true">
+                            {percentageText}
+                        </span>
                     </>
                 );
                 return (

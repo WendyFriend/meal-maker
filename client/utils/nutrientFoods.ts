@@ -1,5 +1,4 @@
 import {
-    FIBER_DAILY_VALUE_GRAMS,
     MICRONUTRIENTS,
     type MicronutrientKey,
 } from '../../shared/micronutrients';
@@ -37,27 +36,23 @@ type NutrientFoods = {
 
 export const NUTRIENT_FOODS_SOURCE = 'https://fdc.nal.usda.gov/';
 
-/** A nutrient's name, unit, Daily Value and what it does. */
+/** A nutrient's name, unit and what it does (its target: useDailyTargets). */
 export function nutrientFacts(id: NutrientId) {
     if (id === 'fibre')
         return {
             label: 'Fibre',
             name: 'fibre',
             unit: 'g',
-            dailyValue: FIBER_DAILY_VALUE_GRAMS,
             benefit: 'Keeps digestion regular and you full for longer.',
             source: undefined,
         };
-    const { label, unit, dailyValue } = MICRONUTRIENTS.find(
-        ({ key }) => key === id,
-    )!;
+    const { label, unit } = MICRONUTRIENTS.find(({ key }) => key === id)!;
     const { name, benefit, source } = MICRONUTRIENT_INFORMATION[id];
     // "Folate (DFE)" reads as "Folate" in a title.
     return {
         label: label.replace(/ \(.*\)$/, ''),
         name,
         unit,
-        dailyValue,
         benefit,
         source,
     };

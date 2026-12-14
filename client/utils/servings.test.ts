@@ -2,9 +2,12 @@ import { expect, it } from 'vitest';
 import {
     amountOf,
     amountStep,
+    amountUnit,
+    formatAmount,
     formatServings,
     recipeServings,
     servingPortion,
+    toggledUnit,
     weightFromAmount,
 } from './servings';
 
@@ -43,4 +46,26 @@ it('counts a recipe food in servings and anything else in grams', () => {
     expect([amountOf(oats), amountStep(oats)]).toEqual([50, 5]);
     expect(weightFromAmount(oats, 60)).toBe(60);
     expect(formatServings(1.25)).toBe('1.25');
+});
+
+it('weighs a recipe food in grams once its unit is switched, and back', () => {
+    const roll = { name: 'Bread rolls', weight: 300, servingWeight: 150 };
+    expect(formatAmount(roll)).toBe('2');
+    expect(amountUnit(roll)).toBe('srv');
+    const grams = toggledUnit(roll);
+    expect(grams).toEqual({ ...roll, inGrams: true });
+    expect(amountUnit(grams)).toBe('g');
+    expect(formatAmount(grams)).toBe('300');
+    expect(amountStep(grams)).toBe(5);
+    expect(weightFromAmount(grams, 120)).toBe(120);
+    expect(toggledUnit(grams)).toEqual(roll);
+});
+
+it('switches a countable food between grams and pieces', () => {
+    const apple = { name: 'Apple', weight: 364 };
+    const pieces = toggledUnit(apple);
+    expect(amountUnit(pieces)).toBe('pc');
+    expect(toggledUnit(pieces)).toEqual(apple);
+    const flourGrams = toggledUnit({ name: 'Flour', weight: 600 });
+    expect(amountUnit(flourGrams)).toBe('g');
 });

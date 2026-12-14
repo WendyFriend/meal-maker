@@ -28,13 +28,15 @@ import {
 import { normalizeIngredientName } from '../utils/Ingredient';
 import { fromSheet, newIngredient } from '../utils/mealIngredient';
 import { calorieScale } from '../utils/nutrition';
-import {
-    pieceWeightOf,
-    withTypedAmount,
-    type TypedAmount,
-} from '../utils/pieces';
+import { withTypedAmount, type TypedAmount } from '../utils/pieces';
 import { revealAboveKeyboard } from '../utils/revealAboveKeyboard';
-import { amountOf, amountStep, weightFromAmount } from '../utils/servings';
+import {
+    amountOf,
+    amountStep,
+    canToggleUnit,
+    toggledUnit,
+    weightFromAmount,
+} from '../utils/servings';
 import CloseIcon from './CloseIcon';
 import IngredientSectionRow from './IngredientSectionRow';
 import '../MyJournal.css';
@@ -427,21 +429,13 @@ const IngredientListEditor = forwardRef<
         );
     }
 
-    /** Grams ↔ pieces; the weight stays, only how it is counted changes. */
+    /** Grams ↔ pieces, or a recipe food's servings ↔ grams (`toggledUnit`); the
+     *  weight stays, only how it is counted changes. */
     function toggleUnit(index: number) {
         update((current) =>
-            current.map((ingredient, itemIndex) => {
-                if (itemIndex !== index) return ingredient;
-                if (ingredient.pieceWeight !== undefined) {
-                    const grams = { ...ingredient };
-                    delete grams.pieceWeight;
-                    return grams;
-                }
-                const pieceWeight = pieceWeightOf(ingredient.name);
-                return pieceWeight
-                    ? { ...ingredient, pieceWeight }
-                    : ingredient;
-            }),
+            current.map((ingredient, itemIndex) =>
+                itemIndex === index ? toggledUnit(ingredient) : ingredient,
+            ),
         );
         clearWeightDraft(index);
     }
@@ -704,14 +698,9 @@ const IngredientListEditor = forwardRef<
                                         onBlur: () => clearWeightDraft(index),
                                         onDecrease: () => stepAmount(index, -1),
                                         onIncrease: () => stepAmount(index, 1),
-                                        onToggleUnit:
-                                            ingredient.servingWeight ===
-                                                undefined &&
-                                            (ingredient.pieceWeight !==
-                                                undefined ||
-                                                pieceWeightOf(ingredient.name))
-                                                ? () => toggleUnit(index)
-                                                : undefined,
+                                        onToggleUnit: canToggleUnit(ingredient)
+                                            ? () => toggleUnit(index)
+                                            : undefined,
                                     }}
                                 />
                             </SwipeableIngredientRow>

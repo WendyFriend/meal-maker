@@ -1,4 +1,5 @@
 import type { MealIngredient } from '../../shared/types/types';
+import { pieceWeightOf } from './pieces';
 
 export const MAX_SERVINGS = 99;
 
@@ -52,11 +53,18 @@ export function servingsOf({
  * pieces for a food counted in pieces (`pieceWeight`, "2 walnuts"). `weight`
  * always stays grams, so nutrition never depends on the unit.
  */
-type Portion = { weight: number; servingWeight?: number; pieceWeight?: number };
+type Portion = {
+    weight: number;
+    servingWeight?: number;
+    pieceWeight?: number;
+    /** A recipe food weighed in grams rather than servings. */
+    inGrams?: true;
+};
 
 /** Grams in one of the row's unit; 1 for grams. */
-function unitWeight({ servingWeight, pieceWeight }: Portion) {
-    return servingWeight ?? pieceWeight ?? 1;
+function unitWeight(portion: Portion) {
+    if (amountUnit(portion) === 'g') return 1;
+    return portion.servingWeight ?? portion.pieceWeight ?? 1;
 }
 
 export function amountOf(portion: Portion) {
@@ -86,6 +94,7 @@ export function weightFromAmount(portion: Portion, amount: number) {
  * small one (a walnut).
  */
 export function amountStep(portion: Portion) {
+    if (portion.inGrams) return 5;
     if (portion.servingWeight !== undefined) return 0.5;
     if (portion.pieceWeight !== undefined)
         return portion.pieceWeight >= 50 ? 0.5 : 1;
@@ -94,6 +103,7 @@ export function amountStep(portion: Portion) {
 
 /** The unit after the amount: "g", "srv" or "pc". */
 export function amountUnit(portion: Portion) {
+    if (portion.inGrams) return 'g';
     return portion.servingWeight !== undefined
         ? 'srv'
         : portion.pieceWeight !== undefined
@@ -104,3 +114,32 @@ export function amountUnit(portion: Portion) {
 export function servingsLabel(count: number) {
     return `${formatServings(count)} ${count === 1 ? 'serving' : 'servings'}`;
 }
+
+/**
+ * A food's unit tapped: a recipe food switches servings ↔ grams, a
+ * countable one grams ↔ pieces (`pieceWeightOf` its name). The weight is
+ * unchanged, only how it is shown and stepped.
+ */
+export function toggledUnit<T extends Portion & { name: string }>(
+    ingredient: T,
+): T {
+    if (ingredient.servingWeight !== undefined) {
+        const next = { ...ingredient };
+        if (next.inGrams) delete next.inGrams;
+        else next.inGrams = true;
+        return next;
+    }
+    if (ingredient.pieceWeight !== undefined) {
+        const grams = { ...ingredient };
+        delete grams.pieceWeight;
+        return grams;
+    }
+    const pieceWeight = pieceWeightOf(ingredient.name);
+    return pieceWeight ? { ...ingredient, pieceWeight } : ingredient;
+}
+
+/** Whether a food's unit can be switched (`toggledUnit`). */
+export const canToggleUnit = (ingredient: Portion & { name: string }) =>
+    ingredient.servingWeight !== undefined ||
+    ingredient.pieceWeight !== undefined ||
+    Boolean(pieceWeightOf(ingredient.name));

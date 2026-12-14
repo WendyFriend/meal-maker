@@ -2,14 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import type { MealIngredient } from '../../../shared/types/types';
 import {
-    DAILY_VALUE_SOURCE,
-    FIBER_DAILY_VALUE_GRAMS,
     MICRONUTRIENTS,
     type MicronutrientValues,
 } from '../../../shared/micronutrients';
 import MicronutrientList from './MicronutrientList';
 import NutritionInfo from './NutritionInfo';
 import FiberRow from './FiberRow';
+import TargetsSource from './TargetsSource';
+import { useDailyTargets } from '../../hooks/useDailyTargets';
 import NutrientFoodsSheet from './NutrientFoodsSheet';
 import type { NutrientId } from '../../utils/nutrientFoods';
 import MicronutrientContributors from './MicronutrientContributors';
@@ -37,6 +37,7 @@ function MealFiber({
     onOpen?: () => void;
 }) {
     const { total, contribution } = fiberTotal(ingredients);
+    const { targets } = useDailyTargets();
     const label = scope === 'day' ? 'Fibre' : 'Fiber';
     const missing = contribution.missing.length > 0;
     return (
@@ -51,7 +52,7 @@ function MealFiber({
                     <MicronutrientContributors
                         label={label}
                         unit="g"
-                        dailyValue={FIBER_DAILY_VALUE_GRAMS}
+                        dailyValue={targets.fibre}
                         contribution={contribution}
                         scopeLabel={scope === 'day' ? 'this day' : 'this meal'}
                         percentageText={track ? percentageText : 'N/A'}
@@ -138,21 +139,13 @@ export default function MealMicronutrients({
                             {scope === 'day'
                                 ? 'foods logged for this day'
                                 : 'the ingredient amounts above'}{' '}
-                            and{' '}
-                            <a
-                                href={DAILY_VALUE_SOURCE}
-                                target="_blank"
-                                rel="noreferrer"
-                            >
-                                FDA Daily Values
-                            </a>{' '}
-                            for adults and children 4+. Missing ingredient data
-                            for vitamins and minerals is looked up from
-                            Nutrition Lab reference foods. Fiber uses available
-                            ingredient data. Totals include every ingredient
-                            with an available value; tap the nutrient bar to see
-                            which ingredients are excluded. N/A means no
-                            ingredient has an available value for that nutrient.
+                            and <TargetsSource />. Missing ingredient data for
+                            vitamins and minerals is looked up from Nutrition
+                            Lab reference foods. Fiber uses available ingredient
+                            data. Totals include every ingredient with an
+                            available value; tap the nutrient bar to see which
+                            ingredients are excluded. N/A means no ingredient
+                            has an available value for that nutrient.
                         </p>{' '}
                     </NutritionInfo>
                 </div>
@@ -162,7 +155,7 @@ export default function MealMicronutrients({
                         : perServing
                           ? 'Per serving'
                           : 'This meal'}{' '}
-                    · % DV
+                    · % of target
                     <span
                         className="meal-micronutrients-loading-indicator"
                         role={loading ? 'status' : undefined}

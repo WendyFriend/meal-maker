@@ -15,7 +15,7 @@ describe('mealHighlights', () => {
             'Low in carbs',
         ]);
         expect(highlights[0].detail).toBe('25 g protein, 34% of its calories.');
-        expect(highlights[1].detail).toBe('6.3 g, 23% of your daily fibre.');
+        expect(highlights[1].detail).toBe('6.3 g, 17% of your daily fibre.');
     });
 
     it('names vitamins and minerals at 20% of a day, with what they do', () => {

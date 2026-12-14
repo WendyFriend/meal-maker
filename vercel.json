@@ -29,6 +29,7 @@
         { "source": "/my-foods/:id", "destination": "/index.html" },
         { "source": "/my-ingredients", "destination": "/index.html" },
         { "source": "/profile", "destination": "/index.html" },
+        { "source": "/profile/daily-targets", "destination": "/index.html" },
         { "source": "/settings", "destination": "/index.html" },
         { "source": "/feedback", "destination": "/index.html" },
         { "source": "/plus", "destination": "/index.html" },

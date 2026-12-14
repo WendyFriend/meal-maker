@@ -27,6 +27,9 @@ export const FEEDBACK_PATH = '/feedback';
 /** Meal Maker Plus's address, linked from the public Pricing page. */
 export const PLUS_PATH = '/plus';
 
+/** Profile › Daily targets' page on computers (phones show a sheet). */
+export const DAILY_TARGETS_PATH = '/profile/daily-targets';
+
 /** A saved recipe's own address (Recipe Detail). */
 export function recipePath(id: string) {
     return `/my-recipes/${encodeURIComponent(id)}`;
@@ -45,6 +48,7 @@ const subPagePaths: Partial<Record<Page, string>> = {
     'create-recipe': NEW_RECIPE_PATH,
     feedback: FEEDBACK_PATH,
     plus: PLUS_PATH,
+    'daily-targets': DAILY_TARGETS_PATH,
 };
 
 /**
@@ -120,6 +124,7 @@ export const pageConfig = {
     'meal-photo': { type: 'sub', title: 'Photo' },
     'weekly-report': { type: 'sub', title: 'Weekly Report' },
     theme: { type: 'sub', title: 'Theme' },
+    'daily-targets': { type: 'sub', title: 'Daily targets' },
     feedback: { type: 'sub', title: 'Send Feedback' },
     plus: { type: 'sub', title: 'Meal Maker Plus' },
     // A My Diary meal shown as a recipe; it may not exist in My Recipes.
@@ -153,6 +158,7 @@ export const subPageParent: Partial<Record<Page, MainPage>> = {
     'meal-photo': 'meal-maker',
     'weekly-report': 'profile',
     theme: 'profile',
+    'daily-targets': 'profile',
     feedback: 'profile',
     plus: 'profile',
 };

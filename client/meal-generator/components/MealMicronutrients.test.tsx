@@ -43,15 +43,15 @@ it('shows known nutrient totals and names ingredients excluded by missing data',
     expect(ironRow).not.toHaveTextContent('Partial');
     expect(
         within(ironRow).getByRole('progressbar', {
-            name: 'Iron daily value in this meal',
+            name: 'Iron daily target in this meal',
         }),
     ).toHaveAttribute(
         'aria-valuetext',
-        '11% of Daily Value from ingredients with available data',
+        '11% of your daily target from ingredients with available data',
     );
 
     const ironContributors = within(ironRow).getByRole('button', {
-        name: /Iron: 11% of Daily Value. Show contributing and missing ingredients/,
+        name: /Iron: 11% of your daily target. Show contributing and missing ingredients/,
     });
     const ironPopup = ironContributors.nextElementSibling!;
     expect(ironPopup).toHaveTextContent('Spinach');
@@ -185,14 +185,14 @@ it('shows fiber before iron, scales it by portion, and keeps missing fiber disti
     expect(fiberRow).toHaveTextContent('5 g');
     expect(
         within(fiberRow).getByRole('progressbar', {
-            name: 'Fiber daily value in this meal',
+            name: 'Fiber daily target in this meal',
         }),
     ).toHaveAttribute(
         'aria-valuetext',
-        '18% of Daily Value from ingredients with available data',
+        '13% of your daily target from ingredients with available data',
     );
     const popup = within(fiberRow).getByRole('button', {
-        name: /Fiber: 18% of Daily Value. Show contributing and missing ingredients/,
+        name: /Fiber: 13% of your daily target. Show contributing and missing ingredients/,
     }).nextElementSibling!;
     expect(popup).toHaveTextContent('Oats');
     expect(popup).toHaveTextContent('Unknown food');

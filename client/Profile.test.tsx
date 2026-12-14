@@ -3,8 +3,10 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { mealPreferencesEnabled } from './features';
 import Profile from './Profile';
+import { routeFromPath } from './navigation/pages';
 import { AuthContext, type AuthContextValue } from './auth/context';
 import { deleteAccount } from './services/accountService';
+import { mockPickerEnvironment } from './test/pickerEnvironment';
 
 const auth = vi.hoisted(() => ({
     user: {
@@ -45,7 +47,7 @@ it('shows the email, Log Out and Delete Account', () => {
     expect(screen.getByText('sam@example.com')).toBeVisible();
     expect(
         screen.getAllByRole('button').map((button) => button.textContent),
-    ).toEqual(['Log Out', 'Delete Account']);
+    ).toEqual(['Daily targetsAdults', 'Log Out', 'Delete Account']);
 });
 
 it('logs out, and deletes the account only after confirming', async () => {
@@ -110,4 +112,77 @@ it('puts the calorie bars switch back when saving fails', async () => {
         'Could not save that setting.',
     );
     expect(toggle).toBeChecked();
+});
+
+it('sets daily targets for one adult, applied once sex and age are chosen', async () => {
+    mockPickerEnvironment();
+    const user = userEvent.setup();
+    renderProfile();
+    await user.click(screen.getByRole('button', { name: /Daily targets/ }));
+    await user.click(screen.getByRole('radio', { name: 'Female' }));
+    expect(supabase.auth.updateUser).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('radio', { name: '31–50' }));
+    expect(supabase.auth.updateUser).toHaveBeenLastCalledWith({
+        data: { nutrient_targets: 'female:31-50' },
+    });
+    expect(
+        screen.getByRole('button', { name: /Daily targets/ }),
+    ).toHaveTextContent('Woman, 31–50');
+});
+
+it('changes one nutrient’s target, and puts its default back', async () => {
+    mockPickerEnvironment();
+    const user = userEvent.setup();
+    renderProfile();
+    await user.click(screen.getByRole('button', { name: /Daily targets/ }));
+    const calcium = screen.getByRole('textbox', { name: 'Calcium' });
+    const row = calcium.closest('.daily-targets-row');
+    expect(row).toHaveTextContent('mg · RDA');
+    expect(calcium).toHaveValue('1,000');
+    await user.click(screen.getByRole('button', { name: 'Edit Calcium' }));
+    expect(calcium).toHaveFocus();
+    await user.keyboard('1200{Enter}');
+    expect(supabase.auth.updateUser).toHaveBeenLastCalledWith({
+        data: { nutrient_target_overrides: { calciumPer100g: 1200 } },
+    });
+    expect(calcium).toHaveValue('1,200');
+    expect(row).toHaveTextContent('RDA 1,000 mg');
+    expect(
+        screen.getByRole('button', { name: /Daily targets/ }),
+    ).toHaveTextContent('· Adjusted');
+    await user.click(
+        screen.getByRole('button', { name: 'Reset Calcium to 1,000 mg' }),
+    );
+    expect(supabase.auth.updateUser).toHaveBeenLastCalledWith({
+        data: { nutrient_target_overrides: {} },
+    });
+    expect(calcium).toHaveValue('1,000');
+});
+
+it('opens Daily targets as its own page on computers', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: query === '(min-width: 1024px)',
+        media: query,
+        addEventListener() {},
+        removeEventListener() {},
+    }));
+    const onOpenDailyTargets = vi.fn();
+    render(
+        <AuthContext.Provider value={auth as unknown as AuthContextValue}>
+            <Profile
+                onSignOut={vi.fn()}
+                onAccountDeleted={vi.fn()}
+                onOpenDailyTargets={onOpenDailyTargets}
+            />
+        </AuthContext.Provider>,
+    );
+    await userEvent.click(
+        screen.getByRole('button', { name: /Daily targets/ }),
+    );
+    expect(onOpenDailyTargets).toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(routeFromPath('/profile/daily-targets')).toEqual({
+        page: 'daily-targets',
+    });
+    vi.unstubAllGlobals();
 });

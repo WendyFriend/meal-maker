@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react';
-import { FIBER_DAILY_VALUE_GRAMS } from '../../../shared/micronutrients';
 import { dailyValueText } from '../../utils/nutrition';
+import { useDailyTargets } from '../../hooks/useDailyTargets';
 import NutrientIcon from './NutrientIcon';
 
 /**
  * Fibre as a row of the vitamins and minerals list (it is none of them,
  * so it comes before their rows or heading): its grams and a bar of the
  * Daily Value. `trackWrapper` lets Key Nutrients make the bar open the
- * ingredients behind it.
+ * ingredients behind it. The target is the person's (`useDailyTargets`).
  */
 export default function FiberRow({
     grams,
@@ -28,18 +28,20 @@ export default function FiberRow({
     /** Its name opens more about it (My Diary: foods rich in it). */
     onOpen?: () => void;
 }) {
-    const percentage =
-        grams === undefined ? 0 : (grams / FIBER_DAILY_VALUE_GRAMS) * 100;
+    const { targets } = useDailyTargets();
+    const percentage = grams === undefined ? 0 : (grams / targets.fibre) * 100;
     const percentageText = dailyValueText(percentage);
     const track = grams !== undefined && (
         <>
             <progress
                 max={100}
                 value={Math.min(100, percentage)}
-                aria-label={`${label} daily value ${basis}`}
-                aria-valuetext={`${percentageText} of Daily Value${missing ? ' from ingredients with available data' : ''}`}
+                aria-label={`${label} daily target ${basis}`}
+                aria-valuetext={`${percentageText} of your daily target${missing ? ' from ingredients with available data' : ''}`}
             />
-            <span aria-hidden="true">{percentageText} DV</span>
+            <span aria-hidden="true">
+                {percentageText}
+            </span>
         </>
     );
     return (

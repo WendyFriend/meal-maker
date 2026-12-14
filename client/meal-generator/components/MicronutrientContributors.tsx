@@ -46,7 +46,7 @@ export default function MicronutrientContributors({
     const dailyValueLabel =
         percentageText === 'N/A'
             ? percentageText
-            : `${percentageText} of Daily Value`;
+            : `${percentageText} of your daily target`;
     return (
         <NutritionInfo
             label={`${label}: ${dailyValueLabel}. Show contributing and missing ingredients`}

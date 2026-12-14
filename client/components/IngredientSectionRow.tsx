@@ -103,6 +103,13 @@ export default function IngredientSectionRow({
         srv: ['serving', 'servings'],
         pc: ['piece', 'pieces'],
     }[unit];
+    // What the unit pill switches to.
+    const switchTo =
+        unit !== 'g'
+            ? 'grams'
+            : ingredient.servingWeight !== undefined
+              ? 'servings'
+              : 'pieces';
     const amountLabel = `${counted ? 'amount' : 'weight'}, ${amount} ${amountOf(ingredient) === 1 ? unitWords[0] : unitWords[1]}`;
     const step = amountStep(ingredient);
     const stepLabel =
@@ -279,11 +286,14 @@ export default function IngredientSectionRow({
                                 <button
                                     type="button"
                                     className="ingredient-weight-unit ingredient-unit-toggle"
-                                    aria-label={`${ingredient.name} in ${unitWords[1]}; switch to ${unit === 'g' ? 'pieces' : 'grams'}`}
+                                    aria-label={`${ingredient.name} in ${unitWords[1]}; switch to ${switchTo}`}
                                     title={
-                                        unit === 'g'
-                                            ? 'Count in pieces'
-                                            : 'Weigh in grams'
+                                        unit !== 'g'
+                                            ? 'Weigh in grams'
+                                            : ingredient.servingWeight !==
+                                                undefined
+                                              ? 'Count in servings'
+                                              : 'Count in pieces'
                                     }
                                     onClick={weightControls.onToggleUnit}
                                 >

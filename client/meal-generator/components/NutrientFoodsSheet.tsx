@@ -8,6 +8,7 @@ import {
     type NutrientId,
 } from '../../utils/nutrientFoods';
 import { dailyValueText } from '../../utils/nutrition';
+import { useDailyTargets } from '../../hooks/useDailyTargets';
 import IngredientThumbnail from './IngredientThumbnail';
 import NutrientIcon from './NutrientIcon';
 import './NutrientFoodsSheet.css';
@@ -39,8 +40,9 @@ export default function NutrientFoodsSheet({
     scopeLabel: string;
     onClose: () => void;
 }) {
-    const { label, name, unit, dailyValue, benefit, source } =
-        nutrientFacts(id);
+    const { label, name, unit, benefit, source } = nutrientFacts(id);
+    const { targets } = useDailyTargets();
+    const dailyValue = targets[id];
     const foods = NUTRIENT_FOODS[id];
     const percentage =
         amount === undefined ? undefined : (amount / dailyValue) * 100;
@@ -84,7 +86,9 @@ export default function NutrientFoodsSheet({
                                     <strong>
                                         {amountText(served)} {unit}
                                     </strong>
-                                    <small>{dailyValueText(share)} DV</small>
+                                    <small>
+                                        {dailyValueText(share)}
+                                    </small>
                                     <small className="nutrient-food-per-100g">
                                         {amountText(food.per100g)} {unit} per
                                         100 g
@@ -130,11 +134,11 @@ export default function NutrientFoodsSheet({
                             <progress
                                 max={100}
                                 value={Math.min(100, percentage)}
-                                aria-label={`${label} daily value ${scopeLabel.toLowerCase()}`}
-                                aria-valuetext={`${dailyValueText(percentage)} of Daily Value`}
+                                aria-label={`${label} daily target ${scopeLabel.toLowerCase()}`}
+                                aria-valuetext={`${dailyValueText(percentage)} of your daily target`}
                             />
                             <span aria-hidden="true">
-                                {dailyValueText(percentage)} DV
+                                {dailyValueText(percentage)}
                             </span>
                         </div>
                     )}

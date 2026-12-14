@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import type { IngredientInfo } from '../../../shared/types/types';
 import {
-    DAILY_VALUE_SOURCE,
     MICRONUTRIENTS,
     type MicronutrientValues,
 } from '../../../shared/micronutrients';
@@ -11,6 +10,7 @@ import MicronutrientList, {
 } from './MicronutrientList';
 import NutritionInfo from './NutritionInfo';
 import FiberRow from './FiberRow';
+import TargetsSource from './TargetsSource';
 import './IngredientNutritionDetails.css';
 import type { useMicronutrientLookup } from '../../hooks/useMicronutrientLookup';
 import { micronutrientLookupKey } from '../../services/micronutrientService';
@@ -72,7 +72,7 @@ export default function IngredientNutritionDetails({
                 ? (fiberPer100g * servingWeight) / 100
                 : fiberPer100g
             : undefined;
-    const basisLabel = `${perServing ? 'Per serving' : 'Per 100 g'} · % DV`;
+    const basisLabel = `${perServing ? 'Per serving' : 'Per 100 g'} · % of target`;
 
     return (
         <div className="ingredient-nutrition-details">
@@ -85,17 +85,8 @@ export default function IngredientNutritionDetails({
                         <NutritionInfo>
                             {' '}
                             <p className="ingredient-details-note">
-                                Percentages use{' '}
-                                <a
-                                    href={DAILY_VALUE_SOURCE}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                >
-                                    FDA Daily Values
-                                </a>{' '}
-                                for adults and children 4+. These are general
-                                label references, not personalised targets. N/A
-                                means data is unavailable.
+                                Percentages use <TargetsSource />. N/A means
+                                data is unavailable.
                             </p>
                             {source && (
                                 <p className="ingredient-details-note">
