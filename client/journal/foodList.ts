@@ -22,7 +22,8 @@ function foodKey(ingredient: MealIngredient) {
 
 /**
  * A day's foods across all its meals, one row per food with the portions
- * added up, in the order each food first appears.
+ * added up, the most calories first (foods without nutrition last; equal
+ * ones in the order they first appear).
  */
 export function combineFoods(ingredients: MealIngredient[]): MealIngredient[] {
     const foods = new Map<string, MealIngredient>();
@@ -36,5 +37,9 @@ export function combineFoods(ingredients: MealIngredient[]): MealIngredient[] {
                 : ingredient,
         );
     }
-    return [...foods.values()];
+    return [...foods.values()].sort((a, b) => calories(b) - calories(a));
 }
+
+/** A combined food's calories; -1 when unknown, so it sorts last. */
+const calories = (food: MealIngredient) =>
+    food.nutritionUnavailable ? -1 : (food.caloriesPer100g * food.weight) / 100;

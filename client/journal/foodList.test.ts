@@ -17,7 +17,7 @@ const food = (
 });
 
 describe('combineFoods', () => {
-    it('adds up portions of the same food in first-seen order', () => {
+    it('adds up portions of the same food', () => {
         expect(
             combineFoods([
                 food('Apple', 100),
@@ -25,9 +25,21 @@ describe('combineFoods', () => {
                 food('apple ', 50),
             ]).map(({ name, weight }) => [name, weight]),
         ).toEqual([
-            ['Apple', 150],
             ['Rice', 150],
+            ['Apple', 150],
         ]);
+    });
+
+    it('lists the most calories first, unknown nutrition last', () => {
+        expect(
+            combineFoods([
+                food('Mystery', 500, { nutritionUnavailable: true }),
+                food('Apple', 100),
+                food('Pear', 100),
+                food('Rice', 200, { caloriesPer100g: 130 }),
+                food('Apple', 100),
+            ]).map(({ name }) => name),
+        ).toEqual(['Rice', 'Apple', 'Pear', 'Mystery']);
     });
 
     it('matches by database food before the typed name', () => {

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import PencilIconPaths from './PencilIcon';
 import './CollectionContextMenu.css';
 
 type MenuAction = { label: string; icon: ReactNode; onSelect: () => void };
@@ -144,8 +145,7 @@ export default function CollectionContextMenu({
                 >
                     Edit
                     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                        <path d="M4 20h4l11-11a2.1 2.1 0 0 0-4-4L4 16v4Z" />
-                        <path d="m13.7 6.3 4 4" />
+                        <PencilIconPaths />
                     </svg>
                 </button>
             )}

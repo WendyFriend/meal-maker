@@ -187,7 +187,7 @@ describe("A food's own menu", () => {
             within(menu)
                 .getAllByRole('menuitem')
                 .map((item) => item.textContent),
-        ).toEqual(['Change Food', 'Duplicate', 'Delete']);
+        ).toEqual(['Edit', 'Change Food', 'Duplicate', 'Delete']);
         await user.click(
             within(menu).getByRole('menuitem', { name: 'Duplicate' }),
         );
@@ -442,7 +442,7 @@ describe('Change Food', () => {
             within(menu)
                 .getAllByRole('menuitem')
                 .map((item) => item.textContent),
-        ).toEqual(['Change Food', 'Duplicate', 'Delete']);
+        ).toEqual(['Edit', 'Change Food', 'Duplicate', 'Delete']);
         await user.click(
             within(menu).getByRole('menuitem', { name: 'Change Food' }),
         );
@@ -453,6 +453,31 @@ describe('Change Food', () => {
                 ),
             ).toHaveValue('Oats'),
         );
+    });
+    it("Edit opens the meal with the food's amount focused", async () => {
+        const user = userEvent.setup();
+        renderDiary();
+        const row = await waitFor(() => {
+            const found = screen
+                .getAllByText('Oats')
+                .map((name) =>
+                    name.closest<HTMLElement>('[data-ingredient-drag]'),
+                )
+                .find(Boolean);
+            expect(found).toBeTruthy();
+            return found!;
+        });
+        fireEvent.pointerDown(row, { pointerType: 'mouse', button: 2 });
+        fireEvent.contextMenu(row, { clientX: 20, clientY: 20 });
+        const menu = await screen.findByRole('menu', { name: 'Oats actions' });
+        await user.click(within(menu).getByRole('menuitem', { name: 'Edit' }));
+        await waitFor(() =>
+            expect(
+                document.activeElement?.closest('.journal-ingredient-edit-row'),
+            ).toHaveTextContent('Oats'),
+        );
+        expect(document.activeElement).toHaveAttribute('type', 'number');
+        expect(document.activeElement).toHaveValue(50);
     });
     it('has no ⋯ on food rows (right-click opens the menu)', async () => {
         renderDiary();

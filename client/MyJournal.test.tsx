@@ -1758,12 +1758,13 @@ describe('My Diary', () => {
         const list = screen.getByRole('list', { name: 'Foods for the day' });
         const rows = within(list).getAllByRole('listitem');
         expect(rows).toHaveLength(2);
-        expect(rows[0]).toHaveTextContent('Apple');
-        expect(rows[0]).toHaveTextContent('150 g');
+        // The most calories first.
+        expect(rows[0]).toHaveTextContent('Orange');
+        expect(rows[0]).toHaveTextContent('200 g');
+        expect(rows[1]).toHaveTextContent('Apple');
+        expect(rows[1]).toHaveTextContent('150 g');
         // Same calorie track as a recipe's Ingredients: 150 g × 52 kcal.
-        expect(rows[0]).toHaveTextContent('78 kcal');
-        expect(rows[1]).toHaveTextContent('Orange');
-        expect(rows[1]).toHaveTextContent('200 g');
+        expect(rows[1]).toHaveTextContent('78 kcal');
     });
 
     it('moves a meal with Alt+Arrow keys and saves at once', async () => {
@@ -2237,7 +2238,12 @@ describe('My Diary', () => {
         hold(ingredient);
         const heldMenu = screen.getByRole('menu', { name: /actions$/ });
         expect(heldMenu).not.toHaveAccessibleName('Fruit snack actions');
-        expect(items(heldMenu)).toEqual(['Change Food', 'Duplicate', 'Delete']);
+        expect(items(heldMenu)).toEqual([
+            'Edit',
+            'Change Food',
+            'Duplicate',
+            'Delete',
+        ]);
         act(() => {
             fireEvent.touchEnd(document);
         });
@@ -2263,7 +2269,12 @@ describe('My Diary', () => {
         fireEvent.contextMenu(ingredient, { clientX: 40, clientY: 300 });
         const foodMenu = screen.getByRole('menu', { name: /actions$/ });
         expect(foodMenu).not.toHaveAccessibleName('Fruit snack actions');
-        expect(items(foodMenu)).toEqual(['Change Food', 'Duplicate', 'Delete']);
+        expect(items(foodMenu)).toEqual([
+            'Edit',
+            'Change Food',
+            'Duplicate',
+            'Delete',
+        ]);
         fireEvent.keyDown(document, { key: 'Escape' });
 
         fireEvent.pointerDown(area, { button: 2, pointerType: 'mouse' });

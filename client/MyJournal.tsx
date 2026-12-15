@@ -32,7 +32,9 @@ import {
 } from './journal/nutrition';
 import { subscribeJournalChanges } from './journal/changes';
 import PlanCalendar from './journal/PlanCalendar';
-import JournalMealIngredients from './journal/JournalMealIngredients';
+import JournalMealIngredients, {
+    type FoodEditRequest,
+} from './journal/JournalMealIngredients';
 import { combineFoods } from './journal/foodList';
 import DiaryViewTabs, { type DiaryView } from './journal/DiaryViewTabs';
 import IngredientSectionRow from './components/IngredientSectionRow';
@@ -70,6 +72,7 @@ import { defaultMealName, nextPlanTime } from './journal/planMeal';
 import type { Recipe } from '../shared/types/recipe';
 import { saveRecipe } from './services/recipeService';
 import DuplicateIconPaths from './components/DuplicateIcon';
+import PencilIconPaths from './components/PencilIcon';
 import { useCalorieBars } from './settings';
 import './components/SavedCollection.css';
 import './MyJournal.css';
@@ -414,9 +417,10 @@ export default function MyJournal({
     const [editRequests, setEditRequests] = useState<Record<string, number>>(
         {},
     );
-    // A food menu's Change Food, by meal: edit with that food's name open.
+    // A food menu's Edit or Change Food, by meal: edit with that food's
+    // amount or name open.
     const [changeFoodRequests, setChangeFoodRequests] = useState<
-        Record<string, { index: number; n: number }>
+        Record<string, FoodEditRequest>
     >({});
     const [removeError, setRemoveError] = useState('');
     // A meal's name changed while editing it (by row key): part of the edit,
@@ -630,7 +634,7 @@ export default function MyJournal({
                 y: menuBesideY(
                     row?.getBoundingClientRect(),
                     point.y,
-                    mealMenuHeight(3),
+                    mealMenuHeight(4),
                 ),
             });
         },
@@ -982,7 +986,7 @@ export default function MyJournal({
     }
 
     /**
-     * A food's own menu (Change Food, Duplicate, Delete), at `point` (a
+     * A food's own menu (Edit, Change Food, Duplicate, Delete), at `point` (a
      * right-click or a finger's hold), else under `trigger`.
      */
     function openFoodMenu(
@@ -1001,7 +1005,7 @@ export default function MyJournal({
                 // Under the trigger, lined up with its right edge.
                 point?.x ?? (bounds ? bounds.right - MENU_WIDTH : 0),
                 point?.y ?? bounds?.bottom ?? 0,
-                mealMenuHeight(3),
+                mealMenuHeight(4),
             ),
         });
     }
@@ -1011,11 +1015,22 @@ export default function MyJournal({
         return entries.find((entry) => entry.id === source.mealId);
     }
 
-    /** A food menu's Change Food: edit the meal with that food's name open. */
-    function changeFood(entry: JournalEntry, index: number) {
+    /**
+     * A food menu's Edit (its amount focused) or Change Food (its name open
+     * for correcting): edit the meal from that food.
+     */
+    function changeFood(
+        entry: JournalEntry,
+        index: number,
+        field: FoodEditRequest['field'],
+    ) {
         setChangeFoodRequests((requests) => ({
             ...requests,
-            [entry.id]: { index, n: (requests[entry.id]?.n ?? 0) + 1 },
+            [entry.id]: {
+                index,
+                field,
+                n: (requests[entry.id]?.n ?? 0) + 1,
+            },
         }));
     }
 
@@ -1348,12 +1363,7 @@ export default function MyJournal({
                 : []),
             {
                 label: 'Edit',
-                icon: (
-                    <>
-                        <path d="M4 20h4l11-11a2.1 2.1 0 0 0-4-4L4 16v4Z" />
-                        <path d="m13.7 6.3 4 4" />
-                    </>
-                ),
+                icon: <PencilIconPaths />,
                 onSelect: () => editMeal(entry),
             },
             {
@@ -2264,13 +2274,27 @@ export default function MyJournal({
                     trigger={foodMenu.trigger}
                     actions={[
                         {
+                            label: 'Edit',
+                            icon: <PencilIconPaths />,
+                            onSelect: () =>
+                                changeFood(
+                                    foodMenu.entry,
+                                    foodMenu.index,
+                                    'weight',
+                                ),
+                        },
+                        {
                             label: 'Change Food',
                             icon: (
                                 // Two arrows swapping, as Replace.
                                 <path d="M4 8h13l-3.5-3.5M20 16H7l3.5 3.5" />
                             ),
                             onSelect: () =>
-                                changeFood(foodMenu.entry, foodMenu.index),
+                                changeFood(
+                                    foodMenu.entry,
+                                    foodMenu.index,
+                                    'name',
+                                ),
                         },
                         {
                             label: 'Duplicate',

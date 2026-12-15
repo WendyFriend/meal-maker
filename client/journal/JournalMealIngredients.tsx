@@ -124,6 +124,13 @@ function cachedIngredient(name: string): IngredientInfo | undefined {
 /** A read label waiting for its name. */
 type PendingLabel = NutritionLabelScan & { photoUrl?: string };
 
+/** A food menu's Edit (`weight`) or Change Food (`name`); `n` makes each new. */
+export type FoodEditRequest = {
+    index: number;
+    field: 'weight' | 'name';
+    n: number;
+};
+
 export default function JournalMealIngredients({
     entry,
     expanded = true,
@@ -169,7 +176,7 @@ export default function JournalMealIngredients({
     editRequest?: number;
     /** A food's menu asked to change that food: editing starts with its
      *  name open for correction (`n` changes with each request). */
-    changeFoodRequest?: { index: number; n: number };
+    changeFoodRequest?: FoodEditRequest;
     /** The meal's name was changed in this edit, so ✓ saves even if the
      *  ingredients are the same. */
     nameChanged?: boolean;
@@ -939,28 +946,43 @@ export default function JournalMealIngredients({
         // eslint-disable-next-line react-hooks/exhaustive-deps -- on request only
     }, [editRequest]);
 
-    // Set by Change Food until its name field has focus.
+    // Set by Change Food until its name field has focus, and by Edit (the
+    // food's index) until its weight has.
     const focusRename = useRef(false);
-    // "Change Food" from a food's menu: edit with that food's name open.
+    const focusWeight = useRef<number | null>(null);
+    // A food's menu: Edit (its amount focused, as a tapped weight) or
+    // Change Food (its name open for correcting).
     const lastChangeFood = useRef(changeFoodRequest);
     useEffect(() => {
         if (changeFoodRequest === lastChangeFood.current) return;
         lastChangeFood.current = changeFoodRequest;
         if (!changeFoodRequest || saving || disabled) return;
-        const { index } = changeFoodRequest;
+        const { index, field } = changeFoodRequest;
         if (!editingRef.current) {
             discardUndo.dismiss();
             startEditing();
         }
         const ingredient = draftRef.current[index];
         if (!ingredient) return;
+        if (field === 'weight') {
+            focusWeight.current = index;
+            return;
+        }
         focusRename.current = true;
         updateRenaming({ index, value: ingredient.name });
         // eslint-disable-next-line react-hooks/exhaustive-deps -- on request only
     }, [changeFoodRequest]);
-    // The name field mounts a render later: focus it as soon as it is
-    // there, with the name selected so typing replaces it.
+    // The name or weight field mounts a render later: focus it as soon as
+    // it is there, selected so typing replaces it.
     useLayoutEffect(() => {
+        if (focusWeight.current !== null) {
+            const weight = weightInput(focusWeight.current);
+            if (!weight) return;
+            focusWeight.current = null;
+            weight.focus({ preventScroll: true });
+            weight.select();
+            return;
+        }
         if (!focusRename.current) return;
         const input = contentRef.current?.querySelector<HTMLInputElement>(
             '.journal-ingredient-rename input',

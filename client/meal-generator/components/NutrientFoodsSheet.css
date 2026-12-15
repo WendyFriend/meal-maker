@@ -258,6 +258,21 @@
     opacity: 0.8;
 }
 
+.nutrient-foods-more {
+    display: block;
+    margin: 4px 0 0;
+    padding: 10px 0;
+    border: 0;
+    background: none;
+    color: var(--text-h-strong);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+
 .nutrient-foods-note {
     margin: 6px 0 0;
     color: var(--text-muted);
