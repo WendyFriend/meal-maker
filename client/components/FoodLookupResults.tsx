@@ -19,6 +19,7 @@ export default function FoodLookupResults({
     error,
     onRetry,
     onOpen,
+    title = 'Food database',
 }: {
     foods: FoodSearchResult[];
     wide: boolean;
@@ -26,12 +27,13 @@ export default function FoodLookupResults({
     error?: string;
     onRetry: () => void;
     onOpen: (food: FoodSearchResult) => void;
+    title?: string;
 }) {
     if (!foods.length && !spinning && !error) return null;
     return (
         <section className="food-lookup" aria-labelledby="food-lookup-title">
             <h2 id="food-lookup-title" className="food-lookup-title">
-                Food database
+                {title}
             </h2>
             {foods.length > 0 && (
                 <div

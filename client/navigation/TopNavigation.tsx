@@ -4,7 +4,7 @@ import './TopNavigation.css';
 
 // Profile is the round avatar at the header's end, as Airbnb's account
 // button is, so four tabs sit in the middle.
-const tabs = mainTabs.filter(({ page }) => page !== 'profile');
+const accountTabs = mainTabs.filter(({ page }) => page !== 'profile');
 
 /**
  * The main tabs across the top of the header on larger screens, as Airbnb's
@@ -16,11 +16,14 @@ export default function TopNavigation({
     currentPage,
     activePage,
     onNavigate,
+    tabs = accountTabs,
 }: {
     currentPage: Page;
     /** The tab a sub-page belongs to, shown as current there. */
     activePage?: Page;
     onNavigate: (page: Page) => void;
+    /** Fewer tabs, for someone not signed in. */
+    tabs?: typeof mainTabs;
 }) {
     const shown = activePage ?? currentPage;
     return (

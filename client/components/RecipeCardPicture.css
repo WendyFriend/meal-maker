@@ -60,7 +60,9 @@
     transition: transform 400ms var(--motion-ease);
 }
 
-.recipe-card-food > .meal-ingredient-thumbnail {
+/* The picture's frame sets its size, whatever list it sits in (and
+   whichever stylesheet loads first). */
+.recipe-card-picture .recipe-card-food > .meal-ingredient-thumbnail {
     flex: none;
     width: 100%;
     height: 100%;

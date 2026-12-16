@@ -12,6 +12,8 @@ import { DailyTargetsPage } from './DailyTargetsSheet';
 import ThemePage from './ThemePage';
 import SendFeedback from './SendFeedback';
 import BottomNavigation from './navigation/BottomNavigation';
+import TopNavigation from './navigation/TopNavigation';
+import FoodDatabase from './FoodDatabase';
 import {
     mainPageFromPath,
     mainPagePaths,
@@ -23,6 +25,7 @@ import {
     subPagePath,
     type MainPage,
     type Page,
+    guestTabs,
 } from './navigation/pages';
 import {
     useCallback,
@@ -1405,9 +1408,20 @@ function App() {
     }
 
     if (!user) {
+        // Someone not signed in has Create and Foods (the food database);
+        // any other address shows Create.
+        const guestFoods = currentPage === 'my-ingredients';
+        const guestTab =
+            currentPage === 'meal-photo'
+                ? undefined
+                : guestFoods
+                  ? 'my-ingredients'
+                  : 'meal-maker';
         return (
             <div className="app app-public" data-page={currentPage}>
-                <header className="page-header page-header-meal-maker">
+                <header
+                    className={`page-header page-header-meal-maker page-header-with-tabs${guestFoods ? ' page-header-titled-tab' : ''}`}
+                >
                     <div className="page-header-inner">
                         {currentPage === 'meal-photo' && (
                             <button
@@ -1420,11 +1434,28 @@ function App() {
                             </button>
                         )}
                         <Brand className="page-header-brand" />
+                        {guestTab && (
+                            <TopNavigation
+                                currentPage={guestTab}
+                                tabs={guestTabs}
+                                onNavigate={navigateToPage}
+                            />
+                        )}
                     </div>
                 </header>
-                <div className="page-transition page-transition-meal-maker">
-                    <main className="page-content page-content-meal-maker">
-                        {currentPage === 'meal-photo' && openPhoto ? (
+                <div
+                    className={`page-transition${guestFoods ? '' : ' page-transition-meal-maker'}`}
+                >
+                    <main
+                        className={`page-content ${guestFoods ? 'page-content-saved-collection' : 'page-content-meal-maker'}`}
+                    >
+                        {guestFoods ? (
+                            <FoodDatabase
+                                onStarAuthRequired={() =>
+                                    requestGuestAccount('save-ingredient')
+                                }
+                            />
+                        ) : currentPage === 'meal-photo' && openPhoto ? (
                             renderMealPhotoPage()
                         ) : (
                             <>
@@ -1448,6 +1479,13 @@ function App() {
                         )}
                     </main>
                 </div>
+                {guestTab && (
+                    <BottomNavigation
+                        currentPage={guestTab}
+                        tabs={guestTabs}
+                        onNavigate={navigateToPage}
+                    />
+                )}
                 {photoUndo.undoToast}
                 <PlusHost
                     userId={null}

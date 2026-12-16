@@ -19,6 +19,9 @@ import {
 } from './components/CollectionSelection';
 import SwipeableCollectionRow from './components/SwipeableCollectionRow';
 import SavedCollectionRow from './components/SavedCollectionRow';
+import CollectionSearchField, {
+    SearchIcon,
+} from './components/CollectionSearchField';
 import CollectionContextMenu from './components/CollectionContextMenu';
 import { contextMenuPosition } from './components/contextMenuPosition';
 import CollectionAddButton from './components/CollectionAddButton';
@@ -228,26 +231,16 @@ export default function MyIngredients({
     }
 
     const searchField = (
-        <div className="saved-collection-search-field">
-            <span className="saved-collection-search-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none">
-                    <circle cx="10.8" cy="10.8" r="6.8" />
-                    <path d="m16 16 4.2 4.2" />
-                </svg>
-            </span>
-            <input
-                className="saved-collection-search-input"
-                type="search"
-                value={search}
-                onChange={(event) => {
-                    setSearch(event.target.value);
-                    setOpenSwipeId(null);
-                    setIngredientMenu(null);
-                }}
-                placeholder="Search foods..."
-                aria-label="Search foods"
-            />
-        </div>
+        <CollectionSearchField
+            value={search}
+            onChange={(value) => {
+                setSearch(value);
+                setOpenSwipeId(null);
+                setIngredientMenu(null);
+            }}
+            placeholder="Search foods..."
+            label="Search foods"
+        />
     );
     const selectionActions = (
         <SelectionActions
@@ -468,10 +461,7 @@ export default function MyIngredients({
                                     <path d="M16 17V9m0 4c-4 0-6-2-6-6 4 0 6 2 6 6Zm0-2c0-4 2-6 6-6 0 4-2 6-6 6Z" />
                                 </svg>
                             ) : (
-                                <svg viewBox="0 0 24 24" fill="none">
-                                    <circle cx="10.8" cy="10.8" r="6.8" />
-                                    <path d="m16 16 4.2 4.2" />
-                                </svg>
+                                <SearchIcon />
                             )}
                         </div>
                         <p className="saved-collection-empty-title">

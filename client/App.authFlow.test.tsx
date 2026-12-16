@@ -5,6 +5,7 @@ import App from './App';
 import { getUserIngredients } from './services/ingredientService';
 import { saveRecipe } from './services/recipeService';
 import { mockPickerEnvironment } from './test/pickerEnvironment';
+import { searchNutritionLabFoods } from './services/foodSearchService';
 
 const auth = vi.hoisted(() => ({
     user: null as { id: string } | null,
@@ -20,6 +21,10 @@ vi.mock('./auth/useAuth', () => ({
 }));
 vi.mock('./services/ingredientService', () => ({
     getUserIngredients: vi.fn().mockResolvedValue([]),
+}));
+vi.mock('./services/foodSearchService', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('./services/foodSearchService')>()),
+    searchNutritionLabFoods: vi.fn(),
 }));
 vi.mock('./services/recipeService', () => ({
     saveRecipe: vi.fn().mockResolvedValue({ id: 'recipe-1' }),
@@ -47,9 +52,12 @@ it('offers returning and new users authentication before the guest trial', async
     expect(screen.getByText('Snap a photo.')).toBeVisible();
     expect(screen.getByText('Get your meal plan.')).toBeVisible();
     expect(screen.getByRole('region', { name: 'Meal maker' })).toBeVisible();
+    // Guests have Create and Foods (the food database) only.
     expect(
-        screen.queryByRole('navigation', { name: 'Primary' }),
-    ).not.toBeInTheDocument();
+        within(screen.getByRole('navigation', { name: 'Primary' }))
+            .getAllByRole('button')
+            .map((tab) => tab.textContent),
+    ).toEqual(['Create', 'Foods']);
     expect(getUserIngredients).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole('button', { name: 'Log in' }));
@@ -87,9 +95,6 @@ it('offers returning and new users authentication before the guest trial', async
         }),
     );
     expect(screen.getByRole('banner')).toBeVisible();
-    expect(
-        screen.queryByRole('navigation', { name: 'Primary' }),
-    ).not.toBeInTheDocument();
 
     auth.user = { id: 'user' };
     rerender(<App />);
@@ -357,4 +362,55 @@ it('asks guests to sign in when they star an ingredient', async () => {
     expect(
         screen.getByRole('button', { name: 'Save to My Foods' }),
     ).toHaveAttribute('aria-pressed', 'false');
+});
+
+it('lets guests look foods up in the database from Foods', async () => {
+    vi.mocked(searchNutritionLabFoods).mockResolvedValue([
+        {
+            fdcId: 170379,
+            name: 'Broccoli',
+            description: 'Broccoli, raw',
+            per100g: { kcal: 34, proteinG: 2.8, carbsG: 6.6, fatG: 0.4 },
+        },
+    ]);
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(
+        within(screen.getByRole('navigation', { name: 'Primary' })).getByRole(
+            'button',
+            { name: 'Foods' },
+        ),
+    );
+    expect(window.location.pathname).toBe('/my-foods');
+    expect(screen.getByRole('heading', { name: 'Foods' })).toBeVisible();
+    // Everyday foods to browse, narrowed by tags that combine.
+    expect(
+        screen.getByRole('heading', { name: 'Everyday foods' }),
+    ).toBeVisible();
+    expect(
+        screen.getByRole('button', { name: /Chicken breast/ }),
+    ).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Plant-based' }));
+    await user.click(screen.getByRole('button', { name: 'High protein' }));
+    expect(screen.getByRole('button', { name: 'Plant-based' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+    );
+    expect(
+        screen.queryByRole('button', { name: /Chicken breast/ }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Tofu, firm/ })).toBeVisible();
+
+    await user.type(
+        screen.getByRole('searchbox', { name: 'Search foods' }),
+        'broccoli',
+    );
+    await user.click(await screen.findByRole('button', { name: /Broccoli/ }));
+    await user.click(
+        await screen.findByRole('button', { name: 'Save to My Foods' }),
+    );
+    expect(
+        screen.getByRole('dialog', { name: 'Create your Meal Maker account' }),
+    ).toBeVisible();
 });

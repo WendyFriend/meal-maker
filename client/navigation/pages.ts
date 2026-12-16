@@ -173,3 +173,8 @@ export const mainTabs = (
         'profile',
     ] as const
 ).map((page: MainPage) => ({ page, label: tabLabels[page] }));
+
+/** Someone not signed in: Create, and Foods for the food database. */
+export const guestTabs = mainTabs.filter(
+    ({ page }) => page === 'meal-maker' || page === 'my-ingredients',
+);

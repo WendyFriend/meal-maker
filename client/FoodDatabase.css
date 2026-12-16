@@ -1,0 +1,70 @@
+/* Foods (signed out): tag pills over the everyday foods, as a shop's
+   category filters: outlined, the chosen one filled in ink (as Daily
+   targets' pills); one row that scrolls sideways where it doesn't fit. */
+.food-database-tags {
+    display: flex;
+    gap: 8px;
+    margin: 0 -16px;
+    padding: 0 16px 2px;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.food-database-tags::-webkit-scrollbar {
+    display: none;
+}
+
+.food-database-tags button {
+    flex: none;
+    min-height: 36px;
+    padding: 0 16px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--text-h-strong);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+        background-color 150ms ease,
+        border-color 150ms ease,
+        color 150ms ease;
+}
+
+.food-database-tags button:hover {
+    border-color: var(--text-h-strong);
+}
+
+.food-database-tags button[aria-pressed='true'] {
+    border-color: var(--text-h-strong);
+    background: var(--text-h-strong);
+    color: var(--surface);
+}
+
+.food-database-browse .food-lookup {
+    margin-top: 20px;
+}
+
+/* Wide screens: the pills sit under the search pill, lined up with it. */
+.collection-wide .food-database-tags {
+    margin: 0 0 4px;
+    padding: 0;
+    flex-wrap: wrap;
+}
+
+.food-database-none {
+    margin: 0;
+    padding: 32px 16px;
+    color: var(--text-muted);
+    font-size: 14px;
+    text-align: center;
+    animation: motion-fade-in var(--motion-fade) var(--motion-ease) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .food-database-none {
+        animation: none;
+    }
+}

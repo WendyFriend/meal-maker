@@ -26,6 +26,7 @@ import {
     SelectionToggle,
 } from './components/CollectionSelection';
 import SavedCollectionRow from './components/SavedCollectionRow';
+import CollectionSearchField from './components/CollectionSearchField';
 import './components/SavedCollection.css';
 import './MyMeals.css';
 import LoadingSpinner from './components/LoadingSpinner';
@@ -437,26 +438,16 @@ export default function MyMeals({
     });
 
     const searchField = (
-        <div className="saved-collection-search-field">
-            <span className="saved-collection-search-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none">
-                    <circle cx="10.8" cy="10.8" r="6.8" />
-                    <path d="m16 16 4.2 4.2" />
-                </svg>
-            </span>
-            <input
-                type="search"
-                className="saved-collection-search-input"
-                value={search}
-                onChange={(event) => {
-                    setSearch(event.target.value);
-                    setOpenSwipeId(null);
-                    setRecipeMenu(null);
-                }}
-                placeholder="Search meals..."
-                aria-label="Search meals"
-            />
-        </div>
+        <CollectionSearchField
+            value={search}
+            onChange={(value) => {
+                setSearch(value);
+                setOpenSwipeId(null);
+                setRecipeMenu(null);
+            }}
+            placeholder="Search meals..."
+            label="Search meals"
+        />
     );
 
     const selectionActions = (

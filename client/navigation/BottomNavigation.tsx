@@ -1,13 +1,16 @@
-import { mainTabs as tabs, type Page } from './pages';
+import { mainTabs, type Page } from './pages';
 import TabIcon from './TabIcon';
 import './BottomNavigation.css';
 
 export default function BottomNavigation({
     currentPage,
     onNavigate,
+    tabs = mainTabs,
 }: {
     currentPage: Page;
     onNavigate: (page: Page) => void;
+    /** Fewer tabs, for someone not signed in. */
+    tabs?: typeof mainTabs;
 }) {
     return (
         <nav className="bottom-navigation" aria-label="Main tabs">
