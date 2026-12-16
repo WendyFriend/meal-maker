@@ -8,6 +8,7 @@ import {
 import MicronutrientList from './MicronutrientList';
 import NutritionInfo from './NutritionInfo';
 import FiberRow from './FiberRow';
+import './MealMicronutrients.css';
 import TargetsSource from './TargetsSource';
 import { useDailyTargets } from '../../hooks/useDailyTargets';
 import NutrientFoodsSheet from './NutrientFoodsSheet';
@@ -38,19 +39,18 @@ function MealFiber({
 }) {
     const { total, contribution } = fiberTotal(ingredients);
     const { targets } = useDailyTargets();
-    const label = scope === 'day' ? 'Fibre' : 'Fiber';
     const missing = contribution.missing.length > 0;
     return (
         <FiberRow
             grams={total}
-            label={label}
+            label="Fibre"
             basis={scope === 'day' ? 'for this day' : 'in this meal'}
             missing={missing}
             onOpen={onOpen}
             trackWrapper={(track, percentageText) =>
                 (track || missing) && (
                     <MicronutrientContributors
-                        label={label}
+                        label="Fibre"
                         unit="g"
                         dailyValue={targets.fibre}
                         contribution={contribution}
@@ -74,15 +74,12 @@ export default function MealMicronutrients({
     ingredients,
     scope = 'meal',
     perServing = false,
-    foodSources = false,
     onNutritionFound,
 }: {
     ingredients: MealIngredient[];
     scope?: 'meal' | 'day';
     /** One serving of a batch recipe. */
     perServing?: boolean;
-    /** A nutrient's name opens the foods rich in it (My Diary). */
-    foodSources?: boolean;
     onNutritionFound?: (enrichments: RecipeNutritionEnrichment[]) => void;
 }) {
     const [openNutrient, setOpenNutrient] = useState<NutrientId | null>(null);
@@ -121,97 +118,98 @@ export default function MealMicronutrients({
             ? Object.fromEntries(MICRONUTRIENTS.map(({ key }) => [key, 0]))
             : knownTotals;
 
+    const scopeLabel =
+        scope === 'day' ? 'This day' : perServing ? 'Per serving' : 'This meal';
+
     return (
-        <section
-            className="ingredient-nutrition-details meal-micronutrients"
-            aria-label={
-                scope === 'day' ? 'Daily key nutrients' : 'Meal key nutrients'
-            }
-            aria-busy={loading}
-        >
-            <div className="ingredient-details-heading">
-                <div className="ingredient-details-title">
-                    <h3>Key nutrients</h3>
-                    <NutritionInfo label="About key nutrients">
-                        {' '}
-                        <p className="ingredient-details-note">
-                            Based on{' '}
-                            {scope === 'day'
-                                ? 'foods logged for this day'
-                                : 'the ingredient amounts above'}{' '}
-                            and <TargetsSource />. Missing ingredient data for
-                            vitamins and minerals is looked up from Nutrition
-                            Lab reference foods. Fiber uses available ingredient
-                            data. Totals include every ingredient with an
-                            available value; tap the nutrient bar to see which
-                            ingredients are excluded. N/A means no ingredient
-                            has an available value for that nutrient.
-                        </p>{' '}
-                    </NutritionInfo>
-                </div>
-                <span className="meal-micronutrients-heading-status">
-                    {scope === 'day'
-                        ? 'This day'
-                        : perServing
-                          ? 'Per serving'
-                          : 'This meal'}{' '}
-                    · % of target
-                    <span
-                        className="meal-micronutrients-loading-indicator"
-                        role={loading ? 'status' : undefined}
-                        aria-label={
-                            loading ? 'Updating key nutrients' : undefined
-                        }
-                    >
-                        {loading && <LoadingSpinner size="small" />}
-                    </span>
-                </span>
-            </div>
-            {failed.length > 0 && (
-                <p className="ingredient-details-note" role="status">
-                    Some ingredient data could not be loaded.{' '}
-                    <button type="button" onClick={retry}>
-                        Try again
-                    </button>
-                </p>
-            )}
-            {unmatchedNames.length > 0 && (
-                <p className="ingredient-details-note" role="status">
-                    No matching food found for {unmatchedNames.join(', ')}.
-                </p>
-            )}
-            <MicronutrientList
-                leadingItem={
-                    <MealFiber
-                        ingredients={ingredients}
-                        scope={scope}
-                        onOpen={
-                            foodSources
-                                ? () => setOpenNutrient('fibre')
-                                : undefined
-                        }
-                    />
+        <div className="key-nutrients-card">
+            <section
+                className="ingredient-nutrition-details meal-micronutrients"
+                aria-label={
+                    scope === 'day'
+                        ? 'Daily key nutrients'
+                        : 'Meal key nutrients'
                 }
-                onOpen={foodSources ? setOpenNutrient : undefined}
-                amounts={totals}
-                basis={scope === 'day' ? 'for this day' : 'in this meal'}
-                contributions={contributions}
-                contributionScope={scope === 'day' ? 'this day' : 'this meal'}
-            />
-            {openNutrient && (
-                <NutrientFoodsSheet
-                    id={openNutrient}
-                    amount={
-                        openNutrient === 'fibre'
-                            ? ingredients.length
-                                ? fiberTotal(ingredients).total
-                                : 0
-                            : totals[openNutrient]
+                aria-busy={loading}
+            >
+                <div className="ingredient-details-heading">
+                    <div className="ingredient-details-title">
+                        <h3>Key nutrients</h3>
+                        <NutritionInfo label="About key nutrients">
+                            {' '}
+                            <p className="ingredient-details-note">
+                                Based on{' '}
+                                {scope === 'day'
+                                    ? 'foods logged for this day'
+                                    : 'the ingredient amounts above'}{' '}
+                                and <TargetsSource />. Missing ingredient data
+                                for vitamins and minerals is looked up from
+                                Nutrition Lab reference foods. Fibre uses
+                                available ingredient data. Totals include every
+                                ingredient with an available value; tap the
+                                nutrient bar to see which ingredients are
+                                excluded. N/A means no ingredient has an
+                                available value for that nutrient.
+                            </p>{' '}
+                        </NutritionInfo>
+                    </div>
+                    <span className="meal-micronutrients-heading-status">
+                        {scopeLabel} · % of target
+                        <span
+                            className="meal-micronutrients-loading-indicator"
+                            role={loading ? 'status' : undefined}
+                            aria-label={
+                                loading ? 'Updating key nutrients' : undefined
+                            }
+                        >
+                            {loading && <LoadingSpinner size="small" />}
+                        </span>
+                    </span>
+                </div>
+                {failed.length > 0 && (
+                    <p className="ingredient-details-note" role="status">
+                        Some ingredient data could not be loaded.{' '}
+                        <button type="button" onClick={retry}>
+                            Try again
+                        </button>
+                    </p>
+                )}
+                {unmatchedNames.length > 0 && (
+                    <p className="ingredient-details-note" role="status">
+                        No matching food found for {unmatchedNames.join(', ')}.
+                    </p>
+                )}
+                <MicronutrientList
+                    leadingItem={
+                        <MealFiber
+                            ingredients={ingredients}
+                            scope={scope}
+                            onOpen={() => setOpenNutrient('fibre')}
+                        />
                     }
-                    scopeLabel={scope === 'day' ? 'This day' : 'This meal'}
-                    onClose={() => setOpenNutrient(null)}
+                    onOpen={setOpenNutrient}
+                    amounts={totals}
+                    basis={scope === 'day' ? 'for this day' : 'in this meal'}
+                    contributions={contributions}
+                    contributionScope={
+                        scope === 'day' ? 'this day' : 'this meal'
+                    }
                 />
-            )}
-        </section>
+                {openNutrient && (
+                    <NutrientFoodsSheet
+                        id={openNutrient}
+                        amount={
+                            openNutrient === 'fibre'
+                                ? ingredients.length
+                                    ? fiberTotal(ingredients).total
+                                    : 0
+                                : totals[openNutrient]
+                        }
+                        scopeLabel={scopeLabel}
+                        onClose={() => setOpenNutrient(null)}
+                    />
+                )}
+            </section>
+        </div>
     );
 }

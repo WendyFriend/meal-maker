@@ -238,8 +238,7 @@
     list-style: none;
 }
 
-.journal-nutrition-card,
-.journal-nutrients-card {
+.journal-nutrition-card {
     border: 1px solid rgb(var(--shadow-rgb) / 7%);
     border-radius: 16px;
     background: rgb(255 255 255 / 78%);
@@ -1154,23 +1153,6 @@
     margin: 0;
     padding: 0;
     list-style: none;
-}
-
-.journal-nutrients-card {
-    padding: 12px;
-    margin-bottom: 8px;
-}
-
-.journal-nutrients-card .meal-micronutrients.ingredient-nutrition-details {
-    margin: 0;
-}
-
-.journal-nutrients-card .ingredient-details-heading {
-    margin-bottom: 8px;
-}
-
-.journal-nutrients-card .ingredient-micronutrients {
-    margin-bottom: 0;
 }
 
 .journal-empty {

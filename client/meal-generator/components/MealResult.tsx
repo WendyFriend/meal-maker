@@ -289,8 +289,11 @@ export default function MealResult({
         onAuthRequired?.('save-meal'),
     );
     // The highlights' vitamins and minerals (shared cache with Key Nutrients).
+    const highlightsCard = listing && !recipeListing;
     const { data: micronutrientLookups } = useMicronutrientLookup(
-        listing ? meal.ingredients.filter(({ weight }) => weight > 0) : [],
+        highlightsCard
+            ? meal.ingredients.filter(({ weight }) => weight > 0)
+            : [],
     );
     const [openSwipeIndex, setOpenSwipeIndex] = useState<number | null>(null);
     const renameKeys = useSheetRenameKeys();
@@ -411,7 +414,7 @@ export default function MealResult({
     }
 
     const highlights =
-        listing && !incompleteNutrition
+        highlightsCard && !incompleteNutrition
             ? mealHighlights({
                   calories: nutrition.calories,
                   protein: nutrition.protein,
@@ -671,7 +674,6 @@ export default function MealResult({
                 active={activeTab === 'nutrients'}
                 tabbed={!showAllSections}
             >
-                {recipeListing && highlightList}
                 {(!creating || meal.ingredients.length > 0) && (
                     <div className="meal-nutrition-section">
                         <MealMicronutrients

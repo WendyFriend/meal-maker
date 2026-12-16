@@ -1,8 +1,15 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import {
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+    within,
+} from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import type { MealIngredient } from '../../../shared/types/types';
 import { useMicronutrientLookup } from '../../hooks/useMicronutrientLookup';
 import MealMicronutrients from './MealMicronutrients';
+import { mockPickerEnvironment } from '../../test/pickerEnvironment';
 
 vi.mock('../../hooks/useMicronutrientLookup', () => ({
     useMicronutrientLookup: vi.fn(),
@@ -174,7 +181,7 @@ it('shows fiber before iron, scales it by portion, and keeps missing fiber disti
     expect(
         within(section).getByRole('heading', { name: 'Key nutrients' }),
     ).toBeInTheDocument();
-    const fiberRow = within(section).getAllByText('Fiber')[0].closest('li')!;
+    const fiberRow = within(section).getAllByText('Fibre')[0].closest('li')!;
     const ironRow = within(section)
         .getByRole('button', { name: 'Iron' })
         .closest('li')!;
@@ -185,14 +192,14 @@ it('shows fiber before iron, scales it by portion, and keeps missing fiber disti
     expect(fiberRow).toHaveTextContent('5 g');
     expect(
         within(fiberRow).getByRole('progressbar', {
-            name: 'Fiber daily target in this meal',
+            name: 'Fibre daily target in this meal',
         }),
     ).toHaveAttribute(
         'aria-valuetext',
         '13% of your daily target from ingredients with available data',
     );
     const popup = within(fiberRow).getByRole('button', {
-        name: /Fiber: 13% of your daily target. Show contributing and missing ingredients/,
+        name: /Fibre: 13% of your daily target. Show contributing and missing ingredients/,
     }).nextElementSibling!;
     expect(popup).toHaveTextContent('Oats');
     expect(popup).toHaveTextContent('Unknown food');
@@ -231,4 +238,18 @@ it('includes lookup values in a partial total and treats measured zero as availa
     const missingData = popup.querySelector('.micronutrient-missing-data')!;
     expect(missingData).toHaveTextContent('Unknown food');
     expect(missingData).not.toHaveTextContent('Tofu');
+});
+
+it('opens the foods rich in a nutrient from a meal, per serving', () => {
+    render(
+        <MealMicronutrients
+            ingredients={[{ ...base, name: 'Oats', weight: 50 }]}
+            perServing
+        />,
+    );
+    mockPickerEnvironment();
+    fireEvent.click(screen.getByRole('button', { name: 'Iron' }));
+    expect(
+        screen.getByRole('dialog', { name: 'Foods rich in iron' }),
+    ).toHaveTextContent('Per serving');
 });

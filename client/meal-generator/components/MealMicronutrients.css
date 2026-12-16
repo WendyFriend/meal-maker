@@ -1,0 +1,22 @@
+/* Key nutrients sits on its own soft card wherever it shows (My Diary,
+   Meal Maker's result, Recipe Detail, plan meals, Create Recipe). */
+.key-nutrients-card {
+    margin-bottom: 8px;
+    padding: 12px;
+    border: 1px solid rgb(var(--shadow-rgb) / 7%);
+    border-radius: 16px;
+    background: rgb(255 255 255 / 78%);
+    box-shadow: 0 3px 12px rgb(var(--shadow-rgb) / 4%);
+}
+
+.key-nutrients-card .meal-micronutrients.ingredient-nutrition-details {
+    margin: 0;
+}
+
+.key-nutrients-card .ingredient-details-heading {
+    margin-bottom: 8px;
+}
+
+.key-nutrients-card .ingredient-micronutrients {
+    margin-bottom: 0;
+}

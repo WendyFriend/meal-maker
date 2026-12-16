@@ -892,83 +892,11 @@ button.ingredient-name-button:focus-visible {
     }
 }
 
-/* Key Nutrients on Meal Maker's wide result, as Airbnb's "What this place offers":
-   two columns of tiles, each led by its nutrient's icon in its own colour
-   (as in the highlights card), the amount, then a bar of the Daily Value
-   in that colour. */
-.meal-result-listing:not(.meal-result-listing-recipe)
-    .meal-micronutrients
-    .ingredient-micronutrients {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-    align-items: start;
-}
-
-.meal-result-listing:not(.meal-result-listing-recipe)
-    .meal-micronutrients
-    .ingredient-micronutrients
-    > li {
-    padding: 14px 16px 16px;
-    border: 1px solid var(--border-hairline);
-    border-radius: 16px;
-    background: var(--surface);
-    animation: motion-content-in var(--motion-screen) var(--motion-ease) both;
-    transition:
-        border-color 150ms ease,
-        box-shadow 150ms ease;
-}
-
-.meal-result-listing:not(.meal-result-listing-recipe)
-    .meal-micronutrients
-    .ingredient-micronutrients
-    > li:hover {
-    border-color: color-mix(in srgb, var(--nutrient-color) 35%, transparent);
-    box-shadow: 0 6px 18px rgb(var(--shadow-rgb) / 8%);
-}
-
-.meal-result-listing:not(.meal-result-listing-recipe)
-    .meal-micronutrients
-    .ingredient-micronutrient-label {
-    gap: 12px;
-    margin-bottom: 10px;
-    font-size: 15px;
-}
-
-.meal-result-listing:not(.meal-result-listing-recipe)
-    .meal-micronutrients
-    .ingredient-micronutrient-icon {
-    width: 36px;
-    height: 36px;
-    padding: 8px;
-}
-
-.meal-result-listing:not(.meal-result-listing-recipe)
-    .meal-micronutrients
-    .ingredient-micronutrient-trigger {
-    font-size: 15px;
-}
-
-.meal-result-listing:not(.meal-result-listing-recipe)
-    .meal-micronutrients
-    progress {
-    height: 6px;
-}
-
-.meal-result-listing:not(.meal-result-listing-recipe)
-    .meal-micronutrients
-    .ingredient-micronutrient-track
-    > span {
-    color: color-mix(in srgb, var(--nutrient-color) 70%, var(--text-h));
-    font-size: 12px;
-    font-weight: var(--font-weight-semibold);
-}
-
 /* Recipe Detail's listing (`listingVariant="recipe"`): one reading
    column, no side card. Its one action (Add to My Diary, or Save to My
    Recipes for a diary meal) is a coral pill at the end of the title row,
-   as Airbnb puts Share and Save beside a listing's title; the highlights
-   lead Key Nutrients, two to a row, and its nutrients stay one per row as
-   on My Diary; step photos sit in the middle of the column. */
+   as Airbnb puts Share and Save beside a listing's title; step photos sit
+   in the middle of the column. */
 .meal-result-listing-recipe {
     max-width: 760px;
 }
@@ -984,11 +912,6 @@ button.ingredient-name-button:focus-visible {
     padding: 0 20px 0 16px;
     border-radius: 999px;
     font-size: 15px;
-}
-
-.meal-result-listing-recipe .meal-result-panel > .meal-highlights {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    margin: 4px 0 28px;
 }
 
 .meal-result-listing-recipe :is(.recipe-step-photos, .recipe-step-photo-add) {
@@ -1102,7 +1025,6 @@ button.ingredient-name-button:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .meal-result-listing .meal-micronutrients .ingredient-micronutrients > li,
     .meal-result-timeline .recipe-step {
         animation: none;
     }

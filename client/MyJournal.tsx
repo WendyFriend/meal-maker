@@ -2244,13 +2244,10 @@ export default function MyJournal({
                         hidden={view !== 'nutrients'}
                     >
                         {view === 'nutrients' && (
-                            <div className="journal-nutrients-card">
-                                <MealMicronutrients
-                                    ingredients={ingredients}
-                                    scope="day"
-                                    foodSources
-                                />
-                            </div>
+                            <MealMicronutrients
+                                ingredients={ingredients}
+                                scope="day"
+                            />
                         )}
                     </div>
                 </>
