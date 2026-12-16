@@ -1,6 +1,13 @@
 import { expect, it } from 'vitest';
 import type { JournalEntry } from '../../shared/types/journal';
-import { averageDay, chartMax, weekDays, weekStart, weekTotals } from './week';
+import {
+    averageDay,
+    averageDayIngredients,
+    chartMax,
+    weekDays,
+    weekStart,
+    weekTotals,
+} from './week';
 import { addDays } from './nutrition';
 import { macroShares } from '../utils/nutrition';
 
@@ -81,4 +88,17 @@ it('splits the calories by macro and rounds the chart up', () => {
     expect(chartMax([1800, 2380])).toBe(2500);
     expect(chartMax([2400])).toBe(3000);
     expect(chartMax([])).toBe(2000);
+});
+
+it('makes the week one average day of foods for Key nutrients', () => {
+    const days = weekDays('2026-11-23');
+    const foods = averageDayIngredients(days, [
+        meal('2026-11-23', 8, 100),
+        meal('2026-11-23', 18, 300),
+        meal('2026-11-25', 8, 200),
+    ]);
+    // Oats once, 600 g over the two days logged.
+    expect(foods).toHaveLength(1);
+    expect(foods[0]).toMatchObject({ name: 'Oats', weight: 300 });
+    expect(averageDayIngredients(days, [])).toEqual([]);
 });

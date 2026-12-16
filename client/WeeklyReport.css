@@ -417,3 +417,8 @@
         transition: none;
     }
 }
+
+/* Key nutrients for the average day or the chosen one, on My Diary's card. */
+.weekly-report-nutrients {
+    margin-top: var(--space-6);
+}

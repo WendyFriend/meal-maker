@@ -4,6 +4,8 @@ import {
     totalFiber,
     totalNutrition,
 } from '../utils/nutrition';
+import type { MealIngredient } from '../../shared/types/types';
+import { combineFoods } from './foodList';
 import { addDays, dateOfDay, localDateValue } from './nutrition';
 
 /** The Monday starting the week that holds `day` (weeks run Mon–Sun). */
@@ -27,15 +29,38 @@ export type DayTotals = {
     fiber: number;
 };
 
+/** Everything eaten on a local day, across its meals. */
+export function dayIngredients(day: string, entries: JournalEntry[]) {
+    return entries
+        .filter((entry) => localDateValue(new Date(entry.eatenAt)) === day)
+        .flatMap((entry) => entry.ingredients);
+}
+
+/**
+ * The week's foods as one average day (over the days with something logged,
+ * as `averageDay`): each food once, its portions added up and shared out.
+ */
+export function averageDayIngredients(
+    days: string[],
+    entries: JournalEntry[],
+): MealIngredient[] {
+    const eaten = days.map((day) => dayIngredients(day, entries));
+    const logged = eaten.filter((foods) => foods.length > 0).length;
+    return logged
+        ? combineFoods(eaten.flat()).map((food) => ({
+              ...food,
+              weight: food.weight / logged,
+          }))
+        : [];
+}
+
 /** Each day's totals, by the local day each meal was eaten. */
 export function weekTotals(
     days: string[],
     entries: JournalEntry[],
 ): DayTotals[] {
     return days.map((day) => {
-        const ingredients = entries
-            .filter((entry) => localDateValue(new Date(entry.eatenAt)) === day)
-            .flatMap((entry) => entry.ingredients);
+        const ingredients = dayIngredients(day, entries);
         const totals = totalNutrition(knownNutritionIngredients(ingredients));
         return {
             day,

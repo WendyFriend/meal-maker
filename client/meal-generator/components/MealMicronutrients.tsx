@@ -25,6 +25,33 @@ import {
     type RecipeNutritionEnrichment,
 } from '../../utils/recipeNutrition';
 
+type Scope = 'meal' | 'day' | 'week';
+
+/** How each scope is named: on the card, in the foods sheet and contributors. */
+const SCOPES = {
+    meal: {
+        region: 'Meal key nutrients',
+        source: 'the ingredient amounts above',
+        heading: 'This meal',
+        basis: 'in this meal',
+        contributors: 'this meal',
+    },
+    day: {
+        region: 'Daily key nutrients',
+        source: 'foods logged for this day',
+        heading: 'This day',
+        basis: 'for this day',
+        contributors: 'this day',
+    },
+    week: {
+        region: 'Weekly key nutrients',
+        source: 'foods logged this week, averaged over the days logged',
+        heading: 'Daily average',
+        basis: 'per day on average',
+        contributors: 'an average day',
+    },
+} satisfies Record<Scope, Record<string, string>>;
+
 const fiberTotal = (ingredients: MealIngredient[]) =>
     nutrientTotal(ingredients, ({ fiberPer100g }) => fiberPer100g);
 
@@ -34,7 +61,7 @@ function MealFiber({
     onOpen,
 }: {
     ingredients: MealIngredient[];
-    scope: 'meal' | 'day';
+    scope: Scope;
     onOpen?: () => void;
 }) {
     const { total, contribution } = fiberTotal(ingredients);
@@ -44,7 +71,7 @@ function MealFiber({
         <FiberRow
             grams={total}
             label="Fibre"
-            basis={scope === 'day' ? 'for this day' : 'in this meal'}
+            basis={SCOPES[scope].basis}
             missing={missing}
             onOpen={onOpen}
             trackWrapper={(track, percentageText) =>
@@ -54,7 +81,7 @@ function MealFiber({
                         unit="g"
                         dailyValue={targets.fibre}
                         contribution={contribution}
-                        scopeLabel={scope === 'day' ? 'this day' : 'this meal'}
+                        scopeLabel={SCOPES[scope].contributors}
                         percentageText={track ? percentageText : 'N/A'}
                         trigger={
                             track || (
@@ -77,7 +104,8 @@ export default function MealMicronutrients({
     onNutritionFound,
 }: {
     ingredients: MealIngredient[];
-    scope?: 'meal' | 'day';
+    /** A meal, a day, or a week's daily average (Weekly Report). */
+    scope?: Scope;
     /** One serving of a batch recipe. */
     perServing?: boolean;
     onNutritionFound?: (enrichments: RecipeNutritionEnrichment[]) => void;
@@ -114,22 +142,18 @@ export default function MealMicronutrients({
     );
     // An empty day has nothing in it: zero, not unknown.
     const totals: MicronutrientValues =
-        scope === 'day' && ingredients.length === 0
+        scope !== 'meal' && ingredients.length === 0
             ? Object.fromEntries(MICRONUTRIENTS.map(({ key }) => [key, 0]))
             : knownTotals;
 
-    const scopeLabel =
-        scope === 'day' ? 'This day' : perServing ? 'Per serving' : 'This meal';
+    const names = SCOPES[scope];
+    const scopeLabel = perServing ? 'Per serving' : names.heading;
 
     return (
         <div className="key-nutrients-card">
             <section
                 className="ingredient-nutrition-details meal-micronutrients"
-                aria-label={
-                    scope === 'day'
-                        ? 'Daily key nutrients'
-                        : 'Meal key nutrients'
-                }
+                aria-label={names.region}
                 aria-busy={loading}
             >
                 <div className="ingredient-details-heading">
@@ -138,18 +162,15 @@ export default function MealMicronutrients({
                         <NutritionInfo label="About key nutrients">
                             {' '}
                             <p className="ingredient-details-note">
-                                Based on{' '}
-                                {scope === 'day'
-                                    ? 'foods logged for this day'
-                                    : 'the ingredient amounts above'}{' '}
-                                and <TargetsSource />. Missing ingredient data
-                                for vitamins and minerals is looked up from
-                                Nutrition Lab reference foods. Fibre uses
-                                available ingredient data. Totals include every
-                                ingredient with an available value; tap the
-                                nutrient bar to see which ingredients are
-                                excluded. N/A means no ingredient has an
-                                available value for that nutrient.
+                                Based on {names.source} and <TargetsSource />.
+                                Missing ingredient data for vitamins and
+                                minerals is looked up from Nutrition Lab
+                                reference foods. Fibre uses available ingredient
+                                data. Totals include every ingredient with an
+                                available value; tap the nutrient bar to see
+                                which ingredients are excluded. N/A means no
+                                ingredient has an available value for that
+                                nutrient.
                             </p>{' '}
                         </NutritionInfo>
                     </div>
@@ -189,11 +210,9 @@ export default function MealMicronutrients({
                     }
                     onOpen={setOpenNutrient}
                     amounts={totals}
-                    basis={scope === 'day' ? 'for this day' : 'in this meal'}
+                    basis={names.basis}
                     contributions={contributions}
-                    contributionScope={
-                        scope === 'day' ? 'this day' : 'this meal'
-                    }
+                    contributionScope={names.contributors}
                 />
                 {openNutrient && (
                     <NutrientFoodsSheet

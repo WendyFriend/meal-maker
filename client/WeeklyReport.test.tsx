@@ -8,6 +8,16 @@ vi.mock('./services/journalService', () => ({
     getJournalEntriesBetween: vi.fn(),
 }));
 
+vi.mock('./hooks/useMicronutrientLookup', () => ({
+    useMicronutrientLookup: () => ({
+        data: {},
+        loading: false,
+        failed: [],
+        unmatched: [],
+        retry: vi.fn(),
+    }),
+}));
+
 const oats = (grams: number) => ({
     name: 'Oats',
     weight: grams,
@@ -48,6 +58,12 @@ it('shows the daily average, a bar per day, and a tapped day', async () => {
 
     expect(await screen.findByText('1,600')).toBeInTheDocument();
     expect(screen.getByText('2 of 7 days logged')).toBeInTheDocument();
+    // Key nutrients for the average day: 400 g of oats, 40 g of fibre.
+    const nutrients = screen.getByRole('region', {
+        name: 'Weekly key nutrients',
+    });
+    expect(within(nutrients).getByText(/Daily average/)).toBeInTheDocument();
+    expect(within(nutrients).getAllByText(/40 g/).length).toBeGreaterThan(0);
     expect(getJournalEntriesBetween).toHaveBeenCalledWith(
         new Date(2026, 10, 23).toISOString(),
         new Date(2026, 10, 30).toISOString(),
@@ -62,6 +78,9 @@ it('shows the daily average, a bar per day, and a tapped day', async () => {
     expect(screen.getByText('2,000')).toBeInTheDocument();
     const macros = screen.getByRole('region', { name: 'Monday’s macros' });
     expect(within(macros).getByText('300 g')).toBeInTheDocument();
+    expect(
+        screen.getByRole('region', { name: 'Daily key nutrients' }),
+    ).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /^Monday/ }));
     expect(screen.getByText('1,600')).toBeInTheDocument();

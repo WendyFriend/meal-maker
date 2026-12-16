@@ -9,7 +9,9 @@ import {
 } from './journal/nutrition';
 import {
     averageDay,
+    averageDayIngredients,
     chartMax,
+    dayIngredients,
     weekDays,
     weekStart,
     weekTotals,
@@ -18,6 +20,7 @@ import {
 import { getJournalEntriesBetween } from './services/journalService';
 import { macroShares } from './utils/nutrition';
 import ChevronIcon from './components/ChevronIcon';
+import MealMicronutrients from './meal-generator/components/MealMicronutrients';
 import PlusLock from './plus/PlusLock';
 import { usePlus } from './plus/plus';
 import './WeeklyReport.css';
@@ -92,10 +95,9 @@ export default function WeeklyReport({
 
     const current = data?.start === start ? data : undefined;
     const days = weekDays(start);
+    const entries = current && 'entries' in current ? current.entries : [];
     const totals =
-        current && 'entries' in current
-            ? weekTotals(days, current.entries)
-            : undefined;
+        current && 'entries' in current ? weekTotals(days, entries) : undefined;
     const average = totals && averageDay(totals);
     const shown = totals?.find((day) => day.day === selected);
     const isThisWeek = start === weekStart(today);
@@ -206,6 +208,16 @@ export default function WeeklyReport({
                             values={shown ?? average}
                             empty={shown ? !shown.logged : !average.loggedDays}
                         />
+                        <div className="weekly-report-nutrients">
+                            <MealMicronutrients
+                                ingredients={
+                                    shown
+                                        ? dayIngredients(shown.day, entries)
+                                        : averageDayIngredients(days, entries)
+                                }
+                                scope={shown ? 'day' : 'week'}
+                            />
+                        </div>
                     </div>
                 )}
             </div>
