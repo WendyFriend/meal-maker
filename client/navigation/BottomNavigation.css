@@ -3,9 +3,10 @@
 }
 
 @media (max-width: 640px) {
+    /* The tabs share the bar equally, however many there are (signed
+       out: Create and Foods), as iOS's tab bars spread theirs. */
     .bottom-navigation {
-        display: grid;
-        grid-template-columns: repeat(5, minmax(0, 1fr));
+        display: flex;
         flex: 0 0 auto;
         width: 100%;
         min-height: calc(64px + env(safe-area-inset-bottom));
@@ -16,6 +17,7 @@
     }
 
     .bottom-navigation-tab {
+        flex: 1 1 0;
         display: flex;
         flex-direction: column;
         align-items: center;

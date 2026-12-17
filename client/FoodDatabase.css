@@ -72,13 +72,86 @@
     background: var(--nutrient-color);
 }
 
+/* No food has every chosen tag, as Airbnb's "No exact matches": a food
+   for each tag fanned like cards, the title, and an outlined button. */
 .food-database-none {
-    margin: 0;
-    padding: 32px 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 16px 24px;
     color: var(--text-muted);
-    font-size: 14px;
     text-align: center;
     animation: motion-fade-in var(--motion-fade) var(--motion-ease) both;
+}
+
+.food-database-none p {
+    margin: 0;
+}
+
+.food-database-none-pictures {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 24px;
+}
+
+.food-database-none-pictures > span {
+    display: grid;
+    place-items: center;
+    width: 84px;
+    height: 84px;
+    overflow: hidden;
+    border: 1px solid var(--border-hairline);
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 0 6px 18px rgb(var(--shadow-rgb) / 12%);
+}
+
+.food-database-none-pictures > span + span {
+    margin-left: -18px;
+}
+
+.food-database-none-pictures[data-count='2'] > span:first-child,
+.food-database-none-pictures[data-count='3'] > span:first-child {
+    rotate: -8deg;
+    translate: 0 6px;
+}
+
+.food-database-none-pictures[data-count='2'] > span:last-child,
+.food-database-none-pictures[data-count='3'] > span:last-child {
+    rotate: 8deg;
+    translate: 0 6px;
+}
+
+.food-database-none-pictures[data-count='3'] > span:nth-child(2) {
+    z-index: 1;
+}
+
+.food-database-none-pictures .meal-ingredient-thumbnail {
+    width: 100%;
+    height: 100%;
+    flex-basis: auto;
+    border-radius: 0;
+    object-fit: contain;
+    scale: 1.15;
+}
+
+.food-database-none button {
+    min-height: 44px;
+    margin-top: 20px;
+    padding: 0 22px;
+    border: 1px solid var(--text-h-strong);
+    border-radius: 10px;
+    background: transparent;
+    color: var(--text-h-strong);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 150ms ease;
+}
+
+.food-database-none button:hover {
+    background: var(--chip-bg);
 }
 
 @media (prefers-reduced-motion: reduce) {

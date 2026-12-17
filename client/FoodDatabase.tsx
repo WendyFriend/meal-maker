@@ -11,6 +11,7 @@ import {
     ingredientDraftFromFoodSearch,
     type FoodSearchResult,
 } from './services/foodSearchService';
+import IngredientThumbnail from './meal-generator/components/IngredientThumbnail';
 import { LISTING_QUERY } from './utils/breakpoints';
 import {
     browseFoods,
@@ -113,10 +114,10 @@ export default function FoodDatabase({
                         data-nutrient={rich?.nutrient}
                     >
                         {browsed.length === 0 && (
-                            <p className="food-database-none">
-                                No everyday foods are all of these. Try fewer
-                                filters, or search.
-                            </p>
+                            <NoMatches
+                                tags={tags}
+                                onClear={() => setTags([])}
+                            />
                         )}
                         <FoodLookupResults
                             title={heading}
@@ -203,5 +204,49 @@ function richDetail({ rich }: BrowsedFood, most: number) {
                 <span style={{ width: `${share}%` }} />
             </span>
         </>
+    );
+}
+
+/**
+ * No food has every chosen tag, as Airbnb's "No exact matches": a picture
+ * of one food for each tag (what each would have shown alone, fanned like
+ * cards), and a way to remove them all.
+ */
+function NoMatches({
+    tags,
+    onClear,
+}: {
+    tags: FoodTag[];
+    onClear: () => void;
+}) {
+    const pictures: BrowsedFood[] = [];
+    for (const tag of tags.slice(0, 3)) {
+        const food = browseFoods([tag]).find(
+            ({ fdcId }) => !pictures.some((shown) => shown.fdcId === fdcId),
+        );
+        if (food) pictures.push(food);
+    }
+    return (
+        <div className="food-database-none" role="status">
+            <div
+                className="food-database-none-pictures"
+                data-count={pictures.length}
+                aria-hidden="true"
+            >
+                {pictures.map((food) => (
+                    <span key={food.fdcId}>
+                        <IngredientThumbnail
+                            name={food.name}
+                            fdcId={food.fdcId}
+                            size={128}
+                        />
+                    </span>
+                ))}
+            </div>
+            <p className="saved-collection-empty-title">No exact matches</p>
+            <button type="button" onClick={onClear}>
+                Remove all filters
+            </button>
+        </div>
     );
 }

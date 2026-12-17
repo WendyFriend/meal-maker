@@ -9,22 +9,24 @@ export default function TabIcon({
     active: boolean;
 }) {
     if (page === 'meal-maker')
+        // A pot with its lid on, steaming: the top tabs' pot (TabIllustration).
         return (
             <svg viewBox="0 0 24 24" aria-hidden="true">
-                {active ? (
-                    <>
-                        <path
-                            className="bottom-navigation-icon-fill"
-                            d="M12 2.8 2.8 10v10.2c0 .7.5 1.2 1.2 1.2h16c.7 0 1.2-.5 1.2-1.2V10L12 2.8Z"
-                        />
-                        <path
-                            className="bottom-navigation-icon-cutout"
-                            d="M9.5 21.4v-7h5v7"
-                        />
-                    </>
-                ) : (
-                    <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1V10Z" />
-                )}
+                <path d="M9.5 1.8c-.8.8.8 1.6 0 2.4m5-2.4c-.8.8.8 1.6 0 2.4" />
+                <path
+                    className={
+                        active ? 'bottom-navigation-icon-fill' : undefined
+                    }
+                    d="M4 10.5c0-2.2 3.6-3.6 8-3.6s8 1.4 8 3.6Z"
+                />
+                <path d="M12 5.2v1.7" />
+                <path
+                    className={
+                        active ? 'bottom-navigation-icon-fill' : undefined
+                    }
+                    d="M5 13h14v5a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3Z"
+                />
+                <path d="M2.5 14.5H5m14 0h2.5" />
             </svg>
         );
     if (page === 'my-journal')

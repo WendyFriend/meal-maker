@@ -402,6 +402,19 @@ it('lets guests look foods up in the database from Foods', async () => {
     ).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Tofu, firm/ })).toBeVisible();
 
+    // No food has every tag: offer to clear them.
+    await user.click(screen.getByRole('button', { name: 'Plant-based' }));
+    await user.click(screen.getByRole('button', { name: 'High protein' }));
+    await user.click(screen.getByRole('button', { name: 'High fibre' }));
+    await user.click(screen.getByRole('button', { name: 'Low carb' }));
+    expect(screen.getByText('No exact matches')).toBeVisible();
+    await user.click(
+        screen.getByRole('button', { name: 'Remove all filters' }),
+    );
+    expect(
+        screen.getByRole('heading', { name: 'Everyday foods' }),
+    ).toBeVisible();
+
     await user.type(
         screen.getByRole('searchbox', { name: 'Search foods' }),
         'broccoli',
