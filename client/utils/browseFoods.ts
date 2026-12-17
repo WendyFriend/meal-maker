@@ -1,5 +1,6 @@
 import type { FoodSearchResult } from '../services/foodSearchService';
 import { FIBER_DAILY_VALUE_GRAMS } from '../../shared/micronutrients';
+import { NUTRIENT_FOODS, nutrientFacts, perServing } from './nutrientFoods';
 
 /**
  * Who can eat a food: plant-based (vegan), vegetarian (with dairy or
@@ -13,7 +14,9 @@ type Diet = 'plant' | 'veg' | 'meat';
  * (pictures checked: each is in `NUTRIENT_FOODS` or `COMMON_FOODS`).
  * Protein first, then dairy, grains, vegetables, fruit, nuts and seeds.
  */
-const BROWSE_FOODS: (FoodSearchResult & { diet: Diet })[] = [
+type BrowseFood = FoodSearchResult & { diet: Diet };
+
+const BROWSE_FOODS: BrowseFood[] = [
     {
         name: 'Eggs',
         fdcId: 173424,
@@ -652,10 +655,281 @@ const BROWSE_FOODS: (FoodSearchResult & { diet: Diet })[] = [
     },
 ];
 
-export type FoodTag =
-    'plant-based' | 'vegetarian' | 'high-protein' | 'high-fibre' | 'low-carb';
+/**
+ * The other plant foods on Key nutrients' "Foods rich in" lists for iron,
+ * calcium and zinc (`NUTRIENT_FOODS`), reached only through their tags:
+ * USDA SR Legacy per-100 g values as above.
+ */
+const RICH_FOODS: BrowseFood[] = [
+    {
+        name: 'Soybeans, cooked',
+        fdcId: 174271,
+        diet: 'plant',
+        description: 'Soybeans, mature cooked, boiled, without salt',
+        per100g: {
+            kcal: 172,
+            proteinG: 18.21,
+            carbsG: 8.36,
+            fatG: 8.97,
+            fibreG: 6,
+            sugarG: 3,
+            satFatG: 1.297,
+            calciumMg: 102,
+            ironMg: 5.14,
+            vitaminCMg: 1.7,
+        },
+    },
+    {
+        name: 'Dark chocolate',
+        fdcId: 170273,
+        diet: 'plant',
+        description: 'Chocolate, dark, 70-85% cacao solids',
+        per100g: {
+            kcal: 598,
+            proteinG: 7.79,
+            carbsG: 45.9,
+            fatG: 42.63,
+            fibreG: 10.9,
+            sugarG: 23.99,
+            satFatG: 24.489,
+            calciumMg: 73,
+            ironMg: 11.9,
+        },
+    },
+    {
+        name: 'White beans, cooked',
+        fdcId: 175203,
+        diet: 'plant',
+        description: 'Beans, white, mature seeds, cooked, boiled, without salt',
+        per100g: {
+            kcal: 139,
+            proteinG: 9.73,
+            carbsG: 25.09,
+            fatG: 0.35,
+            fibreG: 6.3,
+            sugarG: 0.34,
+            satFatG: 0.091,
+            calciumMg: 90,
+            ironMg: 3.7,
+            vitaminCMg: 0,
+        },
+    },
+    {
+        name: 'Spinach, cooked',
+        fdcId: 168463,
+        diet: 'plant',
+        description: 'Spinach, cooked, boiled, drained, without salt',
+        per100g: {
+            kcal: 23,
+            proteinG: 2.97,
+            carbsG: 3.75,
+            fatG: 0.26,
+            fibreG: 2.4,
+            sugarG: 0.43,
+            satFatG: 0.043,
+            calciumMg: 136,
+            ironMg: 3.57,
+            vitaminCMg: 9.8,
+        },
+    },
+    {
+        name: 'Kidney beans, cooked',
+        fdcId: 173740,
+        diet: 'plant',
+        description:
+            'Beans, kidney, all types, mature seeds, cooked, boiled, without salt',
+        per100g: {
+            kcal: 127,
+            proteinG: 8.67,
+            carbsG: 22.8,
+            fatG: 0.5,
+            fibreG: 6.4,
+            sugarG: 0.32,
+            satFatG: 0.073,
+            calciumMg: 35,
+            ironMg: 2.22,
+            vitaminCMg: 1.2,
+        },
+    },
+    {
+        name: 'Soy milk, fortified',
+        fdcId: 172456,
+        diet: 'plant',
+        description:
+            'Soymilk, original and vanilla, with added calcium, vitamins A and D',
+        per100g: {
+            kcal: 43,
+            proteinG: 2.6,
+            carbsG: 4.92,
+            fatG: 1.47,
+            fibreG: 0.2,
+            sugarG: 3.65,
+            satFatG: 0.205,
+            calciumMg: 123,
+            ironMg: 0.42,
+            vitaminCMg: 0,
+        },
+    },
+    {
+        name: 'Kale, cooked',
+        fdcId: 169238,
+        diet: 'plant',
+        description: 'Kale, cooked, boiled, drained, without salt',
+        per100g: {
+            kcal: 36,
+            proteinG: 2.94,
+            carbsG: 5.3,
+            fatG: 1.21,
+            fibreG: 4,
+            sugarG: 1.21,
+            satFatG: 0.175,
+            calciumMg: 150,
+            ironMg: 0.84,
+            vitaminCMg: 17.8,
+        },
+    },
+    {
+        name: 'Bok choy, cooked',
+        fdcId: 170391,
+        diet: 'plant',
+        description:
+            'Cabbage, chinese (pak-choi), cooked, boiled, drained, without salt',
+        per100g: {
+            kcal: 12,
+            proteinG: 1.56,
+            carbsG: 1.78,
+            fatG: 0.16,
+            fibreG: 1,
+            sugarG: 0.83,
+            satFatG: 0.021,
+            calciumMg: 93,
+            ironMg: 1.04,
+            vitaminCMg: 26,
+        },
+    },
+    {
+        name: 'Collard greens, cooked',
+        fdcId: 170407,
+        diet: 'plant',
+        description: 'Collards, cooked, boiled, drained, without salt',
+        per100g: {
+            kcal: 33,
+            proteinG: 2.71,
+            carbsG: 5.65,
+            fatG: 0.72,
+            fibreG: 4,
+            sugarG: 0.4,
+            satFatG: 0.047,
+            calciumMg: 141,
+            ironMg: 1.13,
+            vitaminCMg: 18.2,
+        },
+    },
+    {
+        name: 'Sesame seeds',
+        fdcId: 170150,
+        diet: 'plant',
+        description: 'Seeds, sesame seeds, whole, dried',
+        per100g: {
+            kcal: 573,
+            proteinG: 17.73,
+            carbsG: 23.45,
+            fatG: 49.67,
+            fibreG: 11.8,
+            sugarG: 0.3,
+            satFatG: 6.957,
+            calciumMg: 975,
+            ironMg: 14.55,
+            vitaminCMg: 0,
+        },
+    },
+    {
+        name: 'Dried figs',
+        fdcId: 174665,
+        diet: 'plant',
+        description: 'Figs, dried, uncooked',
+        per100g: {
+            kcal: 249,
+            proteinG: 3.3,
+            carbsG: 63.87,
+            fatG: 0.93,
+            fibreG: 9.8,
+            sugarG: 47.92,
+            satFatG: 0.144,
+            calciumMg: 162,
+            ironMg: 2.03,
+            vitaminCMg: 1.2,
+        },
+    },
+    {
+        name: 'Hemp seeds',
+        fdcId: 170148,
+        diet: 'plant',
+        description: 'Seeds, hemp seed, hulled',
+        per100g: {
+            kcal: 553,
+            proteinG: 31.56,
+            carbsG: 8.67,
+            fatG: 48.75,
+            fibreG: 4,
+            sugarG: 1.5,
+            satFatG: 4.6,
+            calciumMg: 70,
+            ironMg: 7.95,
+            vitaminCMg: 0.5,
+        },
+    },
+    {
+        name: 'Wheat germ',
+        fdcId: 168892,
+        diet: 'plant',
+        description: 'Wheat germ, crude',
+        per100g: {
+            kcal: 360,
+            proteinG: 23.15,
+            carbsG: 51.8,
+            fatG: 9.72,
+            fibreG: 13.2,
+            satFatG: 1.665,
+            calciumMg: 39,
+            ironMg: 6.26,
+            vitaminCMg: 0,
+        },
+    },
+    {
+        name: 'Cashews',
+        fdcId: 170162,
+        diet: 'plant',
+        description: 'Nuts, cashew nuts, raw',
+        per100g: {
+            kcal: 553,
+            proteinG: 18.22,
+            carbsG: 30.19,
+            fatG: 43.85,
+            fibreG: 3.3,
+            sugarG: 5.91,
+            satFatG: 7.783,
+            calciumMg: 37,
+            ironMg: 6.68,
+            vitaminCMg: 0.5,
+        },
+    },
+];
 
-type Per100g = FoodSearchResult['per100g'];
+const BY_ID = new Map(
+    [...BROWSE_FOODS, ...RICH_FOODS].map((food) => [food.fdcId, food]),
+);
+
+export type FoodTag =
+    | 'plant-based'
+    | 'vegetarian'
+    | 'high-protein'
+    | 'high-fibre'
+    | 'low-carb'
+    | RichTag;
+
+type RichTag = 'plant-iron' | 'plant-calcium' | 'plant-zinc';
+
 const kcalShare = (grams: number | null | undefined, kcal: number | null) =>
     grams && kcal ? (grams * 4) / kcal : 0;
 
@@ -665,9 +939,9 @@ const kcalShare = (grams: number | null | undefined, kcal: number | null) =>
  * fifth of the daily 28 g (the FDA's "high in"); low carb: 5 g at most.
  */
 export const FOOD_TAGS: {
-    id: FoodTag;
+    id: Exclude<FoodTag, RichTag>;
     label: string;
-    has: (food: { diet: Diet; per100g: Per100g }) => boolean;
+    has: (food: BrowseFood) => boolean;
 }[] = [
     {
         id: 'plant-based',
@@ -699,8 +973,60 @@ export const FOOD_TAGS: {
     },
 ];
 
-/** The foods to browse with every chosen tag (all of them with none). */
-export function browseFoods(tags: readonly FoodTag[] = []): FoodSearchResult[] {
+/**
+ * Plant foods rich in a mineral vegans are told to watch, as one tag each:
+ * Key nutrients' plant-based "Foods rich in" list, richest per serving
+ * first (one at a time, since each is its own order).
+ */
+export const RICH_TAGS: {
+    id: RichTag;
+    label: string;
+    nutrient: 'ironPer100g' | 'calciumPer100g' | 'zincPer100g';
+}[] = [
+    { id: 'plant-iron', label: 'Plant-based iron', nutrient: 'ironPer100g' },
+    {
+        id: 'plant-calcium',
+        label: 'Plant-based calcium',
+        nutrient: 'calciumPer100g',
+    },
+    { id: 'plant-zinc', label: 'Plant-based zinc', nutrient: 'zincPer100g' },
+];
+
+export const isRichTag = (tag: FoodTag): tag is RichTag =>
+    RICH_TAGS.some(({ id }) => id === tag);
+
+/** A browsed food, with what a serving gives of a chosen mineral. */
+export type BrowsedFood = FoodSearchResult & {
+    rich?: { amount: number; unit: string; name: string; serving: string };
+};
+
+/**
+ * The foods to browse with every chosen tag (all of them with none). With
+ * a mineral's tag, its rich plant foods, the most a serving gives first.
+ */
+export function browseFoods(tags: readonly FoodTag[] = []): BrowsedFood[] {
     const filters = FOOD_TAGS.filter(({ id }) => tags.includes(id));
-    return BROWSE_FOODS.filter((food) => filters.every(({ has }) => has(food)));
+    const richTag = RICH_TAGS.find(({ id }) => tags.includes(id));
+    const foods: BrowsedFood[] = richTag
+        ? richFoods(richTag.nutrient)
+        : BROWSE_FOODS;
+    return foods.filter((food) =>
+        filters.every(({ has }) => has(BY_ID.get(food.fdcId)!)),
+    );
+}
+
+function richFoods(nutrient: (typeof RICH_TAGS)[number]['nutrient']) {
+    const { name, unit } = nutrientFacts(nutrient);
+    return [...NUTRIENT_FOODS[nutrient].plant]
+        .sort((a, b) => perServing(b) - perServing(a))
+        .map((food) => ({
+            ...BY_ID.get(food.fdcId)!,
+            name: food.name,
+            rich: {
+                amount: perServing(food),
+                unit,
+                name,
+                serving: food.serving,
+            },
+        }));
 }

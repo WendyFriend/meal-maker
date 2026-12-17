@@ -3,6 +3,7 @@ import SlidingSheet from '../../components/SlidingSheet';
 import {
     NUTRIENT_FOODS,
     NUTRIENT_FOODS_SOURCE,
+    amountText,
     nutrientFacts,
     perServing,
     type NutrientFood,
@@ -14,13 +15,6 @@ import { afterRender, rowEnter, rowExit } from '../../utils/rowMotion';
 import IngredientThumbnail from './IngredientThumbnail';
 import NutrientIcon from './NutrientIcon';
 import './NutrientFoodsSheet.css';
-
-/** "1,184", "8.82", "0.85": whole from 100 up, else three figures. */
-const amountText = (amount: number) =>
-    (amount >= 100
-        ? Math.round(amount)
-        : Number(amount.toPrecision(3))
-    ).toLocaleString();
 
 /** Foods a group shows before "Show more". */
 export const FOODS_SHOWN = 5;

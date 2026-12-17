@@ -12,7 +12,16 @@ import {
     type FoodSearchResult,
 } from './services/foodSearchService';
 import { LISTING_QUERY } from './utils/breakpoints';
-import { browseFoods, FOOD_TAGS, type FoodTag } from './utils/browseFoods';
+import {
+    browseFoods,
+    FOOD_TAGS,
+    isRichTag,
+    RICH_TAGS,
+    type BrowsedFood,
+    type FoodTag,
+} from './utils/browseFoods';
+import { amountText, nutrientFacts } from './utils/nutrientFoods';
+import './meal-generator/components/nutrientColors.css';
 import './components/SavedCollection.css';
 import './FoodDatabase.css';
 
@@ -31,6 +40,15 @@ export default function FoodDatabase({
     const [search, setSearch] = useState('');
     const [tags, setTags] = useState<FoodTag[]>([]);
     const browsed = browseFoods(tags);
+    const rich = RICH_TAGS.find(({ id }) => tags.includes(id));
+    // The richest food shown fills its bar; the others by how much less.
+    const most = Math.max(0, ...browsed.map((food) => food.rich?.amount ?? 0));
+    const count = `${browsed.length} ${browsed.length === 1 ? 'food' : 'foods'}`;
+    const heading = !tags.length
+        ? 'Everyday foods'
+        : rich
+          ? `${count} · most ${nutrientFacts(rich.nutrient).name} per serving`
+          : count;
     const [lookedUp, setLookedUp] = useState<IngredientInfo | null>(null);
     const wide = useMediaQuery(LISTING_QUERY);
     // The search starts at two letters; until then the everyday foods stay.
@@ -75,17 +93,13 @@ export default function FoodDatabase({
                         role="group"
                         aria-label="Filter foods"
                     >
-                        {FOOD_TAGS.map(({ id, label }) => (
+                        {[...FOOD_TAGS, ...RICH_TAGS].map(({ id, label }) => (
                             <button
                                 key={id}
                                 type="button"
                                 aria-pressed={tags.includes(id)}
                                 onClick={() =>
-                                    setTags((chosen) =>
-                                        chosen.includes(id)
-                                            ? chosen.filter((t) => t !== id)
-                                            : [...chosen, id],
-                                    )
+                                    setTags((chosen) => toggleTag(chosen, id))
                                 }
                             >
                                 {label}
@@ -96,6 +110,7 @@ export default function FoodDatabase({
                     <div
                         className="food-database-browse"
                         key={tags.join() || 'all'}
+                        data-nutrient={rich?.nutrient}
                     >
                         {browsed.length === 0 && (
                             <p className="food-database-none">
@@ -104,12 +119,13 @@ export default function FoodDatabase({
                             </p>
                         )}
                         <FoodLookupResults
-                            title={
-                                tags.length
-                                    ? `${browsed.length} ${browsed.length === 1 ? 'food' : 'foods'}`
-                                    : 'Everyday foods'
-                            }
+                            title={heading}
                             foods={browsed}
+                            detail={
+                                rich
+                                    ? (food) => richDetail(food, most)
+                                    : undefined
+                            }
                             wide={wide}
                             spinning={false}
                             onRetry={database.retry}
@@ -152,5 +168,40 @@ export default function FoodDatabase({
                 />
             )}
         </section>
+    );
+}
+
+/**
+ * A tag chosen or let go. The mineral tags each set the order, so one of
+ * them replaces another rather than combining.
+ */
+function toggleTag(chosen: FoodTag[], id: FoodTag) {
+    if (chosen.includes(id)) return chosen.filter((tag) => tag !== id);
+    return [
+        ...(isRichTag(id) ? chosen.filter((tag) => !isRichTag(tag)) : chosen),
+        id,
+    ];
+}
+
+/**
+ * "4.42 mg iron per ½ cup", in place of the calories, over a bar in the
+ * nutrient's colour against the richest food listed, so the foods'
+ * levels compare at a glance.
+ */
+function richDetail({ rich }: BrowsedFood, most: number) {
+    if (!rich) return null;
+    const share = most ? (rich.amount / most) * 100 : 0;
+    return (
+        <>
+            <span className="collection-card-nutrition">
+                <b>
+                    {amountText(rich.amount)} {rich.unit} {rich.name}
+                </b>{' '}
+                per {rich.serving}
+            </span>
+            <span className="food-database-level" aria-hidden="true">
+                <span style={{ width: `${share}%` }} />
+            </span>
+        </>
     );
 }

@@ -864,8 +864,31 @@
     cursor: pointer;
 }
 
+/* The database's pictures arrive softly: each fades in once drawn rather
+   than popping in, and in rows the white square melts into the row
+   (multiplied, its rim faded away), as on recipe cards. */
+.food-lookup img.meal-ingredient-thumbnail {
+    transition: opacity var(--motion-screen) var(--motion-ease);
+}
+
+.food-lookup img.meal-ingredient-thumbnail:not([data-loaded]) {
+    opacity: 0;
+}
+
+.food-lookup
+    .saved-collection-list:not(.collection-grid)
+    img.meal-ingredient-thumbnail {
+    mix-blend-mode: multiply;
+    mask-image: radial-gradient(closest-side, #000 70%, transparent);
+    scale: 1.2;
+}
+
 @media (prefers-reduced-motion: reduce) {
     .food-lookup {
         animation: none;
+    }
+
+    .food-lookup img.meal-ingredient-thumbnail {
+        transition: none;
     }
 }

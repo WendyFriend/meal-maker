@@ -24,3 +24,23 @@ it('keeps every food unique, with calories', () => {
     expect(new Set(foods.map(({ fdcId }) => fdcId)).size).toBe(foods.length);
     for (const food of foods) expect(food.per100g.kcal).toBeGreaterThan(0);
 });
+
+it('lists plant foods rich in a mineral, the most a serving gives first', () => {
+    for (const tag of ['plant-iron', 'plant-calcium', 'plant-zinc'] as const) {
+        const foods = browseFoods([tag]);
+        expect(foods.length).toBe(10);
+        const amounts = foods.map(({ rich }) => rich!.amount);
+        expect(amounts).toEqual([...amounts].sort((a, b) => b - a));
+        // Every one can be opened: its calories are known.
+        for (const food of foods) expect(food.per100g.kcal).toBeGreaterThan(0);
+    }
+    expect(names('plant-calcium')[0]).toBe('Tofu, firm');
+    expect(browseFoods(['plant-iron'])[0].rich).toMatchObject({
+        unit: 'mg',
+        name: 'iron',
+        serving: '½ cup',
+    });
+    // Other tags still narrow it, keeping the order.
+    expect(names('plant-zinc', 'high-protein')).not.toContain('Oats');
+    expect(names('plant-zinc', 'high-protein')).toContain('Hemp seeds');
+});

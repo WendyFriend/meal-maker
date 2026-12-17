@@ -54,6 +54,24 @@
     flex-wrap: wrap;
 }
 
+/* A mineral tag's foods: a serving's amount against the richest food
+   listed, as a thin bar in the nutrient's colour (nutrientColors.css). */
+.saved-collection-row-info > .food-database-level {
+    display: block;
+    height: 4px;
+    margin-top: 2px;
+    overflow: hidden;
+    border-radius: 99px;
+    background: var(--nutrient-tint);
+}
+
+.food-database-level > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--nutrient-color);
+}
+
 .food-database-none {
     margin: 0;
     padding: 32px 16px;

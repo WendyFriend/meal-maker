@@ -1,9 +1,14 @@
-import { useContext, useState } from 'react';
+import { useContext, useState, type SyntheticEvent } from 'react';
 import { IngredientCollectionContext } from '../../ingredients/IngredientCollectionContext';
 import { getFoodThumbnailUrl } from '../../utils/foodThumbnail';
 import { commonFoodId } from '../../utils/commonFoods';
 import { savedFoodPhoto } from '../../utils/foodPicture';
 import './IngredientThumbnail.css';
+
+/** Marks a picture drawn (`data-loaded`), so a list can fade it in. */
+const markLoaded = (event: SyntheticEvent<HTMLImageElement>) => {
+    event.currentTarget.dataset.loaded = '';
+};
 
 export default function IngredientThumbnail({
     name,
@@ -44,6 +49,7 @@ export default function IngredientThumbnail({
                 alt=""
                 loading="lazy"
                 decoding="async"
+                onLoad={markLoaded}
                 onError={() => setFailedPhoto(photo)}
             />
         );
@@ -60,6 +66,7 @@ export default function IngredientThumbnail({
                 alt=""
                 loading="lazy"
                 decoding="async"
+                onLoad={markLoaded}
                 onError={() =>
                     setFailedFdcIds((failed) => [...failed, pictureId])
                 }

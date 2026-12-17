@@ -22,6 +22,13 @@ export type NutrientFood = {
     per100g: number;
 };
 
+/** "1,184", "8.82", "0.85": whole from 100 up, else three figures. */
+export const amountText = (amount: number) =>
+    (amount >= 100
+        ? Math.round(amount)
+        : Number(amount.toPrecision(3))
+    ).toLocaleString();
+
 /** How much of the nutrient one serving gives. */
 export const perServing = ({ grams, per100g }: NutrientFood) =>
     (per100g * grams) / 100;
