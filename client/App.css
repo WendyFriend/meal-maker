@@ -761,6 +761,46 @@ body:has(.pull-refresh-active:not([hidden])) {
     }
 }
 
+/* Phones, Create: the brand bar slides away while reading down to the
+   meal and comes back on any scroll up, as on wide recipe pages, so the
+   recipe gets the whole screen. It lies over the page (which starts below
+   it), so sliding away moves nothing. The form and landing snap below the
+   bar; the meal snaps to the very top, where the bar has gone (App hides
+   it on Create only once the meal reaches the top). It stays while a
+   field is in use. */
+@media (max-width: 640px) {
+    .app[data-page='meal-maker'] {
+        position: relative;
+    }
+
+    .app[data-page='meal-maker'] > .page-header {
+        position: absolute;
+        inset: 0 0 auto;
+        transition: transform var(--motion-screen) var(--motion-ease);
+    }
+
+    .app[data-page='meal-maker'] > .page-transition {
+        padding-top: var(--header-height);
+    }
+
+    .app[data-page='meal-maker']
+        :is(.meal-maker-introduction, .meal-maker-tool) {
+        scroll-margin-top: var(--header-height);
+    }
+
+    /* A screen tall without the bar, so even a short meal reaches the top. */
+    .app[data-page='meal-maker'] .page-content-meal-maker .meal-maker-result {
+        min-height: calc(100svh - var(--mobile-bottom-nav-height));
+    }
+
+    .app[data-page='meal-maker'][data-header-hidden]:not(
+            :has(.page-transition :is(input, textarea):focus)
+        )
+        > .page-header {
+        transform: translateY(-100%);
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .app > .page-header {
         transition: none;

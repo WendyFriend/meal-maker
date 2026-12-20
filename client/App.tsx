@@ -263,7 +263,16 @@ function App() {
                 // Reading down a page puts the header away and scrolling
                 // back up brings it back (CSS uses it on wide recipe
                 // pages); a scripted scroll (to the tabs) leaves it be.
-                if (!event.target.hasAttribute('data-scripted-scroll')) {
+                // On Create only the meal puts it away (phones, App.css),
+                // once it reaches the top: never the landing or the form.
+                const meal =
+                    app?.dataset.page === 'meal-maker' &&
+                    app.querySelector('.meal-maker-result');
+                const beforeMeal =
+                    app?.dataset.page === 'meal-maker' &&
+                    (!meal || meal.getBoundingClientRect().top > 80);
+                if (beforeMeal) app?.removeAttribute('data-header-hidden');
+                else if (!event.target.hasAttribute('data-scripted-scroll')) {
                     if (top > lastTop + 4 && top > HEADER_HIDE_AFTER)
                         app?.setAttribute('data-header-hidden', '');
                     else if (top < lastTop - 4 || top <= HEADER_HIDE_AFTER)
