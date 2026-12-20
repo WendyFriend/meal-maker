@@ -1,0 +1,59 @@
+/* The kinds of fat (MealFats): a card under Key nutrients in its style,
+   the total over one bar split by kind, then a row per kind. */
+.meal-fats {
+    margin-top: 12px;
+}
+
+.meal-fats h3 {
+    margin: 0;
+}
+
+.meal-fats-total {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin: 0 0 8px;
+    color: var(--deep-green);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.meal-fats-total strong {
+    font-size: 16px;
+    font-variant-numeric: tabular-nums;
+}
+
+.meal-fats-split {
+    display: flex;
+    gap: 2px;
+    height: 8px;
+    margin-bottom: 14px;
+    overflow: hidden;
+    border-radius: 99px;
+    background: var(--tile-bg);
+}
+
+.meal-fats-split > span {
+    background: var(--nutrient-color);
+}
+
+.meal-fats-split > span:first-child {
+    border-radius: 99px 0 0 99px;
+}
+
+.meal-fats-name {
+    margin-right: auto;
+    color: var(--text-h-strong);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.meal-fats-note {
+    margin: 4px 0 0;
+    color: var(--text-muted);
+    font-size: 12px;
+}
+
+.meal-fats-note[data-over] {
+    color: var(--accent-strong);
+}

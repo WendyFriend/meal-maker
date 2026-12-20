@@ -757,12 +757,12 @@ it('opens a recipe card in a new tab on computers, as Airbnb does', async () => 
             { name: 'Recipes' },
         ),
     );
-    await user.click(await screen.findByText('Lentil soup'));
-    expect(open).toHaveBeenCalledWith(
-        '/my-recipes/recipe-1',
-        '_blank',
-        'noopener',
-    );
+    // A real link, which ad blockers never stop as they can window.open.
+    const card = (await screen.findByText('Lentil soup')).closest('a');
+    expect(card).toHaveAttribute('href', '/my-recipes/recipe-1');
+    expect(card).toHaveAttribute('target', '_blank');
+    await user.click(card!);
+    expect(open).not.toHaveBeenCalled();
     expect(window.location.pathname).toBe('/my-recipes');
 });
 
@@ -834,7 +834,10 @@ it('opens a food card in a new tab on computers, as recipe cards', async () => {
             { name: 'Foods' },
         ),
     );
-    await user.click(await screen.findByText('Lentils'));
-    expect(open).toHaveBeenCalledWith('/my-foods/food-1', '_blank', 'noopener');
+    const card = (await screen.findByText('Lentils')).closest('a');
+    expect(card).toHaveAttribute('href', '/my-foods/food-1');
+    expect(card).toHaveAttribute('target', '_blank');
+    await user.click(card!);
+    expect(open).not.toHaveBeenCalled();
     expect(window.location.pathname).toBe('/my-foods');
 });

@@ -26,12 +26,12 @@ export function needsMicronutrients(ingredient: MicronutrientValues): boolean {
 }
 
 // Food reference values can be reused across recipes and app restarts.
-// v1 keyed entries by meal generator and v2 predates choline; both are
-// dropped once.
-const CACHE_KEY = 'meal-maker:ingredient-nutrition:v3';
+// v1 keyed entries by meal generator, v2 predates choline and v3 the fat
+// kinds; they are dropped once.
+const CACHE_KEY = 'meal-maker:ingredient-nutrition:v4';
 try {
-    window.localStorage.removeItem('meal-maker:ingredient-nutrition:v1');
-    window.localStorage.removeItem('meal-maker:ingredient-nutrition:v2');
+    for (const old of ['v1', 'v2', 'v3'])
+        window.localStorage.removeItem(`meal-maker:ingredient-nutrition:${old}`);
 } catch {
     // Storage can be unavailable; there is then nothing to clean up.
 }
@@ -176,6 +176,8 @@ function requestIngredientNutrition(name: string): Promise<IngredientInfo> {
                 fatPer100g: source.fatPer100g,
                 sugarPer100g: source.sugarPer100g,
                 saturatedFatPer100g: source.saturatedFatPer100g,
+                monounsaturatedFatPer100g: source.monounsaturatedFatPer100g,
+                polyunsaturatedFatPer100g: source.polyunsaturatedFatPer100g,
                 fiberPer100g: source.fiberPer100g,
                 ...Object.fromEntries(
                     MICRONUTRIENTS.map(({ key }) => [

@@ -20,3 +20,13 @@
 .key-nutrients-card .ingredient-micronutrients {
     margin-bottom: 0;
 }
+
+/* Every Key nutrient hidden (Profile › Nutrients shown). */
+.key-nutrients-hidden {
+    margin: 0;
+    padding: 8px 0;
+    color: var(--text-muted);
+    font-size: 14px;
+    line-height: 1.5;
+    text-align: center;
+}

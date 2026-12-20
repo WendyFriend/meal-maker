@@ -450,7 +450,7 @@ describe('My Meals collection', () => {
         });
         expect(screen.queryByText('Tofu bowl')).not.toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: /Garden salad/ }));
-        expect(onOpenRecipe).toHaveBeenCalledWith(recipes[1]);
+        expect(onOpenRecipe).toHaveBeenCalledWith(recipes[1], false);
         fireEvent.change(screen.getByRole('searchbox'), {
             target: { value: 'TOFU BOWL' },
         });
@@ -918,6 +918,6 @@ describe('My Meals collection', () => {
         fireEvent.pointerDown(row, { button: 0, clientX: 10, clientY: 10 });
         fireEvent.pointerUp(row);
         fireEvent.click(row);
-        expect(onOpenRecipe).toHaveBeenCalledWith(recipes[0]);
+        expect(onOpenRecipe).toHaveBeenCalledWith(recipes[0], false);
     });
 });

@@ -17,6 +17,13 @@ const LegalPage = lazy(() => import('./legal/LegalPage'));
 // The theme chosen last on this device, before anything paints.
 applyTheme(storedTheme());
 
+// No picture drags like a file: a click on a card's picture that moves the
+// mouse a few pixels would start dragging the image and never click. The
+// app's own drags (foods, meals, photos) use pointer events.
+document.addEventListener('dragstart', (event) => {
+    if (event.target instanceof HTMLImageElement) event.preventDefault();
+});
+
 registerSW({ immediate: true });
 
 const sharedId = shareIdFromPath(window.location.pathname);

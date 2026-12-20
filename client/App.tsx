@@ -1603,10 +1603,14 @@ function App() {
                                         )?.scrollTop ?? 0;
                                     navigateToPage('add-ingredient');
                                 }}
-                                onOpen={(ingredient) => {
+                                onOpen={(ingredient, viaLink) => {
+                                    // The card's link opened its new tab;
+                                    // the list catches up on return.
+                                    if (viaLink) {
+                                        cardTabOpened.current = 'food';
+                                        return;
+                                    }
                                     if (opensCardsInNewTab()) {
-                                        // As recipe cards: the list stays
-                                        // here, and catches up on return.
                                         cardTabOpened.current = 'food';
                                         window.open(
                                             foodPath(ingredient.ingredientId),
@@ -1736,10 +1740,14 @@ function App() {
                                 }
                                 refreshKey={recipesRefreshKey}
                                 onCreate={() => navigateToPage('create-recipe')}
-                                onOpenRecipe={(recipe) => {
+                                onOpenRecipe={(recipe, viaLink) => {
+                                    // The card's link opened its new tab;
+                                    // the list catches up on return.
+                                    if (viaLink) {
+                                        cardTabOpened.current = 'recipe';
+                                        return;
+                                    }
                                     if (recipe.id && opensCardsInNewTab()) {
-                                        // As Airbnb's cards: the list stays
-                                        // here, and catches up on return.
                                         cardTabOpened.current = 'recipe';
                                         window.open(
                                             recipePath(recipe.id),

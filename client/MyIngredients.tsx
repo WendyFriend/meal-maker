@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { opensCardsInNewTab } from './navigation/newTab';
+import { foodPath } from './navigation/pages';
 import { createPortal } from 'react-dom';
 import type { IngredientInfo, UserIngredient } from '../shared/types/types';
 import IngredientThumbnail from './meal-generator/components/IngredientThumbnail';
@@ -37,7 +39,7 @@ import { ingredientDraftFromFoodSearch } from './services/foodSearchService';
 
 type IngredientMenu = {
     ingredient: UserIngredient;
-    trigger: HTMLButtonElement;
+    trigger: HTMLElement;
     x: number;
     y: number;
 };
@@ -47,7 +49,8 @@ type MyIngredientsProps = {
     onDeleteMany: (ids: string[]) => Promise<string[]>;
     onAdd: (ingredient?: IngredientInfo, photo?: IngredientPhoto) => void;
     onSaveFromDatabase: (ingredient: IngredientInfo) => Promise<UserIngredient>;
-    onOpen: (ingredient: UserIngredient) => void;
+    /** `viaLink`: its card is a link already opening it in a new tab. */
+    onOpen: (ingredient: UserIngredient, viaLink?: boolean) => void;
     onEdit?: (ingredient: UserIngredient) => void;
     isActive?: boolean;
     refreshing?: boolean;
@@ -154,10 +157,10 @@ export default function MyIngredients({
         items: visibleIngredients,
         visibleItems: filteredIngredients,
         getId: (ingredient) => ingredient.ingredientId,
-        onOpen: (ingredient) => {
+        onOpen: (ingredient, viaLink) => {
             setOpenSwipeId(null);
             setIngredientMenu(null);
-            onOpen(ingredient);
+            onOpen(ingredient, viaLink);
         },
         onDelete: (ids) => {
             setSwipeError(undefined);
@@ -217,7 +220,7 @@ export default function MyIngredients({
 
     function openMenu(
         ingredient: UserIngredient,
-        trigger: HTMLButtonElement,
+        trigger: HTMLElement,
         x: number,
         y: number,
     ) {
@@ -433,7 +436,14 @@ export default function MyIngredients({
                                     }
                                     onPressMove={movePress}
                                     onPressEnd={endPress}
-                                    onActivate={() => clickItem(ingredient)}
+                                    onActivate={(event) =>
+                                        clickItem(ingredient, event)
+                                    }
+                                    href={
+                                        wide && opensCardsInNewTab()
+                                            ? foodPath(ingredient.ingredientId)
+                                            : undefined
+                                    }
                                     onKeyActivate={resetClickSuppression}
                                     onMenu={(trigger, x, y) =>
                                         openMenu(ingredient, trigger, x, y)

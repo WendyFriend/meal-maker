@@ -43,6 +43,8 @@ describe('lookupFoodNutrition with the MealMaker API', () => {
                       nutrientsPer100g: [
                           { nbr: '303', name: 'Iron', unit: 'MG', amount: 0.8 },
                           { nbr: '304', name: 'Mg', unit: 'MG', amount: 25 },
+                          { nbr: '645', name: 'MUFA', unit: 'G', amount: 0.2 },
+                          { nbr: '646', name: 'PUFA', unit: 'G', amount: 0.18 },
                       ],
                   }),
         );
@@ -56,6 +58,8 @@ describe('lookupFoodNutrition with the MealMaker API', () => {
             fiberPer100g: 1.3,
             ironPer100g: 0.8,
             magnesiumPer100g: 25,
+            monounsaturatedFatPer100g: 0.2,
+            polyunsaturatedFatPer100g: 0.18,
             nutritionSource: { fdcId: 169756 },
         });
         expect(result.sugarPer100g).toBeUndefined();

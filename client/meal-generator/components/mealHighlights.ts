@@ -1,5 +1,6 @@
 import {
     MICRONUTRIENTS,
+    type MicronutrientKey,
     type MicronutrientValues,
 } from '../../../shared/micronutrients';
 import { dailyTargets } from '../../utils/dailyTargets';
@@ -34,6 +35,7 @@ export function mealHighlights({
     fibre,
     micronutrients = {},
     targets = dailyTargets(null),
+    shows = () => true,
 }: {
     calories: number;
     protein: number;
@@ -48,6 +50,8 @@ export function mealHighlights({
     micronutrients?: MicronutrientValues;
     /** The person's daily targets (the food label's by default). */
     targets?: ReturnType<typeof dailyTargets>;
+    /** Fibre, vitamins and minerals the person chose to see. */
+    shows?: (id: 'fibre' | MicronutrientKey) => boolean;
 }): MealHighlight[] {
     if (calories <= 0) return [];
     const macros: MealHighlight[] = [];
@@ -58,7 +62,7 @@ export function mealHighlights({
             title: 'High in protein',
             detail: `${Math.round(protein)} g protein, ${proteinShare}% of its calories.`,
         });
-    if (fibre !== undefined && fibre >= 3)
+    if (fibre !== undefined && fibre >= 3 && shows('fibre'))
         macros.push({
             id: 'fibre',
             title: fibre >= 6 ? 'High in fibre' : 'A source of fibre',
@@ -76,7 +80,7 @@ export function mealHighlights({
         key,
         share: Math.round(((micronutrients[key] ?? 0) / targets[key]) * 100),
     }))
-        .filter(({ share }) => share >= HIGH_IN_DAILY_VALUE)
+        .filter(({ key, share }) => share >= HIGH_IN_DAILY_VALUE && shows(key))
         .sort((a, b) => b.share - a.share)
         .map(({ key, share }) => {
             const { name, benefit } = MICRONUTRIENT_INFORMATION[key];

@@ -14,6 +14,7 @@ import TargetsSource from './TargetsSource';
 import './IngredientNutritionDetails.css';
 import type { useMicronutrientLookup } from '../../hooks/useMicronutrientLookup';
 import { micronutrientLookupKey } from '../../services/micronutrientService';
+import { useShowsKeyNutrients } from '../../settings';
 
 export default function IngredientNutritionDetails({
     ingredient,
@@ -33,6 +34,7 @@ export default function IngredientNutritionDetails({
     statusShown?: boolean;
 }) {
     const { data, loading, failed, unmatched, retry } = lookupState;
+    const shown = useShowsKeyNutrients();
     const lookup = data[micronutrientLookupKey(ingredient.name)];
     const source = lookup?.nutritionSource ?? ingredient.nutritionSource;
     const perServing = servingWeight && !micronutrientEditor;
@@ -73,6 +75,10 @@ export default function IngredientNutritionDetails({
                 : fiberPer100g
             : undefined;
     const basisLabel = `${perServing ? 'Per serving' : 'Per 100 g'} · % of target`;
+
+    // Every Key nutrient hidden (Profile › Nutrients shown): only the fixes.
+    if (!shown)
+        return <div className="ingredient-nutrition-details">{footer}</div>;
 
     return (
         <div className="ingredient-nutrition-details">

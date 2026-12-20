@@ -16,6 +16,9 @@ export type IngredientInfo = MicronutrientValues & {
     fatPer100g?: number;
     sugarPer100g?: number;
     saturatedFatPer100g?: number;
+    /** Nutrition Lab's (USDA's) fat kinds, from a looked-up food only. */
+    monounsaturatedFatPer100g?: number;
+    polyunsaturatedFatPer100g?: number;
     fiberPer100g?: number;
     /**
      * Grams in one serving, for a food counted in servings (a bread roll
@@ -77,6 +80,9 @@ export type UserIngredient = MicronutrientValues & {
     fatPer100g: number;
     sugarPer100g?: number;
     saturatedFatPer100g?: number;
+    /** Nutrition Lab's (USDA's) fat kinds, from a looked-up food only. */
+    monounsaturatedFatPer100g?: number;
+    polyunsaturatedFatPer100g?: number;
     fiberPer100g?: number;
     servingWeight?: number;
     photoUrl?: string;
@@ -126,6 +132,9 @@ export type IngredientNutrition = MicronutrientValues & {
     fatPer100g: number;
     sugarPer100g?: number;
     saturatedFatPer100g?: number;
+    /** Nutrition Lab's (USDA's) fat kinds, from a looked-up food only. */
+    monounsaturatedFatPer100g?: number;
+    polyunsaturatedFatPer100g?: number;
     fiberPer100g?: number;
 };
 

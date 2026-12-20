@@ -141,6 +141,8 @@
     color: var(--text);
     font: inherit;
     text-align: left;
+    /* A card on computers is a link (`href`): no underline. */
+    text-decoration: none;
     cursor: pointer;
     touch-action: pan-y;
     user-select: none;

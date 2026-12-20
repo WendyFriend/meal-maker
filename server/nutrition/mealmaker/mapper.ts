@@ -31,6 +31,8 @@ export function mapMealMakerFoodToIngredientNutrition(
         fatPer100g: nutrient(204) ?? valid(food.per100g.fatG) ?? 0,
         sugarPer100g: nutrient(269) ?? valid(food.per100g.sugarG),
         saturatedFatPer100g: nutrient(606) ?? valid(food.per100g.satFatG),
+        monounsaturatedFatPer100g: nutrient(645),
+        polyunsaturatedFatPer100g: nutrient(646),
         fiberPer100g: nutrient(291) ?? valid(food.per100g.fibreG),
     };
 }

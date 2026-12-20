@@ -226,9 +226,7 @@ describe('My Foods bulk selection', () => {
             'data-open',
             'true',
         );
-        fireEvent.click(
-            screen.getByRole('button', { name: 'Select foods' }),
-        );
+        fireEvent.click(screen.getByRole('button', { name: 'Select foods' }));
         fireEvent.click(
             screen.getByRole('button', { name: 'Cancel selection' }),
         );
@@ -282,9 +280,7 @@ describe('My Foods bulk selection', () => {
         expect(onOpen).not.toHaveBeenCalled();
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: 'Select Tofu' }));
-        fireEvent.click(
-            screen.getByRole('button', { name: 'Delete 2 foods' }),
-        );
+        fireEvent.click(screen.getByRole('button', { name: 'Delete 2 foods' }));
         await act(async () => {
             fireEvent.click(
                 screen.getByRole('button', {
@@ -325,21 +321,17 @@ describe('My Foods bulk selection', () => {
         fireEvent.pointerDown(row, { button: 0, clientX: 10, clientY: 10 });
         fireEvent.pointerUp(row);
         fireEvent.click(row);
-        expect(onOpen).toHaveBeenCalledExactlyOnceWith(records[0]);
+        expect(onOpen).toHaveBeenCalledExactlyOnceWith(records[0], false);
     });
 
     it('selects only matching search results and leaves other ingredients untouched', async () => {
         const { deleteMany } = setup();
-        fireEvent.click(
-            screen.getByRole('button', { name: 'Select foods' }),
-        );
+        fireEvent.click(screen.getByRole('button', { name: 'Select foods' }));
         fireEvent.change(screen.getByRole('searchbox'), {
             target: { value: 'Bro' },
         });
         fireEvent.click(screen.getByRole('button', { name: 'Select results' }));
-        fireEvent.click(
-            screen.getByRole('button', { name: 'Delete 2 foods' }),
-        );
+        fireEvent.click(screen.getByRole('button', { name: 'Delete 2 foods' }));
         await act(async () => {
             fireEvent.click(
                 screen.getByRole('button', {
@@ -363,9 +355,7 @@ describe('My Foods bulk selection', () => {
             .fn(async (ids: string[]) => ids)
             .mockRejectedValueOnce(new Error('Offline'));
         setup(deleteMany);
-        fireEvent.click(
-            screen.getByRole('button', { name: 'Select foods' }),
-        );
+        fireEvent.click(screen.getByRole('button', { name: 'Select foods' }));
         fireEvent.click(
             screen.getByRole('button', { name: 'Select Broccoli' }),
         );

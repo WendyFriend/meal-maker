@@ -1,0 +1,77 @@
+/* Profile › Nutrients shown: grouped switch rows, as iOS Settings lists:
+   a muted group title, the rows in one card with hairlines between, and
+   a note under it. */
+@media (min-width: 601px) {
+    .sliding-sheet.shown-nutrients-sheet {
+        width: 460px;
+    }
+}
+
+.shown-nutrients-title {
+    margin: 0;
+    color: var(--text-h-strong);
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.shown-nutrients {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    padding-bottom: 16px;
+}
+
+.shown-nutrients h3 {
+    margin: 0 4px 8px;
+    color: var(--text-muted);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0;
+}
+
+.shown-nutrients ul {
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--border-hairline);
+    border-radius: 12px;
+    background: rgb(255 255 255 / 55%);
+    list-style: none;
+}
+
+.shown-nutrients li + li {
+    border-top: 1px solid var(--border-hairline);
+}
+
+.shown-nutrients label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    padding: 8px 16px;
+    color: var(--deep-green);
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.shown-nutrients label > span {
+    flex: 1;
+    min-width: 0;
+}
+
+/* Key nutrients' own icons, as on the Key nutrients card. */
+.shown-nutrients .shown-nutrients-icon {
+    width: 30px;
+    height: 30px;
+    padding: 6px;
+    stroke-width: 2;
+}
+
+.shown-nutrients-note {
+    margin: 8px 4px 0;
+    color: var(--text-muted);
+    font-size: 13px;
+    line-height: 1.5;
+}

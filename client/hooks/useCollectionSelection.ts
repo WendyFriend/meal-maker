@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import {
+    useEffect,
+    useRef,
+    useState,
+    type MouseEvent,
+    type PointerEvent,
+} from 'react';
 
 export function useCollectionSelection<T>({
     items,
@@ -13,7 +19,8 @@ export function useCollectionSelection<T>({
     items: T[];
     visibleItems: T[];
     getId: (item: T) => string;
-    onOpen: (item: T) => void;
+    /** `viaLink`: a link row's click, already opening its own new tab. */
+    onOpen: (item: T, viaLink: boolean) => void;
     /** Removes the rows at once (with Undo); selection then ends. */
     onDelete: (ids: string[]) => void;
     search: string;
@@ -43,7 +50,7 @@ export function useCollectionSelection<T>({
         timer.current = null;
         pressStart.current = null;
     }
-    function startPress(event: PointerEvent<HTMLButtonElement>, item: T) {
+    function startPress(event: PointerEvent<HTMLElement>, item: T) {
         if (
             event.button !== 0 ||
             event.isPrimary === false ||
@@ -60,7 +67,7 @@ export function useCollectionSelection<T>({
             selectFrom(item);
         }, 500);
     }
-    function movePress(event: PointerEvent<HTMLButtonElement>) {
+    function movePress(event: PointerEvent<HTMLElement>) {
         const start = pressStart.current;
         if (
             start &&
@@ -70,15 +77,18 @@ export function useCollectionSelection<T>({
             endPress();
         }
     }
-    function clickItem(item: T) {
+    /** A row's click; a link row's opens unless this prevents it. */
+    function clickItem(item: T, event?: MouseEvent<HTMLElement>) {
         if (suppressClick.current) {
             suppressClick.current = false;
+            event?.preventDefault();
             return;
         }
         if (!selecting) {
-            onOpen(item);
+            onOpen(item, event?.currentTarget instanceof HTMLAnchorElement);
             return;
         }
+        event?.preventDefault();
         const id = getId(item);
         if (!id) return;
         setSelection((current) => {

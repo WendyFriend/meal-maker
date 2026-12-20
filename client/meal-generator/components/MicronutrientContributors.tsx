@@ -33,11 +33,15 @@ export default function MicronutrientContributors({
     trigger,
     percentageText,
     scopeLabel = 'this meal',
+    shareOf = 'your daily target',
 }: {
     scopeLabel?: string;
     label: string;
     unit: string;
-    dailyValue: number;
+    /** Shown at the title's end; none for a nutrient without a target. */
+    dailyValue?: number;
+    /** What the percentage is of: "the fat" for a kind of fat. */
+    shareOf?: string;
     contribution: NutrientContribution;
     trigger: ReactNode;
     percentageText: string;
@@ -46,7 +50,7 @@ export default function MicronutrientContributors({
     const dailyValueLabel =
         percentageText === 'N/A'
             ? percentageText
-            : `${percentageText} of your daily target`;
+            : `${percentageText} of ${shareOf}`;
     return (
         <NutritionInfo
             label={`${label}: ${dailyValueLabel}. Show contributing and missing ingredients`}
@@ -59,12 +63,14 @@ export default function MicronutrientContributors({
                 {/* The target at the right, over the foods' amounts. */}
                 <div className="micronutrient-contributors-title">
                     <h4>{label}</h4>
-                    <p className="micronutrient-daily-target">
-                        Daily target{' '}
-                        <strong>
-                            {dailyValue.toLocaleString()} {unit}
-                        </strong>
-                    </p>
+                    {dailyValue !== undefined && (
+                        <p className="micronutrient-daily-target">
+                            Daily target{' '}
+                            <strong>
+                                {dailyValue.toLocaleString()} {unit}
+                            </strong>
+                        </p>
+                    )}
                 </div>
                 <p className="micronutrient-contributors-caption">
                     Top 3 contributors in {scopeLabel}

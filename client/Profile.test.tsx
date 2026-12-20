@@ -47,7 +47,12 @@ it('shows the email, Log Out and Delete Account', () => {
     expect(screen.getByText('sam@example.com')).toBeVisible();
     expect(
         screen.getAllByRole('button').map((button) => button.textContent),
-    ).toEqual(['Daily targetsAdults', 'Log Out', 'Delete Account']);
+    ).toEqual([
+        'Daily targetsAdults',
+        'Nutrients shownAll',
+        'Log Out',
+        'Delete Account',
+    ]);
 });
 
 it('logs out, and deletes the account only after confirming', async () => {
@@ -157,6 +162,36 @@ it('changes one nutrient’s target, and puts its default back', async () => {
         data: { nutrient_target_overrides: {} },
     });
     expect(calcium).toHaveValue('1,000');
+});
+
+it('hides a nutrient from Key nutrients and Daily targets, and shows it again', async () => {
+    mockPickerEnvironment();
+    const user = userEvent.setup();
+    renderProfile();
+    await user.click(screen.getByRole('button', { name: /Nutrients shown/ }));
+    const iron = screen.getByRole('switch', { name: 'Iron' });
+    expect(iron).toBeChecked();
+    await user.click(iron);
+    expect(supabase.auth.updateUser).toHaveBeenLastCalledWith({
+        data: { hidden_nutrients: ['ironPer100g'] },
+    });
+    expect(iron).not.toBeChecked();
+    expect(
+        screen.getByRole('button', { name: /Nutrients shown/ }),
+    ).toHaveTextContent('13 of 14');
+    await user.click(screen.getByRole('switch', { name: 'Total sugars' }));
+    expect(supabase.auth.updateUser).toHaveBeenLastCalledWith({
+        data: { hidden_nutrients: ['ironPer100g', 'sugarPer100g'] },
+    });
+
+    await user.click(iron);
+    await user.click(screen.getByRole('switch', { name: 'Total sugars' }));
+    expect(supabase.auth.updateUser).toHaveBeenLastCalledWith({
+        data: { hidden_nutrients: [] },
+    });
+    expect(
+        screen.getByRole('button', { name: /Nutrients shown/ }),
+    ).toHaveTextContent('All');
 });
 
 it('opens Daily targets as its own page on computers', async () => {

@@ -5,10 +5,15 @@ import { storedTheme, themeOf } from './themes';
 import {
     parseTargetOverrides,
     parseTargetProfile,
+    TARGET_NUTRIENTS,
     targetProfileValue,
     type TargetOverrides,
     type TargetProfile,
 } from './utils/dailyTargets';
+import {
+    parseHiddenNutrients,
+    type ChoosableNutrient,
+} from './utils/shownNutrients';
 
 /**
  * Display preferences saved with the account (Supabase user metadata), so
@@ -19,7 +24,9 @@ const CALORIE_BARS = 'recipe_calorie_bars';
 const THEME = 'theme';
 const NUTRIENT_TARGETS = 'nutrient_targets';
 const TARGET_OVERRIDES = 'nutrient_target_overrides';
+const HIDDEN_NUTRIENTS = 'hidden_nutrients';
 type Key =
+    | typeof HIDDEN_NUTRIENTS
     | typeof CALORIE_BARS
     | typeof THEME
     | typeof NUTRIENT_TARGETS
@@ -120,4 +127,27 @@ export function useTargetOverrides(): TargetOverrides {
 
 export function setTargetOverrides(userId: string, overrides: TargetOverrides) {
     return setAccountSetting(userId, TARGET_OVERRIDES, overrides);
+}
+
+/** The nutrients the person chose not to see (utils/shownNutrients.ts). */
+export function useHiddenNutrients(): ChoosableNutrient[] {
+    return parseHiddenNutrients(useAccountSetting(HIDDEN_NUTRIENTS));
+}
+
+/** Whether a nutrient shows (all do until hidden, and for guests). */
+export function useShowsNutrient() {
+    const hidden = useHiddenNutrients();
+    return (id: ChoosableNutrient) => !hidden.includes(id);
+}
+
+export function setHiddenNutrients(
+    userId: string,
+    hidden: readonly ChoosableNutrient[],
+) {
+    return setAccountSetting(userId, HIDDEN_NUTRIENTS, hidden);
+}
+
+/** Whether any of Key nutrients' rows show (else the section goes). */
+export function useShowsKeyNutrients() {
+    return TARGET_NUTRIENTS.some(useShowsNutrient());
 }

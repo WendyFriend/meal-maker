@@ -14,11 +14,14 @@ import {
     setCalorieBars,
     useCalorieBars,
     useChosenTheme,
+    useHiddenNutrients,
     useTargetOverrides,
     useTargetProfile,
 } from './settings';
 import { targetProfileName } from './utils/dailyTargets';
 import DailyTargetsSheet from './DailyTargetsSheet';
+import ShownNutrientsSheet from './ShownNutrientsSheet';
+import { shownNutrientsLabel } from './utils/shownNutrients';
 import { themeOf } from './themes';
 import { APP_VERSION } from './version';
 import { membershipLabel, membershipState, usePlus } from './plus/plus';
@@ -61,6 +64,8 @@ export default function Profile({
     const targetProfile = useTargetProfile();
     const targetOverrides = useTargetOverrides();
     const [targetsOpen, setTargetsOpen] = useState(false);
+    const hiddenNutrients = useHiddenNutrients();
+    const [nutrientsOpen, setNutrientsOpen] = useState(false);
     const targetsPage = useMediaQuery(LISTING_QUERY) && onOpenDailyTargets;
     const email = user?.email ?? '';
 
@@ -225,21 +230,38 @@ export default function Profile({
                 aria-labelledby="profile-nutrition-title"
             >
                 <h2 id="profile-nutrition-title">Nutrition</h2>
-                <ProfileLink
-                    label="Daily targets"
-                    detail={targetProfileName(targetProfile, targetOverrides)}
-                    tone="green"
-                    icon={
-                        <>
-                            <circle cx="12" cy="12" r="8" />
-                            <circle cx="12" cy="12" r="3.5" />
-                        </>
-                    }
-                    onClick={targetsPage || (() => setTargetsOpen(true))}
-                />
+                <div className="profile-link-group">
+                    <ProfileLink
+                        label="Daily targets"
+                        detail={targetProfileName(
+                            targetProfile,
+                            targetOverrides,
+                        )}
+                        tone="green"
+                        icon={
+                            <>
+                                <circle cx="12" cy="12" r="8" />
+                                <circle cx="12" cy="12" r="3.5" />
+                            </>
+                        }
+                        onClick={targetsPage || (() => setTargetsOpen(true))}
+                    />
+                    <ProfileLink
+                        label="Nutrients shown"
+                        detail={shownNutrientsLabel(hiddenNutrients)}
+                        tone="blue"
+                        icon={
+                            <path d="M9 6.5h11M9 12h11M9 17.5h11M4 6.5l1 1 1.8-2M4 12l1 1 1.8-2M4 17.5l1 1 1.8-2" />
+                        }
+                        onClick={() => setNutrientsOpen(true)}
+                    />
+                </div>
             </section>
             {targetsOpen && (
                 <DailyTargetsSheet onClose={() => setTargetsOpen(false)} />
+            )}
+            {nutrientsOpen && (
+                <ShownNutrientsSheet onClose={() => setNutrientsOpen(false)} />
             )}
 
             <section

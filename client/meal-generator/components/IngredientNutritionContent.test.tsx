@@ -26,6 +26,8 @@ it('uses an existing food id for the nutrition header without another lookup', (
             ingredient={{
                 ...nutrition,
                 name: 'Broccoli',
+                // Its fat kinds known too, nothing is looked up.
+                monounsaturatedFatPer100g: 0.01,
                 nutritionSource: {
                     fdcId: 170379,
                     description: 'Broccoli, raw',
@@ -280,4 +282,38 @@ it('titles a food made in My Foods by its own name, not the database food its na
             'Rice, brown, long-grain',
         ),
     );
+});
+
+it('shows a looked-up food’s fat kinds under its total fat, only when its fat agrees', async () => {
+    const fetch = vi.fn().mockResolvedValue(
+        new Response(
+            JSON.stringify({
+                name: 'Avocados, raw, all commercial varieties',
+                fatPer100g: 14.66,
+                monounsaturatedFatPer100g: 9.799,
+                polyunsaturatedFatPer100g: 1.816,
+            }),
+        ),
+    );
+    vi.stubGlobal('fetch', fetch);
+    const { unmount } = render(
+        <IngredientNutritionContent
+            ingredient={{ ...nutrition, name: 'Avocado', fatPer100g: 14.7 }}
+        />,
+    );
+    const row = (name: string) =>
+        screen.getByRole('rowheader', { name }).closest('tr');
+    await waitFor(() =>
+        expect(row('Monounsaturated fat')).toHaveTextContent('9.8 g'),
+    );
+    expect(row('Polyunsaturated fat')).toHaveTextContent('1.8 g');
+    unmount();
+
+    // Another food's fat (a label's, say): its fat kinds aren't this one's.
+    render(
+        <IngredientNutritionContent
+            ingredient={{ ...nutrition, name: 'Avocado', fatPer100g: 30 }}
+        />,
+    );
+    expect(row('Monounsaturated fat')).toHaveTextContent('N/A');
 });

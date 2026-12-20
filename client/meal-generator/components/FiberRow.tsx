@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { dailyValueText } from '../../utils/nutrition';
 import { useDailyTargets } from '../../hooks/useDailyTargets';
+import { useShowsNutrient } from '../../settings';
 import NutrientIcon from './NutrientIcon';
 
 /**
@@ -29,6 +30,7 @@ export default function FiberRow({
     onOpen?: () => void;
 }) {
     const { targets } = useDailyTargets();
+    const shows = useShowsNutrient();
     const percentage = grams === undefined ? 0 : (grams / targets.fibre) * 100;
     const percentageText = dailyValueText(percentage);
     const track = grams !== undefined && (
@@ -39,11 +41,10 @@ export default function FiberRow({
                 aria-label={`${label} daily target ${basis}`}
                 aria-valuetext={`${percentageText} of your daily target${missing ? ' from ingredients with available data' : ''}`}
             />
-            <span aria-hidden="true">
-                {percentageText}
-            </span>
+            <span aria-hidden="true">{percentageText}</span>
         </>
     );
+    if (!shows('fibre')) return null;
     return (
         <li data-nutrient="fibre">
             <div className="ingredient-micronutrient-label">

@@ -41,7 +41,7 @@ import useMealBookmark from '../../hooks/useMealBookmark';
 import { useSheetRenameKeys } from '../../hooks/useSheetRenameKeys';
 import { IngredientCollectionContext } from '../../ingredients/IngredientCollectionContext';
 import { fromSheet } from '../../utils/mealIngredient';
-import { useCalorieBars } from '../../settings';
+import { useCalorieBars, useShowsNutrient } from '../../settings';
 import { LISTING_QUERY } from '../../utils/breakpoints';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { mealHighlights } from './mealHighlights';
@@ -187,6 +187,7 @@ export default function MealResult({
     const showCalorieBars = useCalorieBars();
     const wide = useMediaQuery(LISTING_QUERY);
     const { targets: dailyTargets } = useDailyTargets();
+    const shows = useShowsNutrient();
     const listing = layout === 'listing' && wide;
     const recipeListing = listing && listingVariant === 'recipe';
     // Read-only steps (Meal Maker's, a plan meal's) read as a timeline with
@@ -425,6 +426,7 @@ export default function MealResult({
                       micronutrientLookups,
                   ).totals,
                   targets: dailyTargets,
+                  shows,
               })
             : [];
     // Wide screens: the card's one action, as Airbnb's Reserve. It saves to

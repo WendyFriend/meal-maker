@@ -270,6 +270,12 @@ button {
     font-family: inherit;
 }
 
+/* Pictures never drag like files (Safari and Chrome; main.tsx covers the
+   rest): a click on a card's picture would otherwise never click. */
+img {
+    -webkit-user-drag: none;
+}
+
 /* Reusable app card */
 .app-card {
     background: var(--surface);

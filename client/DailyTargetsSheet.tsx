@@ -14,7 +14,11 @@ import {
 } from './utils/dailyTargets';
 import { useAuth } from './auth/useAuth';
 import { useDailyTargets } from './hooks/useDailyTargets';
-import { setTargetOverrides, setTargetProfile } from './settings';
+import {
+    setTargetOverrides,
+    setTargetProfile,
+    useShowsNutrient,
+} from './settings';
 import { nutrientFacts, type NutrientId } from './utils/nutrientFoods';
 import './DailyTargetsSheet.css';
 
@@ -64,6 +68,7 @@ export function DailyTargetsPage() {
 function DailyTargetsForm() {
     const { user } = useAuth();
     const { profile, overrides } = useDailyTargets();
+    const shows = useShowsNutrient();
     const [sex, setSex] = useState<Sex | undefined>(profile?.sex);
     const [age, setAge] = useState<AgeGroup | undefined>(profile?.age);
     const [error, setError] = useState('');
@@ -131,7 +136,7 @@ function DailyTargetsForm() {
                     </p>
                 )}
                 <div>
-                    {TARGET_NUTRIENTS.map((id) => (
+                    {TARGET_NUTRIENTS.filter(shows).map((id) => (
                         <TargetRow
                             key={id}
                             id={id}

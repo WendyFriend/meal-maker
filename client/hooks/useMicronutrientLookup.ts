@@ -10,7 +10,11 @@ import { isNoMatch } from '../services/nutritionLookupError';
 
 export function useMicronutrientLookup(
     ingredients: IngredientInfo[],
-    options: { includeFoodSource?: boolean } = {},
+    options: {
+        includeFoodSource?: boolean;
+        /** Also look up a food for its fat kinds (only lookups have them). */
+        includeFats?: boolean;
+    } = {},
 ) {
     const names = JSON.stringify(
         [
@@ -21,7 +25,10 @@ export function useMicronutrientLookup(
                             ingredient.name.trim() &&
                             (needsMicronutrients(ingredient) ||
                                 (options.includeFoodSource &&
-                                    !ingredient.nutritionSource)),
+                                    !ingredient.nutritionSource) ||
+                                (options.includeFats &&
+                                    ingredient.monounsaturatedFatPer100g ===
+                                        undefined)),
                     )
                     .map(({ name }) => micronutrientLookupKey(name)),
             ),

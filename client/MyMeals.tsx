@@ -1,4 +1,6 @@
 import DuplicateIconPaths from './components/DuplicateIcon';
+import { opensCardsInNewTab } from './navigation/newTab';
+import { recipePath } from './navigation/pages';
 import { createPortal } from 'react-dom';
 import {
     memo,
@@ -54,7 +56,7 @@ const EMPTY_CREATED_RECIPES: Recipe[] = [];
 
 type RecipeMenu = {
     recipe: Recipe;
-    trigger: HTMLButtonElement;
+    trigger: HTMLElement;
     x: number;
     y: number;
 };
@@ -130,7 +132,8 @@ export default function MyMeals({
     refreshKey = 0,
     onRecipesRefreshed,
 }: {
-    onOpenRecipe: (recipe: Recipe) => void;
+    /** `viaLink`: its card is a link already opening it in a new tab. */
+    onOpenRecipe: (recipe: Recipe, viaLink?: boolean) => void;
     onEditRecipe?: (recipe: Recipe) => void;
     onCreate?: () => void;
     isActive?: boolean;
@@ -220,7 +223,7 @@ export default function MyMeals({
 
     function openMenu(
         recipe: Recipe,
-        trigger: HTMLButtonElement,
+        trigger: HTMLElement,
         x: number,
         y: number,
     ) {
@@ -323,10 +326,10 @@ export default function MyMeals({
         items: recipes,
         visibleItems: filtered,
         getId: (recipe) => recipe.id ?? '',
-        onOpen: (recipe) => {
+        onOpen: (recipe, viaLink) => {
             setOpenSwipeId(null);
             setRecipeMenu(null);
-            onOpenRecipe(recipe);
+            onOpenRecipe(recipe, viaLink);
         },
         onDelete: (ids) => {
             setRecipeMenu(null);
@@ -742,7 +745,16 @@ export default function MyMeals({
                                     }
                                     onPressMove={movePress}
                                     onPressEnd={endPress}
-                                    onActivate={() => clickItem(recipe)}
+                                    onActivate={(event) =>
+                                        clickItem(recipe, event)
+                                    }
+                                    href={
+                                        wide &&
+                                        recipe.id &&
+                                        opensCardsInNewTab()
+                                            ? recipePath(recipe.id)
+                                            : undefined
+                                    }
                                     onKeyActivate={resetClickSuppression}
                                     onMenu={(trigger, x, y) =>
                                         openMenu(recipe, trigger, x, y)
