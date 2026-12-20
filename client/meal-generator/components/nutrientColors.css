@@ -68,19 +68,9 @@
     stroke-linejoin: round;
 }
 
-/* The kinds of fat (MealFats): warm for saturated, greens for the
-   unsaturated, as nutrition guides colour them. */
+/* The kinds of fat (MealFats): warm for saturated, as nutrition guides
+   colour it. */
 [data-nutrient='saturatedFatPer100g'] {
     --nutrient-color: #c9874a;
     --nutrient-tint: #f8ecdf;
-}
-
-[data-nutrient='monounsaturatedFatPer100g'] {
-    --nutrient-color: #86a35a;
-    --nutrient-tint: #eef3e5;
-}
-
-[data-nutrient='polyunsaturatedFatPer100g'] {
-    --nutrient-color: #3f9e9a;
-    --nutrient-tint: #e2f2f1;
 }

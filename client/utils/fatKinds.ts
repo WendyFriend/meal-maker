@@ -1,14 +1,12 @@
 import type { IngredientInfo } from '../../shared/types/types';
 
 /**
- * The kinds of fat (USDA 606, 645 and 646). Saturated fat comes with most
- * foods; monounsaturated and polyunsaturated only from a lookup of the
- * database food a name means (Nutrition Lab's food detail).
+ * The kinds of fat shown (USDA 606). Monounsaturated and polyunsaturated
+ * (645, 646) wait for Nutrition Lab to return them with each food, so they
+ * need no lookup by name; add them here then.
  */
 export const FAT_KINDS = [
     { key: 'saturatedFatPer100g', label: 'Saturated fat' },
-    { key: 'monounsaturatedFatPer100g', label: 'Monounsaturated fat' },
-    { key: 'polyunsaturatedFatPer100g', label: 'Polyunsaturated fat' },
 ] as const;
 
 export type FatKind = (typeof FAT_KINDS)[number]['key'];
@@ -21,10 +19,9 @@ export function sameFat(own: number | undefined, lookedUp: number | undefined) {
 }
 
 /**
- * A food's kinds of fat per 100 g: its own, else a looked-up database
- * food's when that food's total fat is this one's (a label, a food of
- * one's own or corrected numbers may be another food). A recipe food
- * (servings) has only what it carries.
+ * A food's kinds of fat per 100 g: its own, else those of the database
+ * food its name looks up, when that food's total fat is this one's (a label or corrected numbers may be another food). A
+ * recipe food (servings) has only what it carries.
  */
 export function fatKindsOf(
     ingredient: IngredientInfo,

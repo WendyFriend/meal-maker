@@ -12,8 +12,8 @@ export function useMicronutrientLookup(
     ingredients: IngredientInfo[],
     options: {
         includeFoodSource?: boolean;
-        /** Also look up a food for its fat kinds (only lookups have them). */
-        includeFats?: boolean;
+        /** Also look up a food missing its saturated fat (older saves). */
+        includeSaturatedFat?: boolean;
     } = {},
 ) {
     const names = JSON.stringify(
@@ -26,8 +26,8 @@ export function useMicronutrientLookup(
                             (needsMicronutrients(ingredient) ||
                                 (options.includeFoodSource &&
                                     !ingredient.nutritionSource) ||
-                                (options.includeFats &&
-                                    ingredient.monounsaturatedFatPer100g ===
+                                (options.includeSaturatedFat &&
+                                    ingredient.saturatedFatPer100g ===
                                         undefined)),
                     )
                     .map(({ name }) => micronutrientLookupKey(name)),

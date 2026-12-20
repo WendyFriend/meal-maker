@@ -9,11 +9,7 @@ import { nutrientFacts, type NutrientId } from './nutrientFoods';
  * hidden, as only the hidden ones are saved.
  */
 export type ChoosableNutrient =
-    | 'saturatedFatPer100g'
-    | 'monounsaturatedFatPer100g'
-    | 'polyunsaturatedFatPer100g'
-    | 'sugarPer100g'
-    | NutrientId;
+    'saturatedFatPer100g' | 'sugarPer100g' | NutrientId;
 
 export const NUTRIENT_SETTING_GROUPS: {
     title: string;
@@ -26,8 +22,6 @@ export const NUTRIENT_SETTING_GROUPS: {
         note: 'Under fat and carbohydrate on a food’s nutrition.',
         nutrients: [
             { id: 'saturatedFatPer100g', label: 'Saturated fat' },
-            { id: 'monounsaturatedFatPer100g', label: 'Monounsaturated fat' },
-            { id: 'polyunsaturatedFatPer100g', label: 'Polyunsaturated fat' },
             { id: 'sugarPer100g', label: 'Total sugars' },
         ],
     },

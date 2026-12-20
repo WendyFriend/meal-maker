@@ -23,7 +23,6 @@ import type {
 import type { NutritionFieldId } from './NutritionField';
 import { useMicronutrientLookup } from '../../hooks/useMicronutrientLookup';
 import { useShowsNutrient } from '../../settings';
-import { sameFat } from '../../utils/fatKinds';
 import { micronutrientLookupKey } from '../../services/micronutrientService';
 import {
     mergeIngredientNutrition,
@@ -93,21 +92,6 @@ const nutrients = [
         inset: true,
         choosable: true,
     },
-    // Only looked up (never typed or scanned), so shown as they are.
-    {
-        key: 'monounsaturatedFatPer100g',
-        label: 'Monounsaturated fat',
-        inset: true,
-        choosable: true,
-        lookedUp: true,
-    },
-    {
-        key: 'polyunsaturatedFatPer100g',
-        label: 'Polyunsaturated fat',
-        inset: true,
-        choosable: true,
-        lookedUp: true,
-    },
     { key: 'carbohydratePer100g', label: 'Carbohydrate' },
     {
         key: 'sugarPer100g',
@@ -171,25 +155,11 @@ export default function IngredientNutritionContent({
         // A recipe food is not a database food: never look one up for it.
         includeFoodSource:
             ingredient.thumbnailSource === undefined && !servingWeight,
-        // The fat kinds come only from a lookup, except where none is
-        // wanted: a recipe food, or one whose missing values are marked
-        // unavailable (unmatched, a label, a picked food).
-        includeFats:
-            !servingWeight && !ingredient.unavailableMicronutrients?.length,
     });
     const lookup = lookupState.data[micronutrientLookupKey(ingredient.name)];
     const resolvedIngredient = lookup
         ? mergeIngredientNutrition(ingredient, lookup)
         : ingredient;
-    // The fat kinds come only from the database food the name looks up
-    // (kept on the food once resolved), so a lookup's count only when its
-    // total fat is this food's (a label, a food of one's own or corrected
-    // numbers may differ). A recipe food (servings) has none.
-    const fatKinds = servingWeight
-        ? undefined
-        : lookup && sameFat(ingredient.fatPer100g, lookup.fatPer100g)
-          ? lookup
-          : ingredient;
     // A food the person made in My Foods is its own food: its name stays
     // the title, never the database food its name happens to match
     // ("Black rice" is not "Rice, brown, long-grain"). Foods picked from the
@@ -229,13 +199,9 @@ export default function IngredientNutritionContent({
     useEffect(() => {
         if (!lookup || notifiedLookupRef.current === lookup) return;
         notifiedLookupRef.current = lookup;
-        const resolved = mergeIngredientNutrition(ingredient, lookup);
-        if (!sameFat(ingredient.fatPer100g, lookup.fatPer100g)) {
-            // Another food's fat kinds aren't this one's.
-            delete resolved.monounsaturatedFatPer100g;
-            delete resolved.polyunsaturatedFatPer100g;
-        }
-        onNutritionResolvedRef.current?.(resolved);
+        onNutritionResolvedRef.current?.(
+            mergeIngredientNutrition(ingredient, lookup),
+        );
     }, [ingredient, lookup]);
     const generatedId = useId();
     const nameId = titleId ?? generatedId;
@@ -839,52 +805,19 @@ export default function IngredientNutritionContent({
                                                             </span>
                                                         )}
                                                 </th>
-                                                {'lookedUp' in nutrient ? (
-                                                    <>
-                                                        {servingWeight && (
-                                                            <td>
-                                                                <NutritionAmount
-                                                                    value={
-                                                                        undefined
-                                                                    }
-                                                                    unavailable="—"
-                                                                />
-                                                            </td>
+                                                {servingWeight && (
+                                                    <td>
+                                                        {servingValue(
+                                                            nutrient.key,
                                                         )}
-                                                        <td>
-                                                            <NutritionAmount
-                                                                value={
-                                                                    fatKinds?.[
-                                                                        nutrient
-                                                                            .key
-                                                                    ]
-                                                                }
-                                                                unavailable={
-                                                                    variant ===
-                                                                    'sheet'
-                                                                        ? '—'
-                                                                        : 'N/A'
-                                                                }
-                                                            />
-                                                        </td>
-                                                    </>
-                                                ) : (
-                                                    <>
-                                                        {servingWeight && (
-                                                            <td>
-                                                                {servingValue(
-                                                                    nutrient.key,
-                                                                )}
-                                                            </td>
-                                                        )}
-                                                        <td>
-                                                            {nutritionValue(
-                                                                nutrient.key,
-                                                                nutrient.label,
-                                                            )}
-                                                        </td>
-                                                    </>
+                                                    </td>
                                                 )}
+                                                <td>
+                                                    {nutritionValue(
+                                                        nutrient.key,
+                                                        nutrient.label,
+                                                    )}
+                                                </td>
                                             </tr>
                                         ))}
                                 </tbody>

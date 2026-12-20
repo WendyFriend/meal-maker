@@ -178,7 +178,7 @@ it('hides a nutrient from Key nutrients and Daily targets, and shows it again', 
     expect(iron).not.toBeChecked();
     expect(
         screen.getByRole('button', { name: /Nutrients shown/ }),
-    ).toHaveTextContent('13 of 14');
+    ).toHaveTextContent('11 of 12');
     await user.click(screen.getByRole('switch', { name: 'Total sugars' }));
     expect(supabase.auth.updateUser).toHaveBeenLastCalledWith({
         data: { hidden_nutrients: ['ironPer100g', 'sugarPer100g'] },

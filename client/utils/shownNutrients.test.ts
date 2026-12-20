@@ -21,5 +21,5 @@ it('reads saved hidden nutrients, dropping ones no longer offered', () => {
     ]);
     expect(parseHiddenNutrients('ironPer100g')).toEqual([]);
     expect(shownNutrientsLabel([])).toBe('All');
-    expect(shownNutrientsLabel(['ironPer100g'])).toBe('13 of 14');
+    expect(shownNutrientsLabel(['ironPer100g'])).toBe('11 of 12');
 });

@@ -23,27 +23,9 @@ const food = (
     saturatedFatPer100g,
 });
 
-it('splits a meal’s fat by kind, with the foods behind each and saturated fat against 10% of calories', async () => {
-    const lookups: Record<string, object> = {
-        avocado: {
-            fatPer100g: 14.66,
-            monounsaturatedFatPer100g: 9.8,
-            polyunsaturatedFatPer100g: 1.8,
-        },
-        // Another food than the one eaten (its fat differs): not counted.
-        'house dressing': {
-            fatPer100g: 60,
-            monounsaturatedFatPer100g: 40,
-            polyunsaturatedFatPer100g: 10,
-        },
-    };
-    vi.stubGlobal(
-        'fetch',
-        vi.fn(async (_url: string, init: RequestInit) => {
-            const { name } = JSON.parse(String(init.body)) as { name: string };
-            return new Response(JSON.stringify({ name, ...lookups[name] }));
-        }),
-    );
+it('shows a meal’s fat and saturated fat against 10% of calories, with no lookups', () => {
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
     render(
         <MealFats
             scope="meal"
@@ -55,17 +37,44 @@ it('splits a meal’s fat by kind, with the foods behind each and saturated fat 
     );
     const card = screen.getByRole('region', { name: 'Fats in this meal' });
     expect(within(card).getByText('Total fat')).toHaveTextContent('20.7 g');
-    const row = (name: string) =>
-        within(card)
-            .getByText(name, { selector: '.meal-fats-name' })
-            .closest('li')!;
-    expect(row('Saturated fat')).toHaveTextContent('3.1 g');
+    const row = within(card)
+        .getByText('Saturated fat', { selector: '.meal-fats-name' })
+        .closest('li')!;
+    expect(row).toHaveTextContent('3.1 g');
     // 3.1 g × 9 kcal of 240 kcal.
-    expect(row('Saturated fat')).toHaveTextContent(
-        '12% of calories · under 10% is advised',
+    expect(row).toHaveTextContent('12% of calories · under 10% is advised');
+    expect(within(card).queryByText(/unsaturated/)).not.toBeInTheDocument();
+    expect(fetch).not.toHaveBeenCalled();
+});
+
+it('looks up a food’s missing saturated fat, counted only when its fat agrees', async () => {
+    const lookups: Record<string, object> = {
+        oats: { fatPer100g: 6.52, saturatedFatPer100g: 1.1 },
+        // Another food than the one eaten: its fat differs.
+        dressing: { fatPer100g: 60, saturatedFatPer100g: 9 },
+    };
+    vi.stubGlobal(
+        'fetch',
+        vi.fn(async (_url: string, init: RequestInit) => {
+            const { name } = JSON.parse(String(init.body)) as { name: string };
+            return new Response(JSON.stringify({ name, ...lookups[name] }));
+        }),
     );
-    await waitFor(() =>
-        expect(row('Monounsaturated fat')).toHaveTextContent('9.8 g'),
+    const missing = (ingredient: MealIngredient) => ({
+        ...ingredient,
+        saturatedFatPer100g: undefined,
+    });
+    render(
+        <MealFats
+            scope="meal"
+            ingredients={[
+                missing(food('Oats', 100, 6.5, 0)),
+                missing(food('Dressing', 10, 30, 0)),
+            ]}
+        />,
     );
-    expect(row('Polyunsaturated fat')).toHaveTextContent('1.8 g');
+    const row = screen
+        .getByText('Saturated fat', { selector: '.meal-fats-name' })
+        .closest('li')!;
+    await waitFor(() => expect(row).toHaveTextContent('1.1 g'));
 });

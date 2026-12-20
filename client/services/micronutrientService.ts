@@ -31,7 +31,9 @@ export function needsMicronutrients(ingredient: MicronutrientValues): boolean {
 const CACHE_KEY = 'meal-maker:ingredient-nutrition:v4';
 try {
     for (const old of ['v1', 'v2', 'v3'])
-        window.localStorage.removeItem(`meal-maker:ingredient-nutrition:${old}`);
+        window.localStorage.removeItem(
+            `meal-maker:ingredient-nutrition:${old}`,
+        );
 } catch {
     // Storage can be unavailable; there is then nothing to clean up.
 }
@@ -176,8 +178,6 @@ function requestIngredientNutrition(name: string): Promise<IngredientInfo> {
                 fatPer100g: source.fatPer100g,
                 sugarPer100g: source.sugarPer100g,
                 saturatedFatPer100g: source.saturatedFatPer100g,
-                monounsaturatedFatPer100g: source.monounsaturatedFatPer100g,
-                polyunsaturatedFatPer100g: source.polyunsaturatedFatPer100g,
                 fiberPer100g: source.fiberPer100g,
                 ...Object.fromEntries(
                     MICRONUTRIENTS.map(({ key }) => [
