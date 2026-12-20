@@ -3,6 +3,11 @@ import { canUse, plusLimitReached, recordUse } from './plus/plus';
 import { apiHeaders } from './services/apiHeaders';
 import PlusHost from './plus/PlusHost';
 import MealMakerPlus from './plus/MealMakerPlus';
+import {
+    getShared,
+    mealShareIdFromPath,
+    type SharedMeal,
+} from './services/shareService';
 import ShareButton from './components/ShareButton';
 import ActionToast from './components/ActionToast';
 import { successToastColors } from './components/actionToastColors';
@@ -216,7 +221,12 @@ function App() {
         const route = routeFromPath(pathname);
         const page = mainPageFromPath(pathname) ?? 'meal-maker';
         if (!route || route.page === page) {
-            window.history.replaceState({ page }, '', mainPagePaths[page]);
+            // A shared meal's link stays in the address bar, as shared
+            // pages' do, to reload, bookmark or pass on.
+            const path = mealShareIdFromPath(pathname)
+                ? pathname
+                : mainPagePaths[page];
+            window.history.replaceState({ page }, '', path);
             return;
         }
         // A sub-page's own address (a recipe, or a new one): a reload
@@ -296,6 +306,10 @@ function App() {
     >(guestAccess.initialDraft.originalMeal);
     const [isGenerating, setIsGenerating] = useState(false);
     const [error, setError] = useState<AppError>();
+    // A meal shared from Create (/m/<id>): opened on Create, filled in.
+    const [sharedMealId, setSharedMealId] = useState(() =>
+        mealShareIdFromPath(window.location.pathname),
+    );
 
     // Recipe opened from the My Meals list; shown on the detail page.
     const [selectedRecipe, setSelectedRecipe] = useState<Recipe | undefined>();
@@ -376,7 +390,51 @@ function App() {
                 : 'smooth',
             block: 'start',
         });
-    }, [isGenerating, meal, originalMeal]);
+        // Waits for the page (a shared meal can arrive before sign-in has
+        // loaded and Create is shown).
+    }, [isGenerating, meal, originalMeal, loading]);
+
+    // A shared Create meal: its ingredients, goals and preferences fill the
+    // form, and the page goes down to the recipe, the form just above it.
+    useEffect(() => {
+        if (!sharedMealId) return;
+        let live = true;
+        getShared(sharedMealId).then(
+            (shared) => {
+                if (!live) return;
+                setSharedMealId(undefined);
+                if (shared?.kind !== 'meal') {
+                    setError({
+                        code: 'UNKNOWN_ERROR',
+                        message: 'This shared meal isn’t available any more.',
+                    });
+                    return;
+                }
+                const { meal: sharedMeal } = shared;
+                setMealPhotos([]);
+                setIngredients(sharedMeal.ingredients);
+                setThisMealIngredients(sharedMeal.ingredientNutrition);
+                setCaloriesGoal(sharedMeal.caloriesGoal);
+                setProteinGramsGoal(sharedMeal.proteinGramsGoal);
+                setMealPreferences(sharedMeal.mealPreferences ?? []);
+                pendingMealResultScroll.current = true;
+                setMeal(sharedMeal.meal);
+                setOriginalMeal(sharedMeal.originalMeal ?? sharedMeal.meal);
+            },
+            () => {
+                if (!live) return;
+                setSharedMealId(undefined);
+                setError({
+                    code: 'UNKNOWN_ERROR',
+                    message:
+                        'The shared meal couldn’t be opened. Please try again.',
+                });
+            },
+        );
+        return () => {
+            live = false;
+        };
+    }, [sharedMealId]);
 
     const scrollToMealForm = useCallback(() => {
         const target = mealFormRef.current?.parentElement;
@@ -1120,9 +1178,35 @@ function App() {
         setSelectedIngredientIndex(index);
     }
 
+    /**
+     * Create as it is, for a link: the meal, and the ingredients, goals
+     * and preferences that made it, to change and make one's own.
+     */
+    function sharedMealOf(
+        shown: GenerateMealResponse,
+        original: GenerateMealResponse,
+    ): SharedMeal {
+        return {
+            ingredients,
+            ingredientNutrition: thisMealIngredients,
+            caloriesGoal,
+            proteinGramsGoal,
+            mealPreferences: mealPreferencesEnabled() ? mealPreferences : [],
+            meal: shown,
+            originalMeal: original,
+        };
+    }
+
     async function handleCreate() {
         // Free accounts make a few meals a week; Plus is unlimited.
         if (!canUse('meal')) return;
+        // A meal of one's own: no longer the shared one its link names.
+        if (mealShareIdFromPath(window.location.pathname))
+            window.history.replaceState(
+                window.history.state,
+                '',
+                mainPagePaths['meal-maker'],
+            );
         setIsGenerating(true);
         setMeal(undefined);
         setOriginalMeal(undefined);
@@ -1375,6 +1459,15 @@ function App() {
                     </div>
                 )}
 
+                {sharedMealId && (
+                    <div className="generating-indicator" role="status">
+                        <LoadingSpinner size="large" />
+                        <p className="generating-message">
+                            Opening the shared meal…
+                        </p>
+                    </div>
+                )}
+
                 {error?.code === 'UNKNOWN_ERROR' && (
                     <div className="error-message" role="alert">
                         {error.message}
@@ -1387,6 +1480,23 @@ function App() {
                             meal={meal}
                             originalMeal={originalMeal}
                             onChange={setMeal}
+                            share={
+                                user
+                                    ? (wide) => (
+                                          <ShareButton
+                                              target={{
+                                                  meal: sharedMealOf(
+                                                      meal,
+                                                      originalMeal,
+                                                  ),
+                                              }}
+                                              title={meal.mealName}
+                                              label="Share this meal"
+                                              text={wide ? 'Share' : undefined}
+                                          />
+                                      )
+                                    : undefined
+                            }
                             layout="listing"
                             onAuthRequired={requestGuestAccount}
                             editableIngredientNutrition

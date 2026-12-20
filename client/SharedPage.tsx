@@ -24,7 +24,11 @@ import {
     takePendingSave,
     type PendingSave,
 } from './services/pendingSave';
-import { getShared, type Shared } from './services/shareService';
+import {
+    getShared,
+    MEAL_SHARE_PATH,
+    type Shared,
+} from './services/shareService';
 import { dismissKeyboard } from './utils/revealAboveKeyboard';
 import './App.css';
 import './SharedPage.css';
@@ -71,6 +75,11 @@ export default function SharedPage({ id }: { id: string }) {
         getShared(id).then(
             (shared) => {
                 if (!live) return;
+                // A Create meal opens on Create itself.
+                if (shared?.kind === 'meal') {
+                    window.location.replace(`${MEAL_SHARE_PATH}${id}`);
+                    return;
+                }
                 if (shared?.kind === 'recipe') recipe.current = shared.recipe;
                 if (shared?.kind === 'day')
                     setJournal(pageJournal(shared.entries));
@@ -102,6 +111,7 @@ export default function SharedPage({ id }: { id: string }) {
     useEffect(() => {
         if (state.status !== 'ready') return;
         const { shared } = state;
+        if (shared.kind === 'meal') return;
         document.title =
             shared.kind === 'recipe'
                 ? `${shared.recipe.recipeName} · Meal Maker`

@@ -66,6 +66,11 @@ type MealResultProps = {
     /* Hide the save action, e.g. on the recipe detail page
        where the meal is already saved. */
     showBookmark?: boolean;
+    /**
+     * A Share button for the title row (Create's meal): an icon beside the
+     * ☆ on phones, an icon and "Share" at the row's end on wide screens.
+     */
+    share?: (wide: boolean) => ReactNode;
     showWeightControls?: boolean;
     instructionEditor?: InstructionEditor;
     journalControl?: JournalControl;
@@ -147,6 +152,7 @@ export default function MealResult({
     originalMeal,
     onChange,
     showBookmark = true,
+    share,
     showWeightControls = true,
     instructionEditor,
     journalControl,
@@ -774,8 +780,9 @@ export default function MealResult({
                     )}
                 </div>
 
-                {!listing && (showBookmark || showJournalButton) && (
+                {!listing && (showBookmark || showJournalButton || share) && (
                     <div className="meal-result-actions">
+                        {share?.(false)}
                         {showBookmark && (
                             <button
                                 type="button"
@@ -809,6 +816,11 @@ export default function MealResult({
                                 }
                             />
                         )}
+                    </div>
+                )}
+                {listing && !recipeListing && share && (
+                    <div className="meal-result-title-action">
+                        {share(true)}
                     </div>
                 )}
                 {recipeListing && (saveButton || diaryButton) && (
