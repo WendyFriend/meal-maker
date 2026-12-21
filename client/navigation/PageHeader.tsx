@@ -279,7 +279,8 @@ export default function PageHeader({
                       currentPage !== 'theme' &&
                       currentPage !== 'daily-targets' &&
                       currentPage !== 'feedback' &&
-                      currentPage !== 'plus' ? (
+                      currentPage !== 'plus' &&
+                      currentPage !== 'donate' ? (
                         <div className="page-header-actions">
                             <button
                                 type="button"

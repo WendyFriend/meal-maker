@@ -1,16 +1,26 @@
 import { useSyncExternalStore } from 'react';
 import { getRecentUses, type Membership } from '../services/membershipService';
+import { getPaymentModel, isAppAdmin } from '../services/appSettingsService';
 import {
+    DEFAULT_PAYMENT_MODEL,
     FREE_PER_WEEK,
+    isPaymentModel,
     PLUS_STATUSES,
     PLUS_TRIAL_DAYS,
     WEEK_MS,
     type Allowance,
+    type PaymentModel,
     type Plan,
 } from '../../shared/plus';
 import { plusPreview } from './plusPreview';
 
-export { FREE_PER_WEEK, PLUS_TRIAL_DAYS, type Allowance, type Plan };
+export {
+    FREE_PER_WEEK,
+    PLUS_TRIAL_DAYS,
+    type Allowance,
+    type PaymentModel,
+    type Plan,
+};
 
 /**
  * Meal Maker Plus in the app: whether the signed-in person is a member, the
@@ -149,13 +159,31 @@ type State = {
     /** The account's uses this week, as last loaded and since recorded. */
     uses: Uses;
     prompt: PlusFeature | null;
+    /** How Meal Maker is paid for: on donations nothing is limited. */
+    model: PaymentModel;
+    /** Whether this account may switch the payment model (Profile). */
+    appAdmin: boolean;
 };
+const modelKey = 'meal-maker-payment-model';
+
+/** The payment model last loaded on this device, so nothing flashes. */
+function rememberedModel(): PaymentModel {
+    try {
+        const saved = localStorage.getItem(modelKey);
+        return isPaymentModel(saved) ? saved : DEFAULT_PAYMENT_MODEL;
+    } catch {
+        return DEFAULT_PAYMENT_MODEL;
+    }
+}
+
 let state: State = {
     userId: null,
     membership: null,
     known: true,
     uses: {},
     prompt: null,
+    model: rememberedModel(),
+    appAdmin: false,
 };
 const listeners = new Set<() => void>();
 
@@ -218,6 +246,7 @@ export function setPlusAccount(
         membership: shown ?? null,
         known: !userId || shown !== undefined,
         uses: {},
+        appAdmin: false,
     });
 }
 
@@ -225,6 +254,46 @@ export function setPlusAccount(
 export function plusLoadFailed() {
     if (!state.known) update({ known: true });
 }
+
+/** Shows a payment model, remembered on this device for the next opening. */
+export function setPaymentModel(model: PaymentModel) {
+    try {
+        localStorage.setItem(modelKey, model);
+    } catch {
+        // Storage unavailable: the next opening waits for the load.
+    }
+    if (model !== state.model) update({ model });
+}
+
+/**
+ * Loads the payment model (on opening and whenever the app is shown again,
+ * signed in or not); what is shown stays if it can't be read.
+ */
+export async function loadPaymentModel() {
+    const model = await getPaymentModel().catch(() => undefined);
+    if (model) setPaymentModel(model);
+}
+
+/** Loads whether the signed-in account may switch the payment model. */
+export async function loadAppAdmin(userId: string | null) {
+    const appAdmin = userId
+        ? await isAppAdmin(userId).catch(() => false)
+        : false;
+    if (state.userId === userId && appAdmin !== state.appAdmin)
+        update({ appAdmin });
+}
+
+/** How Meal Maker is paid for right now, kept current on every page. */
+export function usePaymentModel() {
+    return useSyncExternalStore(subscribe, () => state.model);
+}
+
+export function useAppAdmin() {
+    return useSyncExternalStore(subscribe, () => state.appAdmin);
+}
+
+/** Whether Meal Maker Plus (and the free limits) are on. */
+export const plusOffered = () => state.model === 'plus';
 
 /** Loads the account's uses this week (on sign-in and when shown again). */
 export async function loadPlusUses(now = Date.now()) {
@@ -241,7 +310,10 @@ export async function loadPlusUses(now = Date.now()) {
 export function usePlus() {
     const membership = useSyncExternalStore(subscribe, () => state.membership);
     const known = useSyncExternalStore(subscribe, () => state.known);
-    return { membership, isPlus: isPlusMembership(membership), known };
+    const model = usePaymentModel();
+    const isPlus = isPlusMembership(membership);
+    // Everything Plus unlocks: for members, and for everyone on donations.
+    return { membership, isPlus, known, unlimited: isPlus || model !== 'plus' };
 }
 
 export function usePlusPrompt() {
@@ -259,6 +331,9 @@ export function closePlusPrompt() {
 export function isPlus() {
     return isPlusMembership(state.membership);
 }
+
+/** Nothing is limited: a member, or anyone while on donations. */
+const unlimited = () => !plusOffered() || isPlus();
 
 const guestKey = 'meal-maker-usage:guest';
 
@@ -278,7 +353,7 @@ function usesOf(kind: Allowance, now = Date.now()): number[] {
 
 /** Free uses left this week (Infinity for members). */
 export function allowanceLeft(kind: Allowance, now = Date.now()) {
-    if (isPlus()) return Infinity;
+    if (unlimited()) return Infinity;
     return Math.max(0, FREE_PER_WEEK[kind] - usesOf(kind, now).length);
 }
 
@@ -304,7 +379,7 @@ export function canUse(kind: Allowance) {
  * `server/billing/allowance.ts`), so this only updates what the app shows.
  */
 export function recordUse(kind: Allowance, now = Date.now()) {
-    if (isPlus()) return;
+    if (unlimited()) return;
     const uses = { ...(state.userId ? state.uses : guestUses()) };
     uses[kind] = [...usesOf(kind, now), now];
     if (state.userId) {
@@ -321,7 +396,7 @@ export function recordUse(kind: Allowance, now = Date.now()) {
 
 /** Free accounts keep one photo per recipe or food; Plus adds more. */
 export function canAddPhoto(photoCount: number) {
-    if (isPlus() || photoCount < 1) return true;
+    if (unlimited() || photoCount < 1) return true;
     openPlusPrompt('photos');
     return false;
 }

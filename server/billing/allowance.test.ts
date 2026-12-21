@@ -5,6 +5,11 @@ const db = vi.hoisted(() => ({
     status: null as string | null,
     used: 0,
     inserted: [] as object[],
+    model: 'plus' as 'plus' | 'donations',
+}));
+
+vi.mock('./paymentModel.ts', () => ({
+    paymentModel: vi.fn(async () => db.model),
 }));
 
 vi.mock('./account.ts', () => ({
@@ -43,12 +48,23 @@ const { withAllowance } = await import('./allowance.ts');
 const ok = async () => ({ status: 200, body: { done: true } });
 
 beforeEach(() => {
+    db.model = 'plus';
     db.status = null;
     db.used = 0;
     db.inserted = [];
 });
 
 describe('withAllowance', () => {
+    it('neither limits nor counts anyone on donations', async () => {
+        db.model = 'donations';
+        db.used = 99;
+        await expect(withAllowance('meal', 'Bearer t', ok)).resolves.toEqual({
+            status: 200,
+            body: { done: true },
+        });
+        expect(db.inserted).toEqual([]);
+    });
+
     it('counts a free account’s use on the account once it worked', async () => {
         await expect(withAllowance('scan', 'Bearer t', ok)).resolves.toEqual({
             status: 200,

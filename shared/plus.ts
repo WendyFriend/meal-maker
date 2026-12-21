@@ -4,6 +4,17 @@
  * payment being retried keeps it for now).
  */
 export type Plan = 'monthly' | 'yearly';
+
+/**
+ * How Meal Maker is paid for, switched from Profile by the app's owner
+ * (`app_settings.payment_model`): donations (everything free for everyone,
+ * with an optional tip jar) or Plus (free weekly limits and the
+ * subscription). Donations when the setting can't be read.
+ */
+export type PaymentModel = 'donations' | 'plus';
+export const DEFAULT_PAYMENT_MODEL: PaymentModel = 'donations';
+export const isPaymentModel = (value: unknown): value is PaymentModel =>
+    value === 'donations' || value === 'plus';
 export const PLUS_TRIAL_DAYS = 7;
 export const PLUS_STATUSES: ReadonlySet<string> = new Set([
     'trialing',

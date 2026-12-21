@@ -1,13 +1,19 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import Brand from '../components/Brand';
 import { FEEDBACK_PATH } from '../navigation/pages';
-import { PLUS_TRIAL_DAYS } from '../plus/plus';
+import {
+    loadPaymentModel,
+    PLUS_TRIAL_DAYS,
+    usePaymentModel,
+} from '../plus/plus';
+import { SupportTips } from '../SupportTips';
 import PricingContent from './PricingContent';
 import { LEGAL_PATHS, SUPPORT_EMAIL, type LegalPageKind } from './legalPaths';
 import '../App.css';
 import './LegalPage.css';
 
-const UPDATED = '6 December 2026';
+/** When Privacy and Terms last changed, for each payment model's wording. */
+const UPDATED = { plus: '6 December 2026', donations: '21 December 2026' };
 
 const TITLES: Record<LegalPageKind, string> = {
     pricing: 'Pricing',
@@ -31,6 +37,9 @@ const Email = () => <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>;
  * reading column under the brand, with all four linked at the end.
  */
 export default function LegalPage({ kind }: { kind: LegalPageKind }) {
+    // Worded for how Meal Maker is paid for now: donations or Plus.
+    const plusOn = usePaymentModel() === 'plus';
+    useEffect(() => void loadPaymentModel(), []);
     return (
         <div className="app legal-app">
             <header className="page-header page-header-meal-maker">
@@ -50,10 +59,11 @@ export default function LegalPage({ kind }: { kind: LegalPageKind }) {
                         <h1>{TITLES[kind]}</h1>
                         {(kind === 'privacy' || kind === 'terms') && (
                             <p className="legal-updated">
-                                Last updated {UPDATED}
+                                Last updated{' '}
+                                {UPDATED[plusOn ? 'plus' : 'donations']}
                             </p>
                         )}
-                        {CONTENT[kind]}
+                        {content(plusOn)[kind]}
                     </article>
                     <footer className="legal-footer">
                         <nav aria-label="Meal Maker">
@@ -79,8 +89,24 @@ export default function LegalPage({ kind }: { kind: LegalPageKind }) {
     );
 }
 
-const CONTENT: Record<LegalPageKind, ReactNode> = {
-    pricing: <PricingContent />,
+const content = (plusOn: boolean): Record<LegalPageKind, ReactNode> => ({
+    pricing: plusOn ? (
+        <PricingContent />
+    ) : (
+        <>
+            <p className="legal-lead">
+                Meal Maker is free. Everything in it, for everyone: meal plans,
+                photo and label scans, photos and Weekly Report.
+            </p>
+            <h2>Support Meal Maker</h2>
+            <p>
+                If it helps you, a tip keeps it free, paying for the servers and
+                nutrition data behind it. Tips are optional and don’t change
+                what you get.
+            </p>
+            <SupportTips />
+        </>
+    ),
 
     support: (
         <>
@@ -98,17 +124,31 @@ const CONTENT: Record<LegalPageKind, ReactNode> = {
             </div>
 
             <h2>Common questions</h2>
-            <h3>How do I cancel Meal Maker Plus?</h3>
-            <p>
-                Go to Profile › Meal Maker Plus › Manage Subscription and choose
-                Cancel. You keep Plus until the end of the period you’ve paid
-                for, and you won’t be charged again.
-            </p>
-            <h3>How do I change my plan or card?</h3>
-            <p>
-                Also in Profile › Meal Maker Plus › Manage Subscription, where
-                you can switch between monthly and yearly or update your card.
-            </p>
+            {plusOn ? (
+                <>
+                    <h3>How do I cancel Meal Maker Plus?</h3>
+                    <p>
+                        Go to Profile › Meal Maker Plus › Manage Subscription
+                        and choose Cancel. You keep Plus until the end of the
+                        period you’ve paid for, and you won’t be charged again.
+                    </p>
+                    <h3>How do I change my plan or card?</h3>
+                    <p>
+                        Also in Profile › Meal Maker Plus › Manage Subscription,
+                        where you can switch between monthly and yearly or
+                        update your card.
+                    </p>
+                </>
+            ) : (
+                <>
+                    <h3>Is Meal Maker free?</h3>
+                    <p>
+                        Yes, all of it. If you’d like to help, Profile › Support
+                        Meal Maker has a tip jar. Tips are one-off, so nothing
+                        renews.
+                    </p>
+                </>
+            )}
             <h3>I was charged and didn’t expect it</h3>
             <p>
                 Email us at <Email /> with the email address on your account and
@@ -117,8 +157,9 @@ const CONTENT: Record<LegalPageKind, ReactNode> = {
             <h3>How do I delete my account?</h3>
             <p>
                 Go to Profile › Delete Account. This removes your account and
-                everything in it, including your photos. If you have Plus,
-                cancel it first so you aren’t charged again.
+                everything in it, including your photos.
+                {plusOn &&
+                    ' If you have Plus, cancel it first so you aren’t charged again.'}
             </p>
             <h3>Are the nutrition numbers exact?</h3>
             <p>
@@ -157,12 +198,20 @@ const CONTENT: Record<LegalPageKind, ReactNode> = {
                     with your email address and the app’s version, so we can
                     reply.
                 </li>
-                <li>
-                    <strong>Meal Maker Plus:</strong> your plan, its status and
-                    renewal date, and how many free meals and scans you’ve used
-                    this week. Your card details go to our payment provider and
-                    never reach us.
-                </li>
+                {plusOn ? (
+                    <li>
+                        <strong>Meal Maker Plus:</strong> your plan, its status
+                        and renewal date, and how many free meals and scans
+                        you’ve used this week. Your card details go to our
+                        payment provider and never reach us.
+                    </li>
+                ) : (
+                    <li>
+                        <strong>Tips:</strong> if you chip in, our payment
+                        provider tells us the amount and the email address you
+                        gave. Your card details go to them and never reach us.
+                    </li>
+                )}
                 <li>
                     <strong>Visits:</strong> anonymous page counts, with no
                     cookies and nothing that identifies you.
@@ -170,15 +219,17 @@ const CONTENT: Record<LegalPageKind, ReactNode> = {
             </ul>
             <p>
                 Some things stay only on your device, such as an unsaved recipe
-                draft and, before you sign in, your free uses.
+                draft{plusOn && ' and, before you sign in, your free uses'}.
             </p>
 
             <h2>How we use it</h2>
             <p>
                 Only to run Meal Maker: to save and show your things on your
                 devices, work out nutrition, make meal plans, answer your
-                feedback and manage your subscription. We don’t use it for
-                advertising and don’t sell or rent it to anyone.
+                feedback and{' '}
+                {plusOn ? 'manage your subscription' : 'thank you for tips'}. We
+                don’t use it for advertising and don’t sell or rent it to
+                anyone.
             </p>
 
             <h2>Who helps us run it</h2>
@@ -247,43 +298,7 @@ const CONTENT: Record<LegalPageKind, ReactNode> = {
                 Profile.
             </p>
 
-            <h2>Free and Plus</h2>
-            <p>
-                Meal Maker is free to use, within weekly limits. Meal Maker Plus
-                is a paid subscription that lifts them and adds more. What each
-                includes and costs is on our{' '}
-                <a href={LEGAL_PATHS.pricing}>Pricing</a> page. We may change
-                what each includes; if a change affects what you’ve paid for,
-                we’ll tell you first.
-            </p>
-
-            <h2>Free trial</h2>
-            <p>
-                Your first subscription starts with {PLUS_TRIAL_DAYS} days free.
-                Cancel before the trial ends and you won’t be charged; otherwise
-                your plan starts at the end of the trial.
-            </p>
-
-            <h2>Payments and renewal</h2>
-            <p>
-                Payments are taken by Stripe. Your subscription renews
-                automatically each month or year at the then-current price until
-                you cancel. If the price changes, we’ll tell you before it
-                applies, and you can cancel first.
-            </p>
-
-            <h2>Cancelling and refunds</h2>
-            <p>
-                Cancel any time in Profile › Meal Maker Plus › Manage
-                Subscription. You keep Plus until the end of the period you’ve
-                paid for. We don’t refund part periods, except where the law
-                requires it; if something went wrong, email <Email /> and we’ll
-                help.
-            </p>
-            <p>
-                Nothing in these terms limits rights you have under the
-                Australian Consumer Law or other laws that can’t be excluded.
-            </p>
+            {plusOn ? <PlusTerms /> : <DonationTerms />}
 
             <h2>Nutrition information</h2>
             <p>
@@ -335,4 +350,75 @@ const CONTENT: Record<LegalPageKind, ReactNode> = {
             </p>
         </>
     ),
-};
+});
+
+const AustralianConsumerLaw = () => (
+    <p>
+        Nothing in these terms limits rights you have under the Australian
+        Consumer Law or other laws that can’t be excluded.
+    </p>
+);
+
+/** The Terms' paying part while Meal Maker Plus is offered. */
+function PlusTerms() {
+    return (
+        <>
+            <h2>Free and Plus</h2>
+            <p>
+                Meal Maker is free to use, within weekly limits. Meal Maker Plus
+                is a paid subscription that lifts them and adds more. What each
+                includes and costs is on our{' '}
+                <a href={LEGAL_PATHS.pricing}>Pricing</a> page. We may change
+                what each includes; if a change affects what you’ve paid for,
+                we’ll tell you first.
+            </p>
+
+            <h2>Free trial</h2>
+            <p>
+                Your first subscription starts with {PLUS_TRIAL_DAYS} days free.
+                Cancel before the trial ends and you won’t be charged; otherwise
+                your plan starts at the end of the trial.
+            </p>
+
+            <h2>Payments and renewal</h2>
+            <p>
+                Payments are taken by Stripe. Your subscription renews
+                automatically each month or year at the then-current price until
+                you cancel. If the price changes, we’ll tell you before it
+                applies, and you can cancel first.
+            </p>
+
+            <h2>Cancelling and refunds</h2>
+            <p>
+                Cancel any time in Profile › Meal Maker Plus › Manage
+                Subscription. You keep Plus until the end of the period you’ve
+                paid for. We don’t refund part periods, except where the law
+                requires it; if something went wrong, email <Email /> and we’ll
+                help.
+            </p>
+            <AustralianConsumerLaw />
+        </>
+    );
+}
+
+/** The Terms' paying part while Meal Maker runs on donations. */
+function DonationTerms() {
+    return (
+        <>
+            <h2>Free, with optional tips</h2>
+            <p>
+                Meal Maker is free to use. You can chip in with a one-off tip on
+                our <a href={LEGAL_PATHS.pricing}>Pricing</a> page or in Profile
+                › Support Meal Maker. Tips are voluntary, don’t buy anything
+                extra and don’t renew. Payments are taken by Stripe.
+            </p>
+            <p>
+                We don’t refund tips, except where the law requires it; if
+                something went wrong, email <Email /> and we’ll help. We may add
+                paid features later; if we do, we’ll update these terms and tell
+                you first.
+            </p>
+            <AustralianConsumerLaw />
+        </>
+    );
+}

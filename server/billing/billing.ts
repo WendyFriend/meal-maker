@@ -5,6 +5,7 @@ import {
     type Plan,
 } from '../../shared/plus.js';
 import { admin, env, userOf } from './account.js';
+import { paymentModel } from './paymentModel.js';
 
 /**
  * Meal Maker Plus, sold through Stripe: Checkout starts a subscription
@@ -88,6 +89,11 @@ async function checkout(
     const plan = (input as { plan?: unknown } | null)?.plan;
     if (plan !== 'monthly' && plan !== 'yearly')
         return { status: 400, body: { message: 'Choose a plan.' } };
+    if ((await paymentModel()) !== 'plus')
+        return {
+            status: 409,
+            body: { message: 'Meal Maker Plus isn’t offered right now.' },
+        };
     const user = await userOf(authorization);
     if (!user) return signInAgain;
     const existing = await membershipOf(user.id);

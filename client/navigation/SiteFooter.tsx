@@ -1,4 +1,5 @@
 import { LEGAL_PATHS } from '../legal/legalPaths';
+import { usePaymentModel } from '../plus/plus';
 import { APP_VERSION } from '../version';
 import type { Page } from './pages';
 import './SiteFooter.css';
@@ -9,13 +10,18 @@ type FooterLink =
     // so the app stays where it was.
     | { href: string; label: string };
 
-const columns: { title: string; links: FooterLink[] }[] = [
+/** The columns, with Plus's links or, on donations, the tip jar's. */
+const columnsFor = (
+    plusOn: boolean,
+): { title: string; links: FooterLink[] }[] => [
     {
         title: 'Support',
         links: [
             { page: 'feedback', label: 'Send Feedback' },
             { href: LEGAL_PATHS.support, label: 'Help & Support' },
-            { href: LEGAL_PATHS.pricing, label: 'Pricing' },
+            plusOn
+                ? { href: LEGAL_PATHS.pricing, label: 'Pricing' }
+                : { page: 'donate', label: 'Support Meal Maker' },
         ],
     },
     {
@@ -31,7 +37,9 @@ const columns: { title: string; links: FooterLink[] }[] = [
         title: 'Account',
         links: [
             { page: 'profile', label: 'Profile' },
-            { page: 'plus', label: 'Meal Maker Plus' },
+            ...(plusOn
+                ? [{ page: 'plus', label: 'Meal Maker Plus' } as const]
+                : []),
             { page: 'weekly-report', label: 'Weekly Report' },
         ],
     },
@@ -47,6 +55,7 @@ export default function SiteFooter({
 }: {
     onNavigate: (page: Page) => void;
 }) {
+    const columns = columnsFor(usePaymentModel() === 'plus');
     return (
         <footer className="site-footer">
             <div className="site-footer-inner">

@@ -27,6 +27,9 @@ export const FEEDBACK_PATH = '/feedback';
 /** Meal Maker Plus's address, linked from the public Pricing page. */
 export const PLUS_PATH = '/plus';
 
+/** Support Meal Maker's address (the tip jar, while on donations). */
+export const SUPPORT_MEAL_MAKER_PATH = '/donate';
+
 /** Profile › Daily targets' page on computers (phones show a sheet). */
 export const DAILY_TARGETS_PATH = '/profile/daily-targets';
 
@@ -48,6 +51,7 @@ const subPagePaths: Partial<Record<Page, string>> = {
     'create-recipe': NEW_RECIPE_PATH,
     feedback: FEEDBACK_PATH,
     plus: PLUS_PATH,
+    donate: SUPPORT_MEAL_MAKER_PATH,
     'daily-targets': DAILY_TARGETS_PATH,
 };
 
@@ -127,6 +131,7 @@ export const pageConfig = {
     'daily-targets': { type: 'sub', title: 'Daily targets' },
     feedback: { type: 'sub', title: 'Send Feedback' },
     plus: { type: 'sub', title: 'Meal Maker Plus' },
+    donate: { type: 'sub', title: 'Support Meal Maker' },
     // A My Diary meal shown as a recipe; it may not exist in My Recipes.
     'plan-meal-detail': {
         type: 'sub',
@@ -161,6 +166,7 @@ export const subPageParent: Partial<Record<Page, MainPage>> = {
     'daily-targets': 'profile',
     feedback: 'profile',
     plus: 'profile',
+    donate: 'profile',
 };
 
 /** The main tabs, in order, with their short names. */

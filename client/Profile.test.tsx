@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { mealPreferencesEnabled } from './features';
@@ -7,6 +7,7 @@ import { routeFromPath } from './navigation/pages';
 import { AuthContext, type AuthContextValue } from './auth/context';
 import { deleteAccount } from './services/accountService';
 import { mockPickerEnvironment } from './test/pickerEnvironment';
+import { loadAppAdmin, setPaymentModel, setPlusAccount } from './plus/plus';
 
 const auth = vi.hoisted(() => ({
     user: {
@@ -19,6 +20,12 @@ const supabase = vi.hoisted(() => ({
     auth: { updateUser: vi.fn(async () => ({ error: null })) },
 }));
 vi.mock('./lib/supabase', () => ({ supabase }));
+const appSettings = vi.hoisted(() => ({
+    getPaymentModel: vi.fn(async () => undefined),
+    isAppAdmin: vi.fn(async () => true),
+    savePaymentModel: vi.fn(async () => undefined),
+}));
+vi.mock('./services/appSettingsService', () => appSettings);
 vi.mock('./services/accountService', () => ({
     deleteAccount: vi.fn().mockResolvedValue(undefined),
 }));
@@ -93,7 +100,7 @@ it('saves the calorie bars setting with the account', async () => {
     renderProfile();
     const toggle = screen.getByRole('switch', { name: 'Calorie bars' });
     expect(toggle).toBeChecked();
-    expect(toggle).toHaveAccessibleDescription(/share of the\s+calories/);
+    expect(toggle).toHaveAccessibleDescription(/share of a meal’s calories/);
     await userEvent.click(toggle);
     expect(toggle).not.toBeChecked();
     expect(supabase.auth.updateUser).toHaveBeenLastCalledWith({
@@ -220,4 +227,54 @@ it('opens Daily targets as its own page on computers', async () => {
         page: 'daily-targets',
     });
     vi.unstubAllGlobals();
+});
+
+it('offers the tip jar on donations, and the owner the switch to Plus', async () => {
+    const user = userEvent.setup();
+    setPaymentModel('donations');
+    setPlusAccount('user', null);
+    const onOpenSupport = vi.fn();
+    render(
+        <AuthContext.Provider value={auth as unknown as AuthContextValue}>
+            <Profile
+                onSignOut={vi.fn()}
+                onAccountDeleted={vi.fn()}
+                onOpenFeedback={vi.fn()}
+                onOpenPlus={vi.fn()}
+                onOpenSupport={onOpenSupport}
+            />
+        </AuthContext.Provider>,
+    );
+    expect(screen.queryByText('Membership')).not.toBeInTheDocument();
+    await user.click(
+        screen.getByRole('button', { name: 'Support Meal Maker' }),
+    );
+    expect(onOpenSupport).toHaveBeenCalled();
+
+    // Only the owner sees the switch.
+    expect(
+        screen.queryByRole('switch', { name: 'Meal Maker Plus' }),
+    ).toBeNull();
+    await act(() => loadAppAdmin('user'));
+    const toggle = screen.getByRole('switch', { name: 'Meal Maker Plus' });
+    expect(toggle).not.toBeChecked();
+    await user.click(toggle);
+    expect(appSettings.savePaymentModel).toHaveBeenCalledWith('plus');
+    expect(screen.getByText('Membership')).toBeInTheDocument();
+    expect(
+        screen.queryByRole('button', { name: 'Support Meal Maker' }),
+    ).not.toBeInTheDocument();
+
+    // A refused save puts it back.
+    appSettings.savePaymentModel.mockRejectedValueOnce(new Error('no'));
+    await user.click(screen.getByRole('switch', { name: 'Meal Maker Plus' }));
+    await waitFor(() =>
+        expect(
+            screen.getByRole('switch', { name: 'Meal Maker Plus' }),
+        ).toBeChecked(),
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(
+        'Could not change how Meal Maker is paid for.',
+    );
+    setPaymentModel('donations');
 });

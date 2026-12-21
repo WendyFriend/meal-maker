@@ -5,6 +5,7 @@ import {
     type Allowance,
 } from '../../shared/plus.js';
 import { admin, userOf } from './account.js';
+import { paymentModel } from './paymentModel.js';
 
 type Answer = { status: number; body: unknown };
 
@@ -17,6 +18,7 @@ export type PlusLimitBody = { message: string; plusLimit: Allowance };
  * goes ahead only while this week's uses (in `plus_usage`) are under the
  * limit, and one that worked is counted there. Plus members are never
  * counted. Guests (no sign-in) are counted on their device by the app.
+ * Only while Meal Maker is paid for by Plus (see `paymentModel`).
  * If the account can't be checked (no service key, database down), the
  * request goes ahead uncounted rather than failing.
  */
@@ -25,6 +27,8 @@ export async function withAllowance<T extends Answer>(
     authorization: string | string[] | undefined,
     run: () => Promise<T>,
 ): Promise<T | { status: 402; body: PlusLimitBody }> {
+    // On donations everything is free: nothing is checked or counted.
+    if ((await paymentModel()) !== 'plus') return run();
     let userId: string | undefined;
     try {
         const user = await userOf(authorization);

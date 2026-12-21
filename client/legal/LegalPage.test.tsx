@@ -1,9 +1,19 @@
 import { render, screen } from '@testing-library/react';
-import { expect, it } from 'vitest';
+import { act } from 'react';
+import { beforeEach, expect, it, vi } from 'vitest';
+import { setPaymentModel } from '../plus/plus';
 import { routeFromPath } from '../navigation/pages';
 import SiteFooter from '../navigation/SiteFooter';
 import LegalPage from './LegalPage';
 import { legalPageFromPath } from './legalPaths';
+
+vi.mock('../services/appSettingsService', () => ({
+    getPaymentModel: vi.fn(async () => undefined),
+    isAppAdmin: vi.fn(async () => false),
+    savePaymentModel: vi.fn(),
+}));
+
+beforeEach(() => setPaymentModel('plus'));
 
 it('opens the public pages by their addresses', () => {
     expect(legalPageFromPath('/privacy')).toBe('privacy');
@@ -47,6 +57,43 @@ it('links them from the site footer', () => {
         'href',
         '/terms',
     );
+});
+
+it('shows the tip jar on Pricing, and words the Terms, on donations', () => {
+    act(() => setPaymentModel('donations'));
+    const { unmount } = render(<LegalPage kind="pricing" />);
+    expect(screen.getByText(/Meal Maker is free\./)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Tip US$20' })).toHaveAttribute(
+        'href',
+        expect.stringMatching(/^https:\/\/buy\.stripe\.com\//),
+    );
+    expect(screen.queryByText('US$2.99')).not.toBeInTheDocument();
+    unmount();
+    render(<LegalPage kind="terms" />);
+    expect(
+        screen.getByRole('heading', { name: 'Free, with optional tips' }),
+    ).toBeInTheDocument();
+    expect(
+        screen.queryByRole('heading', { name: 'Free trial' }),
+    ).not.toBeInTheDocument();
+});
+
+it('links the tip jar from the footer on donations, Plus otherwise', () => {
+    act(() => setPaymentModel('donations'));
+    const { unmount } = render(<SiteFooter onNavigate={() => undefined} />);
+    expect(
+        screen.getByRole('button', { name: 'Support Meal Maker' }),
+    ).toBeInTheDocument();
+    expect(
+        screen.queryByRole('button', { name: 'Meal Maker Plus' }),
+    ).not.toBeInTheDocument();
+    unmount();
+    act(() => setPaymentModel('plus'));
+    render(<SiteFooter onNavigate={() => undefined} />);
+    expect(
+        screen.getByRole('button', { name: 'Meal Maker Plus' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Pricing' })).toBeInTheDocument();
 });
 
 it('shows Free and Plus with their prices on Pricing', () => {

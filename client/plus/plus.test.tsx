@@ -13,6 +13,7 @@ import {
     membershipLabel,
     plusNotice,
     recordUse,
+    setPaymentModel,
     setPlusAccount,
     usePlus,
     usePlusPrompt,
@@ -38,6 +39,7 @@ const member = {
 
 beforeEach(() => {
     localStorage.clear();
+    setPaymentModel('plus');
     closePlusPrompt();
     setPlusAccount(null, null);
     setPlusAccount('someone', null);
@@ -93,6 +95,25 @@ it('loads the account’s uses from any device', async () => {
     setPlusAccount(null, null);
     recordUse('scan', now);
     expect(allowanceLeft('scan', now)).toBe(FREE_PER_WEEK.scan - 1);
+});
+
+it('limits nobody on donations, members or not', async () => {
+    setPaymentModel('donations');
+    for (let use = 0; use < FREE_PER_WEEK.meal + 2; use++) {
+        expect(tryUse('meal')).toBe(true);
+        recordUse('meal');
+    }
+    expect(allowanceLeft('meal')).toBe(Infinity);
+    function Unlimited() {
+        return <p>{usePlus().unlimited ? 'unlimited' : 'limited'}</p>;
+    }
+    const { unmount } = render(<Unlimited />);
+    expect(screen.getByText('unlimited')).toBeInTheDocument();
+    act(() => setPaymentModel('plus'));
+    expect(screen.getByText('limited')).toBeInTheDocument();
+    unmount();
+    // Remembered on the device for the next opening.
+    expect(localStorage.getItem('meal-maker-payment-model')).toBe('plus');
 });
 
 it('opens the Plus prompt when the server says the week’s uses are gone', () => {

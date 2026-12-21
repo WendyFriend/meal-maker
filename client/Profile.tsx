@@ -24,7 +24,15 @@ import ShownNutrientsSheet from './ShownNutrientsSheet';
 import { shownNutrientsLabel } from './utils/shownNutrients';
 import { themeOf } from './themes';
 import { APP_VERSION } from './version';
-import { membershipLabel, membershipState, usePlus } from './plus/plus';
+import {
+    membershipLabel,
+    membershipState,
+    setPaymentModel,
+    useAppAdmin,
+    usePaymentModel,
+    usePlus,
+} from './plus/plus';
+import { savePaymentModel } from './services/appSettingsService';
 import { PlusIconPaths } from './plus/PlusFeatures';
 import './components/CollectionSelection.css';
 import './Profile.css';
@@ -39,6 +47,7 @@ export default function Profile({
     onOpenWeeklyReport,
     onOpenFeedback,
     onOpenPlus,
+    onOpenSupport,
     onOpenTheme,
     onOpenDailyTargets,
 }: {
@@ -47,6 +56,8 @@ export default function Profile({
     onOpenWeeklyReport?: () => void;
     onOpenFeedback?: () => void;
     onOpenPlus?: () => void;
+    /** Support Meal Maker, the tip jar (while on donations). */
+    onOpenSupport?: () => void;
     onOpenTheme?: () => void;
     /** Computers open Daily targets as its own page, as Airbnb's settings. */
     onOpenDailyTargets?: () => void;
@@ -54,6 +65,9 @@ export default function Profile({
     const { user } = useAuth();
     const { membership, known: membershipKnown } = usePlus();
     const state = membershipState(membership);
+    const paymentModel = usePaymentModel();
+    const plusOn = paymentModel === 'plus';
+    const appAdmin = useAppAdmin();
     const [error, setError] = useState('');
     const [deleting, setDeleting] = useState(false);
     const [showMealPreferences, setShowMealPreferences] = useState(
@@ -76,6 +90,17 @@ export default function Profile({
         save(user.id).catch(() =>
             setError('Could not save that setting. Please try again.'),
         );
+    }
+
+    /** The owner's switch: changes how Meal Maker is paid for, for everyone. */
+    function switchPaymentModel(plus: boolean) {
+        const previous = paymentModel;
+        setError('');
+        setPaymentModel(plus ? 'plus' : 'donations');
+        savePaymentModel(plus ? 'plus' : 'donations').catch(() => {
+            setPaymentModel(previous);
+            setError('Could not change how Meal Maker is paid for.');
+        });
     }
 
     async function removeAccount() {
@@ -108,7 +133,7 @@ export default function Profile({
                 <p className="profile-email">{email}</p>
             </div>
 
-            {onOpenPlus && (
+            {onOpenPlus && plusOn && (
                 <section
                     className="profile-settings profile-insights"
                     aria-labelledby="profile-plus-title"
@@ -184,6 +209,15 @@ export default function Profile({
                             }
                             onClick={onOpenFeedback}
                         />
+                        {!plusOn && onOpenSupport && (
+                            <ProfileLink
+                                label="Support Meal Maker"
+                                icon={
+                                    <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z" />
+                                }
+                                onClick={onOpenSupport}
+                            />
+                        )}
                     </div>
                 </section>
             )}
@@ -293,10 +327,44 @@ export default function Profile({
                     />
                 </label>
                 <p id="profile-calorie-bars-note" className="profile-note">
-                    A thin bar under each ingredient showing its share of the
-                    calories, on recipes and in My Diary.
+                    Shows each ingredient’s share of a meal’s calories.
                 </p>
             </section>
+
+            {appAdmin && (
+                <section
+                    className="profile-settings"
+                    aria-labelledby="profile-owner-title"
+                >
+                    <h2 id="profile-owner-title">Owner</h2>
+                    <label className="profile-switch-row">
+                        <span className="profile-link-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24">
+                                <PlusIconPaths />
+                            </svg>
+                        </span>
+                        <span className="profile-link-label">
+                            Meal Maker Plus
+                        </span>
+                        <input
+                            type="checkbox"
+                            role="switch"
+                            className="profile-switch"
+                            aria-describedby="profile-payment-model-note"
+                            checked={plusOn}
+                            onChange={(event) =>
+                                switchPaymentModel(event.target.checked)
+                            }
+                        />
+                    </label>
+                    <p id="profile-payment-model-note" className="profile-note">
+                        {plusOn
+                            ? 'On: weekly limits, and Plus to lift them.'
+                            : 'Off: everything is free, with tips.'}{' '}
+                        Applies to everyone.
+                    </p>
+                </section>
+            )}
 
             {showDeveloperSettings && (
                 <section

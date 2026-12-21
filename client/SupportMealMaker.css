@@ -1,0 +1,161 @@
+/* Support Meal Maker: a tip jar, as indie apps keep theirs. */
+.support-hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 12px 8px 0;
+    text-align: center;
+}
+
+/* The app's icon as it would sit on a home screen. */
+.support-app-icon {
+    width: 84px;
+    height: 84px;
+    margin-bottom: 24px;
+    border-radius: 22.5%;
+    box-shadow:
+        0 0 0 0.5px rgb(var(--shadow-rgb) / 8%),
+        0 6px 18px rgb(var(--shadow-rgb) / 10%);
+}
+
+.support-hero h1 {
+    margin: 0 0 16px;
+    color: var(--text-h);
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    line-height: 1.25;
+    text-wrap: balance;
+}
+
+.support-hero p {
+    max-width: 32ch;
+    margin: 0;
+    color: var(--text);
+    font-size: 16px;
+    line-height: 1.55;
+}
+
+/* One sentence per line, each balanced if it wraps. */
+.support-message span {
+    display: block;
+    text-wrap: balance;
+}
+
+.support-message span + span {
+    margin-top: 12px;
+}
+
+/* Room between the message and the amounts. */
+.support-hero + div {
+    margin: 12px 0;
+}
+
+/* A row of amount tiles, as donation forms show theirs; the suggested one
+   outlined in coral with a small tag over it. */
+.support-tips {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0;
+    padding: 12px 0 0;
+    list-style: none;
+}
+
+.support-tip {
+    position: relative;
+    display: grid;
+    place-items: center;
+    height: 64px;
+    border: 1px solid var(--border-hairline);
+    border-radius: 14px;
+    background: var(--surface);
+    color: var(--text-h);
+    font-size: 20px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    text-decoration: none;
+    transition: border-color var(--motion-fade) var(--motion-ease);
+    -webkit-tap-highlight-color: transparent;
+}
+
+.support-tip[data-suggested] {
+    border: 2px solid var(--coral);
+    color: var(--accent-strong);
+}
+
+.support-tip:active {
+    background: var(--accent-bg);
+}
+
+.support-tip-suggested {
+    position: absolute;
+    top: -9px;
+    left: 50%;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--coral);
+    color: var(--surface);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 16px;
+    white-space: nowrap;
+    translate: -50% 0;
+}
+
+.support-feedback-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 64px;
+    padding: 12px 16px;
+    border: 1px solid var(--border-hairline);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: 15px;
+    line-height: 1.4;
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.support-feedback-link > span {
+    flex: 1;
+    min-width: 0;
+}
+
+.support-feedback-link strong {
+    display: block;
+    color: var(--text-h);
+    font-size: 17px;
+    font-weight: 600;
+}
+
+.support-feedback-link:active {
+    background: var(--surface-muted);
+}
+
+.support-tip:focus-visible,
+.support-feedback-link:focus-visible {
+    outline: 2px solid var(--coral);
+    outline-offset: 2px;
+}
+
+@media (hover: hover) {
+    .support-tip:hover {
+        border-color: var(--coral);
+    }
+
+    .support-feedback-link:hover {
+        background: var(--surface-muted);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .support-tip {
+        transition: none;
+    }
+}

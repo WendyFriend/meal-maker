@@ -1,8 +1,14 @@
 import PageHeader, { type HeaderEditActions } from './navigation/PageHeader';
-import { canUse, plusLimitReached, recordUse } from './plus/plus';
+import {
+    canUse,
+    plusLimitReached,
+    recordUse,
+    usePaymentModel,
+} from './plus/plus';
 import { apiHeaders } from './services/apiHeaders';
 import PlusHost from './plus/PlusHost';
 import MealMakerPlus from './plus/MealMakerPlus';
+import SupportMealMaker from './SupportMealMaker';
 import {
     getShared,
     mealShareIdFromPath,
@@ -146,6 +152,8 @@ function App() {
     // Where the content column starts, for the wide screens' ‹ (App.css).
     const [appElement, setAppElement] = useState<HTMLDivElement | null>(null);
     const { user, loading, signOut } = useAuth();
+    // Donations or Meal Maker Plus (switched from Profile by the owner).
+    const paymentModel = usePaymentModel();
     // The account's theme (Profile › Theme), on any device it signs in on.
     const accountTheme = useAccountTheme();
     useLayoutEffect(() => {
@@ -1645,7 +1653,8 @@ function App() {
                         currentPage === 'theme' ||
                         currentPage === 'daily-targets' ||
                         currentPage === 'feedback' ||
-                        currentPage === 'plus'
+                        currentPage === 'plus' ||
+                        currentPage === 'donate'
                     }
                     editActions={
                         currentPage === 'my-journal' && diaryEditActions
@@ -1819,6 +1828,7 @@ function App() {
                                     navigateToPage('feedback')
                                 }
                                 onOpenPlus={() => navigateToPage('plus')}
+                                onOpenSupport={() => navigateToPage('donate')}
                                 onOpenTheme={() => navigateToPage('theme')}
                                 onOpenDailyTargets={() =>
                                     navigateToPage('daily-targets')
@@ -1838,7 +1848,25 @@ function App() {
                             />
                         )}
 
-                        {currentPage === 'plus' && <MealMakerPlus />}
+                        {/* On donations an old Plus link opens the tip jar. */}
+                        {currentPage === 'plus' &&
+                            (paymentModel === 'plus' ? (
+                                <MealMakerPlus />
+                            ) : (
+                                <SupportMealMaker
+                                    onOpenFeedback={() =>
+                                        navigateToPage('feedback')
+                                    }
+                                />
+                            ))}
+
+                        {currentPage === 'donate' && (
+                            <SupportMealMaker
+                                onOpenFeedback={() =>
+                                    navigateToPage('feedback')
+                                }
+                            />
+                        )}
 
                         {currentPage === 'feedback' && <SendFeedback />}
 

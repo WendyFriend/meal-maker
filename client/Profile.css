@@ -194,6 +194,9 @@
     stroke-linejoin: round;
 }
 
+/* Groups without the link groups' bottom margin (Ingredients, Owner) are
+   kept apart as the others are. */
+.profile-settings:not(.profile-insights) + .profile-settings,
 .profile-settings + .profile-developer {
     margin-top: 24px;
 }

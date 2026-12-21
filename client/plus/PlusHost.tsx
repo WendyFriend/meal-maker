@@ -5,12 +5,15 @@ import { getMembership } from '../services/membershipService';
 import {
     closePlusPrompt,
     isPlusMembership,
+    loadAppAdmin,
+    loadPaymentModel,
     loadPlusUses,
     markTrialReminded,
     plusLoadFailed,
     planPrice,
     plusNotice,
     setPlusAccount,
+    usePaymentModel,
     usePlus,
     usePlusPrompt,
 } from './plus';
@@ -51,13 +54,15 @@ export default function PlusHost({
     /** The welcome's Start cooking: into the app. */
     onStart?: () => void;
 }) {
+    const plusOn = usePaymentModel() === 'plus';
     const prompt = usePlusPrompt();
     const { membership } = usePlus();
     const [openedAt] = useState(() => Date.now());
     const [noticeClosed, setNoticeClosed] = useState(false);
-    const notice = noticeClosed
-        ? undefined
-        : plusNotice(userId, membership, openedAt);
+    const notice =
+        noticeClosed || !plusOn
+            ? undefined
+            : plusNotice(userId, membership, openedAt);
     // Checkout only returns with the param once it worked: welcome them at once.
     const [welcome, setWelcome] = useState(
         () => userId != null && backFromCheckout,
@@ -65,6 +70,18 @@ export default function PlusHost({
 
     // Before the first paint, so the remembered membership shows at once.
     useLayoutEffect(() => setPlusAccount(userId), [userId]);
+
+    // How Meal Maker is paid for, for everyone (guests too), on opening and
+    // whenever the app is shown again; and whether this account may switch it.
+    useEffect(() => {
+        void loadPaymentModel();
+        void loadAppAdmin(userId);
+        const onShow = () => {
+            if (document.visibilityState === 'visible') void loadPaymentModel();
+        };
+        document.addEventListener('visibilitychange', onShow);
+        return () => document.removeEventListener('visibilitychange', onShow);
+    }, [userId]);
 
     useEffect(() => {
         if (!userId) return;
@@ -113,7 +130,7 @@ export default function PlusHost({
 
     return (
         <>
-            {prompt && (
+            {prompt && plusOn && (
                 <PlusPrompt
                     feature={prompt}
                     guest={!userId}
