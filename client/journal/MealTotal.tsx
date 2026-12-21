@@ -1,9 +1,12 @@
 import type { MealIngredient } from '../../shared/types/types';
 import {
-    hasUnavailableNutrition,
     knownNutritionIngredients,
+    missingNutritionNames,
     totalNutrition,
 } from '../utils/nutrition';
+
+const listOf = (names: string[]) =>
+    new Intl.ListFormat('en-GB', { type: 'conjunction' }).format(names);
 
 const amount = (value: number) => Number(value.toFixed(1));
 
@@ -15,6 +18,7 @@ export default function MealTotal({
 }) {
     const known = knownNutritionIngredients(ingredients);
     const totals = totalNutrition(known);
+    const missing = missingNutritionNames(ingredients).nutrition;
     return (
         <div
             className="journal-meal-total"
@@ -32,9 +36,9 @@ export default function MealTotal({
                         {' g carbs · '}
                         {amount(totals.fat)} g fat
                     </span>
-                    {hasUnavailableNutrition(ingredients) && (
+                    {missing.length > 0 && (
                         <small>
-                            Based on ingredients with available nutrition data
+                            Not counted: {listOf(missing)} (no nutrition)
                         </small>
                     )}
                 </>

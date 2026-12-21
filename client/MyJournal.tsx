@@ -42,6 +42,7 @@ import {
     calorieScale,
     hasUnavailableNutrition,
     knownNutritionIngredients,
+    missingNutritionNames,
     macroPercentages,
     totalFiber,
     totalNutrition,
@@ -1529,6 +1530,7 @@ export default function MyJournal({
             incomplete={dailyNutritionIncomplete}
             partial={dailyNutritionPartial}
             empty={liveIngredients.length === 0}
+            missing={missingNutritionNames(liveIngredients)}
         />
     );
     const addMealDisabled =

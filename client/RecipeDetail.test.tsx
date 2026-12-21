@@ -723,15 +723,13 @@ it('saves an unfamiliar ingredient name without opening the nutrition sheet', as
     expect(
         screen.getByRole('group', { name: 'Meal nutrition summary' }),
     ).toHaveTextContent('2g');
-    expect(
-        screen.getByRole('group', { name: 'Meal nutrition summary' }),
-    ).toHaveTextContent('Based on ingredients with available nutrition data');
+    // The ⓘ names the food the totals leave out.
     const nutritionInfo = screen.getByRole('button', {
         name: 'About nutrition data',
     });
     expect(
         document.getElementById(nutritionInfo.getAttribute('popovertarget')!),
-    ).toHaveTextContent('Based on ingredients with available nutrition data');
+    ).toHaveTextContent('No nutrition for sdfadf", so it’s not in the totals.');
     expect(
         document.querySelector(
             '.meal-nutrition-section .nutrition-overview-partial',

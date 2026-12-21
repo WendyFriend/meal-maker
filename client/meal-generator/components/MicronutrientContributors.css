@@ -62,8 +62,7 @@
     background: var(--accent-bg);
 }
 .micronutrient-missing-data h5,
-.micronutrient-missing-data p,
-.micronutrient-missing-data span {
+.micronutrient-missing-data p {
     margin: 0;
 }
 .micronutrient-missing-data h5 {
@@ -75,13 +74,6 @@
     margin-top: 3px;
     color: var(--text-h);
     font-size: 13px;
-    line-height: 1.5;
-}
-.micronutrient-missing-data span {
-    display: block;
-    margin-top: 4px;
-    color: var(--text-muted);
-    font-size: 11px;
     line-height: 1.5;
 }
 .micronutrient-contributors-track {

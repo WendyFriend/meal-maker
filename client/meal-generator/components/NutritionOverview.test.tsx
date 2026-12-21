@@ -85,3 +85,34 @@ it('puts the partial nutrition explanation behind an info button', () => {
         document.getElementById(info.getAttribute('popovertarget')!),
     ).toHaveTextContent('Based on ingredients with available nutrition data');
 });
+
+it('names the foods the totals leave out, and how to fix one', () => {
+    render(
+        <NutritionOverview
+            nutrition={nutrition}
+            percentages={percentages}
+            partial
+            fiber={{
+                grams: 4.5,
+                available: false,
+                hasKnown: true,
+                incomplete: true,
+            }}
+            missing={{
+                nutrition: ['House sauce'],
+                fiber: ['Tofu', 'Oat milk'],
+            }}
+        />,
+    );
+    const info = screen.getByRole('button', { name: 'About nutrition data' });
+    const note = document.getElementById(info.getAttribute('popovertarget')!);
+    expect(note).toHaveTextContent(
+        'No nutrition for House sauce, so it’s not in the totals.',
+    );
+    expect(note).toHaveTextContent(
+        'No fibre data for Tofu and Oat milk, so fibre leaves them out.',
+    );
+    expect(note).toHaveTextContent(
+        'To fix one, open it and choose Doesn’t look right?',
+    );
+});

@@ -3,6 +3,7 @@ import {
     hasUnavailableNutrition,
     knownNutritionIngredients,
     macroPercentagesOf,
+    missingNutritionNames,
     totalFiber,
     totalNutrition,
 } from '../../utils/nutrition';
@@ -499,6 +500,7 @@ export default function MealResult({
             }
             partial={partialNutrition}
             perServing={servings > 1}
+            missing={missingNutritionNames(meal.ingredients)}
         />
     );
     const details = (

@@ -95,11 +95,8 @@ export default function MicronutrientContributors({
                 )}
                 {contribution.missing.length > 0 && (
                     <div className="micronutrient-missing-data">
-                        <h5>Missing data</h5>
+                        <h5>No data</h5>
                         <p>{contribution.missing.join(', ')}</p>
-                        <span>
-                            These ingredients are excluded from the total above.
-                        </span>
                     </div>
                 )}
             </div>

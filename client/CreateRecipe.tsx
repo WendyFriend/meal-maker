@@ -27,6 +27,7 @@ import SavedMark from './components/SavedMark';
 import {
     knownNutritionIngredients,
     macroPercentagesOf,
+    missingNutritionNames,
     totalFiber,
     totalNutrition,
 } from './utils/nutrition';
@@ -578,6 +579,7 @@ export default function CreateRecipe({
             }
             percentages={percentages}
             perServing={servings > 1}
+            missing={missingNutritionNames(ingredients)}
         />
     );
 

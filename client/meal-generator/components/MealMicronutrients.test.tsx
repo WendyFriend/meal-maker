@@ -63,11 +63,8 @@ it('shows known nutrient totals and names ingredients excluded by missing data',
     const ironPopup = ironContributors.nextElementSibling!;
     expect(ironPopup).toHaveTextContent('Spinach');
     expect(ironPopup).toHaveTextContent('Top 3 contributors in this meal');
-    expect(ironPopup).toHaveTextContent('Missing data');
-    expect(ironPopup).toHaveTextContent('Tofu');
-    expect(ironPopup).toHaveTextContent(
-        'These ingredients are excluded from the total above.',
-    );
+    expect(ironPopup).toHaveTextContent('No dataTofu');
+    expect(ironPopup).not.toHaveTextContent('excluded from the total');
 
     const calciumRow = within(section)
         .getByRole('button', { name: 'Calcium' })
@@ -252,4 +249,32 @@ it('opens the foods rich in a nutrient from a meal, per serving', () => {
     expect(
         screen.getByRole('dialog', { name: 'Foods rich in iron' }),
     ).toHaveTextContent('Per serving');
+});
+
+it('names foods with no key nutrients in the ⓘ, not on the card', () => {
+    vi.mocked(useMicronutrientLookup).mockReturnValue({
+        data: {},
+        loading: false,
+        failed: [],
+        unmatched: ['soy lecithin granule', 'lotus nut'],
+        retry: vi.fn(),
+    });
+    render(
+        <MealMicronutrients
+            ingredients={[
+                { ...base, name: 'Soy lecithin granule' },
+                { ...base, name: 'Lotus nut' },
+            ]}
+        />,
+    );
+    const section = screen.getByRole('region', { name: 'Meal key nutrients' });
+    expect(section).not.toHaveTextContent('No matching food found');
+    const info = within(section).getByRole('button', {
+        name: 'About key nutrients',
+    });
+    expect(
+        document.getElementById(info.getAttribute('popovertarget')!),
+    ).toHaveTextContent(
+        'No key nutrients found forSoy lecithin granule and Lotus nut, so they’re not in the totals.',
+    );
 });

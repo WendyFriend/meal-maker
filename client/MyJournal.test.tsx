@@ -180,8 +180,9 @@ describe('My Diary', () => {
             screen.getByRole('button', { name: 'Meal 1, Fruit snack' }),
         );
         const meal = document.getElementById('journal-meal-1')!;
+        // The total says which food it leaves out.
         expect(meal).toHaveTextContent(
-            'Based on ingredients with available nutrition data',
+            'Not counted: Unknown food (no nutrition)',
         );
         expect(
             within(meal).getByText('Total:').parentElement,

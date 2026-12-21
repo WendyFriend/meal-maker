@@ -57,3 +57,43 @@
 .nutrition-info-popover .ingredient-details-note:first-child {
     margin-top: 0;
 }
+
+/* The overview's ⓘ: which foods the totals leave out, then how to fix one. */
+.nutrition-missing-note p {
+    margin: 0;
+    color: var(--text);
+    font-size: 13px;
+    line-height: 1.5;
+}
+.nutrition-missing-note p + p {
+    margin-top: 8px;
+}
+.nutrition-missing-note strong {
+    color: var(--text-h-strong);
+    font-weight: 600;
+}
+.nutrition-missing-note .nutrition-missing-note-hint {
+    color: var(--text-muted);
+}
+
+/* Key nutrients' ⓘ: key points as labelled lines, to skim. */
+.nutrition-about {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.45;
+}
+.nutrition-about dt {
+    color: var(--text-h-strong);
+    font-weight: 600;
+}
+.nutrition-about dd {
+    margin: 2px 0 0;
+    color: var(--text-muted);
+}
+.nutrition-about a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}

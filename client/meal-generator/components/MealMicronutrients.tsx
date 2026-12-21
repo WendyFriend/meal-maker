@@ -157,19 +157,38 @@ export default function MealMicronutrients({
                         <div className="ingredient-details-title">
                             <h3>Key nutrients</h3>
                             <NutritionInfo label="About key nutrients">
-                                {' '}
-                                <p className="ingredient-details-note">
-                                    Based on {names.source} and{' '}
-                                    <TargetsSource />. Missing ingredient data
-                                    for vitamins and minerals is looked up from
-                                    Nutrition Lab reference foods. Fibre uses
-                                    available ingredient data. Totals include
-                                    every ingredient with an available value;
-                                    tap the nutrient bar to see which
-                                    ingredients are excluded. N/A means no
-                                    ingredient has an available value for that
-                                    nutrient.
-                                </p>{' '}
+                                {/* Key points, one line each, to skim. */}
+                                <dl className="nutrition-about">
+                                    {unmatchedNames.length > 0 && (
+                                        <div>
+                                            <dt>No key nutrients found for</dt>
+                                            <dd>
+                                                {new Intl.ListFormat('en-GB', {
+                                                    type: 'conjunction',
+                                                }).format(unmatchedNames)}
+                                                , so{' '}
+                                                {unmatchedNames.length > 1
+                                                    ? 'they’re'
+                                                    : 'it’s'}{' '}
+                                                not in the totals.
+                                            </dd>
+                                        </div>
+                                    )}
+                                    <div>
+                                        <dt>Targets</dt>
+                                        <dd>
+                                            <TargetsSource bare />. Change them
+                                            in Profile › Daily targets.
+                                        </dd>
+                                    </div>
+                                    <div>
+                                        <dt>N/A</dt>
+                                        <dd>
+                                            No food has a value. Tap a bar to
+                                            see which foods aren’t counted.
+                                        </dd>
+                                    </div>
+                                </dl>
                             </NutritionInfo>
                         </div>
                         <span className="meal-micronutrients-heading-status">
@@ -193,12 +212,6 @@ export default function MealMicronutrients({
                             <button type="button" onClick={retry}>
                                 Try again
                             </button>
-                        </p>
-                    )}
-                    {unmatchedNames.length > 0 && (
-                        <p className="ingredient-details-note" role="status">
-                            No matching food found for{' '}
-                            {unmatchedNames.join(', ')}.
                         </p>
                     )}
                     <MicronutrientList

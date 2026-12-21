@@ -7,6 +7,33 @@ export function hasUnavailableNutrition(ingredients: MealIngredient[]) {
     );
 }
 
+/**
+ * The foods totals leave out, by name (each once): those with no nutrition
+ * at all, then those with no fibre (fibre leaves them out), so a note can
+ * say which to fix rather than only that something is missing.
+ */
+export function missingNutritionNames(ingredients: MealIngredient[]) {
+    const included = ingredients.filter(({ weight }) => weight > 0);
+    const names = (list: MealIngredient[]) => [
+        ...new Set(list.map(({ name }) => name.trim()).filter(Boolean)),
+    ];
+    const nutrition = names(
+        included.filter(({ nutritionUnavailable }) => nutritionUnavailable),
+    );
+    const fiber = names(
+        included.filter(
+            ({ fiberPer100g, nutritionUnavailable }) =>
+                !nutritionUnavailable &&
+                !(
+                    typeof fiberPer100g === 'number' &&
+                    Number.isFinite(fiberPer100g) &&
+                    fiberPer100g >= 0
+                ),
+        ),
+    ).filter((name) => !nutrition.includes(name));
+    return { nutrition, fiber };
+}
+
 export function knownNutritionIngredients(ingredients: MealIngredient[]) {
     return ingredients.filter(
         (ingredient) =>

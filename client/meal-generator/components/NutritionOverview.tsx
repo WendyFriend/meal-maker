@@ -30,7 +30,51 @@ type NutritionOverviewProps = {
      * real zero. The layout stays the same.
      */
     empty?: boolean;
+    /**
+     * The foods the totals leave out (`missingNutritionNames`), so the ⓘ
+     * names them instead of only saying something is missing.
+     */
+    missing?: { nutrition: string[]; fiber: string[] };
 };
+
+const listOf = (names: string[]) =>
+    new Intl.ListFormat('en-GB', { type: 'conjunction' }).format(names);
+
+/** What the ⓘ says: which foods aren't counted, and how to fix one. */
+function MissingNutritionNote({
+    missing,
+}: {
+    missing?: { nutrition: string[]; fiber: string[] };
+}) {
+    if (!missing || (!missing.nutrition.length && !missing.fiber.length))
+        return (
+            <p className="ingredient-details-note">
+                {PARTIAL_NUTRITION_MESSAGE}
+            </p>
+        );
+    return (
+        <div className="nutrition-missing-note">
+            {missing.nutrition.length > 0 && (
+                <p>
+                    <strong>No nutrition for</strong>{' '}
+                    {listOf(missing.nutrition)}, so{' '}
+                    {missing.nutrition.length > 1 ? 'they’re' : 'it’s'} not in
+                    the totals.
+                </p>
+            )}
+            {missing.fiber.length > 0 && (
+                <p>
+                    <strong>No fibre data for</strong> {listOf(missing.fiber)},
+                    so fibre leaves {missing.fiber.length > 1 ? 'them' : 'it'}{' '}
+                    out.
+                </p>
+            )}
+            <p className="nutrition-missing-note-hint">
+                To fix one, open it and choose Doesn’t look right?
+            </p>
+        </div>
+    );
+}
 
 const macros = [
     { key: 'carbohydrate', label: 'Carbs', caloriesPerGram: 4 },
@@ -51,6 +95,7 @@ export default function NutritionOverview({
     perServing = false,
     unitLabel,
     empty = false,
+    missing,
 }: NutritionOverviewProps) {
     const [hovered, setHovered] = useState<NutrientKey | null>(null);
     const [focused, setFocused] = useState<NutrientKey | null>(null);
@@ -107,9 +152,7 @@ export default function NutritionOverview({
                     label="About nutrition data"
                     triggerClassName="nutrition-info-button nutrition-overview-info"
                 >
-                    <p className="ingredient-details-note">
-                        {PARTIAL_NUTRITION_MESSAGE}
-                    </p>
+                    <MissingNutritionNote missing={missing} />
                 </NutritionInfo>
             )}
             <div
