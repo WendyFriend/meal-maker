@@ -431,13 +431,14 @@ export default function Profile({
  * A row that opens a page, like an iOS Settings link, its icon on a tile in
  * its own colour so the rows are told apart at a glance (coral by default).
  */
-function ProfileLink({
+export function ProfileLink({
     label,
     detail,
     alert = false,
     icon,
     tone,
     onClick,
+    href,
 }: {
     label: string;
     /** A short muted note before the chevron. */
@@ -446,13 +447,17 @@ function ProfileLink({
     alert?: boolean;
     icon: ReactNode;
     tone?: 'blue' | 'green' | 'gold';
-    onClick: () => void;
+    onClick?: () => void;
+    /** A public page, opened in a new tab, instead of `onClick`. */
+    href?: string;
 }) {
+    const Row = href ? 'a' : 'button';
     return (
-        <button
-            type="button"
+        <Row
+            {...(href
+                ? { href, target: '_blank', rel: 'noopener' }
+                : { type: 'button' as const, onClick })}
             className="profile-switch-row profile-link-row"
-            onClick={onClick}
         >
             <span
                 className={`profile-link-icon${tone ? ` profile-icon-${tone}` : ''}`}
@@ -476,6 +481,6 @@ function ProfileLink({
             >
                 <path d="m9 6 6 6-6 6" />
             </svg>
-        </button>
+        </Row>
     );
 }

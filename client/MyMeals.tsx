@@ -96,7 +96,7 @@ function recipeNutritionSummary(recipe: Recipe): string {
  */
 // Memoised: recipes are stable objects, so a search keystroke or a
 // selection change never recomputes an unchanged card's nutrition.
-const RecipeCardDetail = memo(function RecipeCardDetail({
+export const RecipeCardDetail = memo(function RecipeCardDetail({
     recipe,
 }: {
     recipe: Recipe;

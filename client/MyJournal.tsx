@@ -223,6 +223,7 @@ export default function MyJournal({
     initialDay,
     initialOpen,
     shareable = true,
+    notice,
 }: {
     isActive?: boolean;
     savedIngredients?: UserIngredient[];
@@ -244,6 +245,8 @@ export default function MyJournal({
     initialOpen?: string[];
     /** Offers Share (not on a shared day, which is already a link). */
     shareable?: boolean;
+    /** A quiet line under the day (a guest's "Saved on this device"). */
+    notice?: ReactNode;
 }) {
     // On a shared day, a guest is asked to create an account to keep things.
     const accountGate = useAccountGate();
@@ -1714,6 +1717,9 @@ export default function MyJournal({
                                     ? `${entries.length} ${entries.length === 1 ? 'meal' : 'meals'} · ${ingredients.length} ${ingredients.length === 1 ? 'food' : 'foods'}`
                                     : 'Nothing logged yet'}
                             </p>
+                            {/* A guest's "kept here" sits under the action,
+                                as Airbnb's reassurance under Reserve. */}
+                            {notice}
                         </aside>
                     ) : (
                         <div ref={dayOverviewRef}>{dayOverview}</div>
@@ -2182,7 +2188,11 @@ export default function MyJournal({
                                     </li>
                                 )}
                             </ol>
-                        ) : (
+                        ) : null}
+                        {/* Phones: a guest's "kept here" once something is
+                            logged, as Duolingo asks to save progress. */}
+                        {entries.length > 0 && !wide && notice}
+                        {listedMeals.length ? null : (
                             <div className="saved-collection-empty journal-empty">
                                 {/* One quiet button: the message, then ＋. */}
                                 <button

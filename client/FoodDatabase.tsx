@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import type { IngredientInfo } from '../shared/types/types';
+import type { IngredientInfo, UserIngredient } from '../shared/types/types';
+import SavedCollectionRow from './components/SavedCollectionRow';
+import FoodCardPicture from './components/FoodCardPicture';
 import CollectionSearchField, {
     SearchIcon,
 } from './components/CollectionSearchField';
@@ -29,14 +31,19 @@ import './FoodDatabase.css';
 /**
  * Foods for someone not signed in: My Foods' search into the food database
  * on its own, the same rows (cards on wide screens) opening a food's
- * nutrition; the sheet's ☆ asks for an account to save it. Before anything
+ * nutrition; the sheet's ☆ keeps it on this device (`savedFoods`, listed
+ * first as My Foods), moved to the account on sign-up. Before anything
  * is typed it shows everyday foods to browse, narrowed by tag pills
  * (Plant-based, High protein…) as a shop's categories.
  */
 export default function FoodDatabase({
+    savedFoods = [],
     onStarAuthRequired,
 }: {
-    onStarAuthRequired: () => boolean;
+    /** Foods starred on this device. */
+    savedFoods?: UserIngredient[];
+    /** Asks for an account instead of starring (when none is kept here). */
+    onStarAuthRequired?: () => boolean;
 }) {
     const [search, setSearch] = useState('');
     const [tags, setTags] = useState<FoodTag[]>([]);
@@ -87,6 +94,57 @@ export default function FoodDatabase({
                 )}
             </header>
             {!wide && searchField}
+            {browsing && savedFoods.length > 0 && (
+                <section
+                    className="food-lookup"
+                    aria-labelledby="device-foods-title"
+                >
+                    <h2 id="device-foods-title" className="food-lookup-title">
+                        My Foods
+                    </h2>
+                    <div
+                        className={`saved-collection-list${wide ? ' collection-grid' : ''}`}
+                    >
+                        {savedFoods.map((food) => (
+                            <SavedCollectionRow
+                                key={food.ingredientId}
+                                name={food.name}
+                                detail={
+                                    <span className="collection-card-nutrition">
+                                        <b>
+                                            {Math.round(food.caloriesPer100g)}{' '}
+                                            kcal
+                                        </b>{' '}
+                                        per 100 g
+                                    </span>
+                                }
+                                media={
+                                    wide ? (
+                                        <FoodCardPicture
+                                            name={food.name}
+                                            fdcId={food.nutritionSource?.fdcId}
+                                        />
+                                    ) : (
+                                        <IngredientThumbnail
+                                            name={food.name}
+                                            size={64}
+                                            fdcId={food.nutritionSource?.fdcId}
+                                        />
+                                    )
+                                }
+                                selecting={false}
+                                selected={false}
+                                onPressStart={noop}
+                                onPressMove={noop}
+                                onPressEnd={noop}
+                                onActivate={() => setLookedUp(food)}
+                                onKeyActivate={noop}
+                                onMenu={noop}
+                            />
+                        ))}
+                    </div>
+                </section>
+            )}
             {browsing && (
                 <>
                     <div
@@ -171,6 +229,8 @@ export default function FoodDatabase({
         </section>
     );
 }
+
+const noop = () => undefined;
 
 /**
  * A tag chosen or let go. The mineral tags each set the order, so one of

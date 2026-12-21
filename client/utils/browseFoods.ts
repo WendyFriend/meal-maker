@@ -1030,3 +1030,12 @@ function richFoods(nutrient: (typeof RICH_TAGS)[number]['nutrient']) {
             },
         }));
 }
+
+/** An everyday food by its name here ("Oats"), for the sample recipes. */
+export function everydayFood(name: string): FoodSearchResult {
+    const food = [...BROWSE_FOODS, ...RICH_FOODS].find(
+        (candidate) => candidate.name === name,
+    );
+    if (!food) throw new Error(`No everyday food named ${name}.`);
+    return food;
+}

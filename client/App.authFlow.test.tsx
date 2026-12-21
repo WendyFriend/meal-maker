@@ -52,12 +52,12 @@ it('offers returning and new users authentication before the guest trial', async
     expect(screen.getByText('Snap a photo.')).toBeVisible();
     expect(screen.getByText('Get your meal plan.')).toBeVisible();
     expect(screen.getByRole('region', { name: 'Meal maker' })).toBeVisible();
-    // Guests have Create and Foods (the food database) only.
+    // Guests see every tab, as Airbnb's do; Profile is at the header's end.
     expect(
         within(screen.getByRole('navigation', { name: 'Primary' }))
             .getAllByRole('button')
             .map((tab) => tab.textContent),
-    ).toEqual(['Create', 'Foods']);
+    ).toEqual(['Create', 'Diary', 'Recipes', 'Foods']);
     expect(getUserIngredients).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole('button', { name: 'Log in' }));
@@ -331,7 +331,7 @@ it('does not restore an ordinary stale guest workspace', () => {
     expect(localStorage.getItem('meal-maker-guest-draft')).toBeNull();
 });
 
-it('asks guests to sign in when they star an ingredient', async () => {
+it('keeps a guest’s starred ingredient on this device', async () => {
     localStorage.setItem(
         'meal-maker-guest-draft',
         JSON.stringify({
@@ -356,12 +356,49 @@ it('asks guests to sign in when they star an ingredient', async () => {
     );
     await user.click(screen.getByRole('button', { name: 'Save to My Foods' }));
     expect(
-        screen.getByRole('dialog', { name: 'Create your Meal Maker account' }),
-    ).toHaveTextContent('Save your own ingredients');
-    // Nothing was saved, so the star stays empty.
+        screen.queryByRole('dialog', {
+            name: 'Create your Meal Maker account',
+        }),
+    ).not.toBeInTheDocument();
     expect(
-        screen.getByRole('button', { name: 'Save to My Foods' }),
-    ).toHaveAttribute('aria-pressed', 'false');
+        await screen.findByRole('button', { name: 'Remove from My Foods' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(
+        JSON.parse(localStorage.getItem('meal-maker-device-foods') ?? '[]'),
+    ).toEqual([expect.objectContaining({ name: 'Pumpkin' })]);
+});
+
+it('opens My Diary for guests, and popular recipes in My Recipes', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const tabs = within(screen.getByRole('navigation', { name: 'Primary' }));
+
+    await user.click(tabs.getByRole('button', { name: 'Diary' }));
+    expect(window.location.pathname).toBe('/my-diary');
+    expect(
+        await screen.findByRole('heading', { name: 'My Diary' }),
+    ).toBeVisible();
+    // "Saved on this device" waits until something is logged.
+    expect(screen.queryByText(/Saved on this device/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add meal' })).toBeEnabled();
+
+    await user.click(tabs.getByRole('button', { name: 'Recipes' }));
+    expect(
+        screen.getByRole('heading', { name: 'Popular recipes' }),
+    ).toBeVisible();
+    await user.click(
+        screen.getByRole('button', { name: /Overnight oats with banana/ }),
+    );
+    expect(window.location.pathname).toBe('/my-recipes/sample-overnight-oats');
+    expect(
+        await screen.findByRole('heading', {
+            name: 'Overnight oats with banana',
+        }),
+    ).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Back' }));
+    expect(screen.getByText(/to save your own recipes/)).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Log in' }));
+    expect(screen.getByRole('dialog', { name: 'Welcome back' })).toBeVisible();
 });
 
 it('lets guests look foods up in the database from Foods', async () => {
@@ -423,7 +460,13 @@ it('lets guests look foods up in the database from Foods', async () => {
     await user.click(
         await screen.findByRole('button', { name: 'Save to My Foods' }),
     );
+    // Kept on this device, listed first once the search is cleared.
     expect(
-        screen.getByRole('dialog', { name: 'Create your Meal Maker account' }),
+        await screen.findByRole('button', { name: 'Remove from My Foods' }),
+    ).toBeVisible();
+    await user.keyboard('{Escape}');
+    await user.clear(screen.getByRole('searchbox', { name: 'Search foods' }));
+    expect(
+        await screen.findByRole('heading', { name: 'My Foods' }),
     ).toBeVisible();
 });

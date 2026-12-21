@@ -1,0 +1,135 @@
+/* A tab that needs an account, for a guest (as Airbnb's Wishlists). */
+.guest-account-prompt {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 8px 0 0;
+    animation: motion-content-in var(--motion-screen) var(--motion-ease);
+}
+
+.guest-account-prompt h2 {
+    margin: 0;
+    color: var(--text-h);
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    line-height: 1.25;
+}
+
+.guest-account-prompt > p {
+    max-width: 40ch;
+    margin: 0;
+    color: var(--text);
+    font-size: 16px;
+    line-height: 1.5;
+}
+
+.guest-account-log-in {
+    min-width: 140px;
+    min-height: 48px;
+    margin-top: 16px;
+    padding: 0 28px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--coral);
+    color: var(--surface);
+    font: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.guest-account-sign-up {
+    margin-top: 8px;
+    color: var(--text-muted);
+    font-size: 15px;
+}
+
+.guest-account-sign-up button,
+.device-diary-notice button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text-h);
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+}
+
+/* My Recipes: the way to keep their own, quietly after the recipes. */
+.guest-recipes .guest-recipes-notice {
+    margin-top: 32px;
+}
+
+/* Profile, as the signed-in one: a person in the avatar, then Log in
+   centred where the email goes. */
+.guest-profile-person {
+    width: 38px;
+    height: 38px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+}
+
+.guest-profile-account {
+    gap: 12px;
+}
+
+.guest-profile-text {
+    max-width: 30ch;
+    margin: 0;
+    color: var(--text);
+    font-size: 16px;
+    line-height: 1.5;
+    text-wrap: balance;
+}
+
+.guest-profile-account .guest-account-log-in {
+    margin-top: 4px;
+}
+
+.guest-profile-account .guest-account-sign-up {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 15px;
+}
+
+/* A guest's diary: where it is kept, quietly centred under the day's
+   action (the desktop day card) or its meals (phones). */
+.device-diary-notice {
+    margin: 20px 16px 0;
+    color: var(--text-muted);
+    font-size: 13px;
+    line-height: 1.45;
+    text-align: center;
+    text-wrap: balance;
+}
+
+.journal-day-card .device-diary-notice {
+    margin: 12px 0 0;
+    padding-top: 12px;
+    border-top: 1px solid var(--border-hairline);
+}
+
+.guest-account-log-in:focus-visible,
+.guest-account-sign-up button:focus-visible,
+.device-diary-notice button:focus-visible {
+    outline: 2px solid var(--coral);
+    outline-offset: 2px;
+}
+
+@media (hover: hover) {
+    .guest-account-log-in:hover {
+        background: color-mix(in srgb, var(--coral) 88%, #000);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .guest-account-prompt {
+        animation: none;
+    }
+}

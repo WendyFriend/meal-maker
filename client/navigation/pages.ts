@@ -180,7 +180,5 @@ export const mainTabs = (
     ] as const
 ).map((page: MainPage) => ({ page, label: tabLabels[page] }));
 
-/** Someone not signed in: Create, and Foods for the food database. */
-export const guestTabs = mainTabs.filter(
-    ({ page }) => page === 'meal-maker' || page === 'my-ingredients',
-);
+/** Someone not signed in sees every tab, as Airbnb's guests do. */
+export const guestTabs = mainTabs;

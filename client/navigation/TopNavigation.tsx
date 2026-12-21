@@ -49,7 +49,7 @@ export default function TopNavigation({
     );
 }
 
-/** Profile, as the signed-in person's initial in a circle. */
+/** Profile, as the signed-in person's initial in a circle (a guest's person). */
 export function TopNavigationProfile({
     email,
     current,
@@ -72,9 +72,19 @@ export function TopNavigationProfile({
             aria-current={current ? 'page' : undefined}
             onClick={() => onNavigate('profile')}
         >
-            <span aria-hidden="true">
-                {email?.charAt(0).toUpperCase() || '?'}
-            </span>
+            {email ? (
+                <span aria-hidden="true">{email.charAt(0).toUpperCase()}</span>
+            ) : (
+                // Someone not signed in: a person, as Airbnb's account button.
+                <svg
+                    className="top-navigation-guest"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                >
+                    <circle cx="12" cy="9" r="3.6" />
+                    <path d="M5.5 19.5c1.2-3.3 3.6-5 6.5-5s5.3 1.7 6.5 5" />
+                </svg>
+            )}
         </button>
     );
 }

@@ -14,6 +14,7 @@ import {
     updateJournalEntryNote,
 } from '../services/journalService';
 import { localDateValue } from './nutrition';
+import { deviceDiary, storeDeviceDiary } from '../services/deviceData';
 
 /**
  * Where My Diary reads and writes its meals: the account's diary, or (on a
@@ -111,4 +112,27 @@ export function pageJournal(entries: JournalEntry[]) {
         },
     };
     return store;
+}
+
+/**
+ * A guest's diary, kept on this device (survives a reload) until they sign
+ * up, when it moves to the account (`moveDeviceData`).
+ */
+export function deviceJournal(): JournalStore {
+    const page = pageJournal(deviceDiary());
+    const kept = <T>(change: Promise<T>) =>
+        change.then((result) => {
+            storeDeviceDiary(page.entries());
+            return result;
+        });
+    return {
+        getEntries: (day) => page.getEntries(day),
+        save: (entry) => kept(page.save(entry)),
+        updateIngredients: (id, ingredients) =>
+            kept(page.updateIngredients(id, ingredients)),
+        updateName: (id, mealName) => kept(page.updateName(id, mealName)),
+        updateNote: (id, note) => kept(page.updateNote(id, note)),
+        remove: (id) => kept(page.remove(id)),
+        reorder: (day, orderedIds) => kept(page.reorder(day, orderedIds)),
+    };
 }

@@ -23,7 +23,9 @@ import { DailyTargetsPage } from './DailyTargetsSheet';
 import ThemePage from './ThemePage';
 import SendFeedback from './SendFeedback';
 import BottomNavigation from './navigation/BottomNavigation';
-import TopNavigation from './navigation/TopNavigation';
+import TopNavigation, {
+    TopNavigationProfile,
+} from './navigation/TopNavigation';
 import FoodDatabase from './FoodDatabase';
 import {
     mainPageFromPath,
@@ -43,6 +45,7 @@ import {
     useEffect,
     useEffectEvent,
     useLayoutEffect,
+    useMemo,
     useRef,
     useState,
 } from 'react';
@@ -62,6 +65,17 @@ import IngredientDetail from './IngredientDetail';
 import MyMeals from './MyMeals';
 import type { DetailEditorHandle } from './components/DetailEditorHandle';
 import MyJournal from './MyJournal';
+import { DeviceDiaryNotice, GuestProfile, GuestRecipes } from './GuestPages';
+import { SAMPLE_RECIPES } from './utils/sampleRecipes';
+import { deviceJournal } from './journal/journalStore';
+import { AccountGateContext, type AccountGate } from './auth/AccountGate';
+import {
+    moveDeviceData,
+    removeDeviceFood,
+    saveDeviceFood,
+    useDeviceFoods,
+} from './services/deviceData';
+import { holdPendingSave } from './services/pendingSave';
 import Profile from './Profile';
 import RecipeDetail, { type RecipeNameEditor } from './RecipeDetail';
 import CreateRecipe from './CreateRecipe';
@@ -185,6 +199,19 @@ function App() {
     // without Sign out (expiry, another tab) must not leave them in search
     // results or as ★ for a guest.
     const userIngredients = userId ? loadedUserIngredients : NO_INGREDIENTS;
+    // Someone not signed in keeps a diary and starred foods on this device
+    // (moved into the account once they sign in).
+    const deviceFoods = useDeviceFoods();
+    // A guest's changes to a sample recipe, kept while the page is open.
+    const [guestRecipeEdits, setGuestRecipeEdits] = useState<
+        Record<string, Recipe>
+    >({});
+    // Bumped when a guest's diary has moved in, so My Diary shows it.
+    const [journalRefreshKey, setJournalRefreshKey] = useState(0);
+    const guestJournal = useMemo(
+        () => (userId ? undefined : deviceJournal()),
+        [userId],
+    );
     const [ingredientsRefreshing, setIngredientsRefreshing] = useState(false);
     const [ingredientsRefreshError, setIngredientsRefreshError] = useState('');
     const ingredientsRefreshPending = useRef(false);
@@ -623,6 +650,28 @@ function App() {
     });
     useEffect(() => {
         if (userId) void Promise.resolve().then(finishPendingSave);
+    }, [userId]);
+
+    // A guest's diary and starred foods move into the account they sign in
+    // to (as Duolingo saves a guest's progress), then the pages reload.
+    const moveGuestData = useEffectEvent(async () => {
+        let message: string | undefined;
+        try {
+            message = await moveDeviceData();
+            if (!message) return;
+            void refreshUserIngredients();
+            setJournalRefreshKey((current) => current + 1);
+        } catch {
+            message =
+                'Could not move your diary to your account. We’ll try again.';
+        }
+        setPendingSaved((current) => ({
+            key: (current?.key ?? 0) + 1,
+            message,
+        }));
+    });
+    useEffect(() => {
+        if (userId) void Promise.resolve().then(moveGuestData);
     }, [userId]);
 
     const refreshUserIngredients = useCallback(async () => {
@@ -1375,9 +1424,6 @@ function App() {
                 // Renames the chip (and a saved ingredient, as in
                 // My Diary), keeping its nutrition.
                 onRename={handleIngredientRename}
-                onStarAuthRequired={() =>
-                    requestGuestAccount('save-ingredient')
-                }
                 onNutritionResolved={(nutrition) =>
                     cacheMealIngredientNutrition(
                         selectedIngredientIndex,
@@ -1517,9 +1563,6 @@ function App() {
                             layout="listing"
                             onAuthRequired={requestGuestAccount}
                             editableIngredientNutrition
-                            onIngredientStarAuthRequired={() =>
-                                requestGuestAccount('save-ingredient')
-                            }
                             onSavedRecipesChange={() =>
                                 setRecipesRefreshKey((current) => current + 1)
                             }
@@ -1535,62 +1578,146 @@ function App() {
     }
 
     if (!user) {
-        // Someone not signed in has Create and Foods (the food database);
-        // any other address shows Create.
-        const guestFoods = currentPage === 'my-ingredients';
-        const guestTab =
+        // Someone not signed in has every tab, as Airbnb's guests do:
+        // Create, My Diary and Foods work (the diary and starred foods kept
+        // on this device), My Recipes and Profile ask them to log in; any
+        // other address shows Create.
+        // A sample recipe opened from My Recipes (by its address too).
+        const sampleRecipe =
+            currentPage === 'recipe-detail'
+                ? (guestRecipeEdits[routeRecipeId ?? ''] ??
+                  SAMPLE_RECIPES.find(({ id }) => id === routeRecipeId))
+                : undefined;
+        const guestTab: MainPage | undefined =
             currentPage === 'meal-photo'
                 ? undefined
-                : guestFoods
-                  ? 'my-ingredients'
-                  : 'meal-maker';
+                : sampleRecipe
+                  ? 'my-recipes'
+                  : guestTabs.some(({ page }) => page === currentPage)
+                    ? (currentPage as MainPage)
+                    : 'meal-maker';
+        const guestCreate = guestTab === 'meal-maker' || !guestTab;
+        // A guest keeping a recipe or a meal photo is asked for an account
+        // (the recipe held to save once they have one); foods stay here.
+        const guestGate: AccountGate = (item) => {
+            if (item?.kind === 'ingredient') return false;
+            // Add to My Diary: into the diary kept on this device.
+            if (item?.kind === 'meals' && guestJournal) {
+                void Promise.all(
+                    item.meals.map((meal) => guestJournal.save(meal)),
+                )
+                    .then(
+                        () => 'Added to My Diary.',
+                        () => 'Could not add this meal to My Diary.',
+                    )
+                    .then((message) =>
+                        setPendingSaved((current) => ({
+                            key: (current?.key ?? 0) + 1,
+                            message,
+                        })),
+                    );
+                return true;
+            }
+            if (item) holdPendingSave(item);
+            return requestGuestAccount(
+                item?.kind === 'recipe' ? 'save-meal' : 'sign-up',
+            );
+        };
         return (
-            <div className="app app-public" data-page={currentPage}>
-                <header
-                    className={`page-header page-header-meal-maker page-header-with-tabs${guestFoods ? ' page-header-titled-tab' : ''}`}
+            <AccountGateContext value={guestGate}>
+                <IngredientCollectionContext
+                    value={{
+                        ingredients: deviceFoods,
+                        save: saveDeviceFood,
+                        remove: removeDeviceFood,
+                        open: () => navigateToPage('my-ingredients'),
+                    }}
                 >
-                    <div className="page-header-inner">
-                        {currentPage === 'meal-photo' && (
-                            <button
-                                type="button"
-                                className="page-header-back"
-                                onClick={() => navigateToPage('meal-maker')}
-                                aria-label="Back"
+                    <div className="app app-public" data-page={currentPage}>
+                        <header
+                            className={`page-header page-header-meal-maker page-header-with-tabs${guestCreate || sampleRecipe ? '' : ' page-header-titled-tab'}`}
+                        >
+                            <div className="page-header-inner">
+                                {(currentPage === 'meal-photo' ||
+                                    sampleRecipe) && (
+                                    <button
+                                        type="button"
+                                        className="page-header-back"
+                                        onClick={() =>
+                                            navigateToPage(
+                                                sampleRecipe
+                                                    ? 'my-recipes'
+                                                    : 'meal-maker',
+                                            )
+                                        }
+                                        aria-label="Back"
+                                    >
+                                        ‹
+                                    </button>
+                                )}
+                                <Brand className="page-header-brand" />
+                                {guestTab && (
+                                    <>
+                                        <TopNavigation
+                                            currentPage={guestTab}
+                                            onNavigate={navigateToPage}
+                                        />
+                                        <div className="page-header-end">
+                                            <TopNavigationProfile
+                                                current={guestTab === 'profile'}
+                                                active={guestTab === 'profile'}
+                                                onNavigate={navigateToPage}
+                                            />
+                                        </div>
+                                    </>
+                                )}
+                            </div>
+                        </header>
+                        <div
+                            className={`page-transition${guestCreate ? ' page-transition-meal-maker' : ''}`}
+                        >
+                            <main
+                                className={`page-content ${guestCreate ? 'page-content-meal-maker' : 'page-content-saved-collection'}`}
                             >
-                                ‹
-                            </button>
-                        )}
-                        <Brand className="page-header-brand" />
-                        {guestTab && (
-                            <TopNavigation
-                                currentPage={guestTab}
-                                tabs={guestTabs}
-                                onNavigate={navigateToPage}
-                            />
-                        )}
-                    </div>
-                </header>
-                <div
-                    className={`page-transition${guestFoods ? '' : ' page-transition-meal-maker'}`}
-                >
-                    <main
-                        className={`page-content ${guestFoods ? 'page-content-saved-collection' : 'page-content-meal-maker'}`}
-                    >
-                        {guestFoods ? (
-                            <FoodDatabase
-                                onStarAuthRequired={() =>
-                                    requestGuestAccount('save-ingredient')
-                                }
-                            />
-                        ) : currentPage === 'meal-photo' && openPhoto ? (
-                            renderMealPhotoPage()
-                        ) : (
-                            <>
-                                <div className="meal-maker-screen">
-                                    <MealMakerIntro
-                                        onTryMealMaker={() =>
-                                            guestAccess.enterMealMaker(
-                                                scrollToMealForm,
+                                {guestTab === 'my-ingredients' ? (
+                                    <FoodDatabase savedFoods={deviceFoods} />
+                                ) : guestTab === 'my-journal' &&
+                                  guestJournal ? (
+                                    <MyJournal
+                                        store={guestJournal}
+                                        savedIngredients={deviceFoods}
+                                        shareable={false}
+                                        notice={
+                                            <DeviceDiaryNotice
+                                                onSignUp={() =>
+                                                    requestGuestAccount(
+                                                        'sign-up',
+                                                    )
+                                                }
+                                            />
+                                        }
+                                    />
+                                ) : sampleRecipe ? (
+                                    <RecipeDetail
+                                        key={sampleRecipe.id}
+                                        recipe={sampleRecipe}
+                                        savedIngredients={deviceFoods}
+                                        // Changes stay on the page; ☆ asks
+                                        // for an account to keep it.
+                                        onSave={async (changed) => {
+                                            setGuestRecipeEdits((edits) => ({
+                                                ...edits,
+                                                [sampleRecipe.id!]: changed,
+                                            }));
+                                            return changed;
+                                        }}
+                                    />
+                                ) : guestTab === 'my-recipes' ? (
+                                    <GuestRecipes
+                                        onOpen={(recipe) =>
+                                            navigateToPage(
+                                                'recipe-detail',
+                                                recipe.id,
                                             )
                                         }
                                         onSignIn={() =>
@@ -1600,31 +1727,73 @@ function App() {
                                             requestGuestAccount('sign-up')
                                         }
                                     />
-                                </div>
-                                {renderMealMakerWorkspace()}
-                            </>
+                                ) : guestTab === 'profile' ? (
+                                    <GuestProfile
+                                        onSignIn={() =>
+                                            requestGuestAccount('sign-in')
+                                        }
+                                        onSignUp={() =>
+                                            requestGuestAccount('sign-up')
+                                        }
+                                    />
+                                ) : currentPage === 'meal-photo' &&
+                                  openPhoto ? (
+                                    renderMealPhotoPage()
+                                ) : (
+                                    <>
+                                        <div className="meal-maker-screen">
+                                            <MealMakerIntro
+                                                onTryMealMaker={() =>
+                                                    guestAccess.enterMealMaker(
+                                                        scrollToMealForm,
+                                                    )
+                                                }
+                                                onSignIn={() =>
+                                                    requestGuestAccount(
+                                                        'sign-in',
+                                                    )
+                                                }
+                                                onSignUp={() =>
+                                                    requestGuestAccount(
+                                                        'sign-up',
+                                                    )
+                                                }
+                                            />
+                                        </div>
+                                        {renderMealMakerWorkspace()}
+                                    </>
+                                )}
+                            </main>
+                        </div>
+                        {guestTab && (
+                            <BottomNavigation
+                                currentPage={guestTab}
+                                onNavigate={navigateToPage}
+                            />
                         )}
-                    </main>
-                </div>
-                {guestTab && (
-                    <BottomNavigation
-                        currentPage={guestTab}
-                        tabs={guestTabs}
-                        onNavigate={navigateToPage}
-                    />
-                )}
-                {photoUndo.undoToast}
-                <PlusHost
-                    userId={null}
-                    onOpenPlus={() => requestGuestAccount('sign-up')}
-                />
-                {guestAccess.accountAction && (
-                    <AccountRequiredDialog
-                        action={guestAccess.accountAction}
-                        onClose={guestAccess.closeAccountPrompt}
-                    />
-                )}
-            </div>
+                        {photoUndo.undoToast}
+                        <PlusHost
+                            userId={null}
+                            onOpenPlus={() => requestGuestAccount('sign-up')}
+                        />
+                        {guestAccess.accountAction && (
+                            <AccountRequiredDialog
+                                action={guestAccess.accountAction}
+                                onClose={guestAccess.closeAccountPrompt}
+                            />
+                        )}
+                        {pendingSaved && (
+                            <ActionToast
+                                key={pendingSaved.key}
+                                message={pendingSaved.message}
+                                placement="floating"
+                                colors={successToastColors}
+                                onClose={() => setPendingSaved(undefined)}
+                            />
+                        )}
+                    </div>
+                </IngredientCollectionContext>
+            </AccountGateContext>
         );
     }
 
@@ -1793,7 +1962,7 @@ function App() {
 
                         {(currentPage === 'my-journal' || hasVisitedPlan) && (
                             <MyJournal
-                                key={`journal-${user.id}`}
+                                key={`journal-${user.id}-${journalRefreshKey}`}
                                 isActive={currentPage === 'my-journal'}
                                 savedIngredients={userIngredients}
                                 onEditActionsChange={setDiaryEditActions}

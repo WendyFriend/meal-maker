@@ -108,7 +108,9 @@
 
 .profile-link-row {
     width: 100%;
+    color: inherit;
     font: inherit;
+    text-decoration: none;
     text-align: left;
     transition: background-color 150ms ease;
     -webkit-tap-highlight-color: transparent;
