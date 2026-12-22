@@ -22,7 +22,10 @@ type Photo = { preview: string; url?: string };
 
 export default function SendFeedback() {
     const { user } = useAuth();
-    const email = user?.email ?? '';
+    // A guest may leave an email to reply to; their photos would need an
+    // account's folder, so they send words only.
+    const [guestEmail, setGuestEmail] = useState('');
+    const email = user?.email ?? guestEmail.trim();
     const [message, setMessage] = useState('');
     const [sending, setSending] = useState(false);
     const [sent, setSent] = useState(false);
@@ -182,18 +185,22 @@ export default function SendFeedback() {
                                 ))}
                             </ul>
                         )}
-                        <div className="feedback-card-bar">
-                            <button
-                                type="button"
-                                className="feedback-add-photo"
-                                aria-label="Add photos"
-                                title="Add photos"
-                                disabled={photos.length >= MAX_FEEDBACK_PHOTOS}
-                                onClick={() => fileInput.current?.click()}
-                            >
-                                <ActionSheetIcon symbol="photo" />
-                            </button>
-                        </div>
+                        {user && (
+                            <div className="feedback-card-bar">
+                                <button
+                                    type="button"
+                                    className="feedback-add-photo"
+                                    aria-label="Add photos"
+                                    title="Add photos"
+                                    disabled={
+                                        photos.length >= MAX_FEEDBACK_PHOTOS
+                                    }
+                                    onClick={() => fileInput.current?.click()}
+                                >
+                                    <ActionSheetIcon symbol="photo" />
+                                </button>
+                            </div>
+                        )}
                         <input
                             ref={fileInput}
                             className="photo-picker-input"
@@ -205,9 +212,22 @@ export default function SendFeedback() {
                             onChange={(event) => void addPhotos(event)}
                         />
                     </div>
+                    {!user && (
+                        <input
+                            className="feedback-email"
+                            type="email"
+                            autoComplete="email"
+                            value={guestEmail}
+                            placeholder="Your email, if you'd like a reply"
+                            aria-label="Your email (optional)"
+                            onChange={(event) =>
+                                setGuestEmail(event.target.value)
+                            }
+                        />
+                    )}
                     <p id="feedback-note" className="profile-note">
                         We read every message
-                        {email ? ` and may reply to ${email}` : ''}.
+                        {user?.email ? ` and may reply to ${user.email}` : ''}.
                     </p>
                     <button
                         type="submit"

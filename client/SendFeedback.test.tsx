@@ -12,9 +12,13 @@ vi.mock('./services/photoService', () => ({
     preparePhoto: vi.fn(async (file: Blob) => file),
     uploadPhoto: vi.fn(async () => 'https://photos.test/1.jpg'),
 }));
-vi.mock('./auth/useAuth', () => ({
-    useAuth: () => ({ user: { id: 'me', email: 'me@example.test' } }),
+const auth = vi.hoisted(() => ({
+    user: { id: 'me', email: 'me@example.test' } as {
+        id: string;
+        email: string;
+    } | null,
 }));
+vi.mock('./auth/useAuth', () => ({ useAuth: () => auth }));
 
 it('sends feedback and thanks the person', async () => {
     vi.mocked(sendFeedback).mockResolvedValue();
@@ -77,4 +81,29 @@ it('sends attached photos once they are uploaded', async () => {
         'me@example.test',
         ['https://photos.test/1.jpg'],
     );
+});
+
+it('lets a guest send feedback, with an email to reply to and no photos', async () => {
+    auth.user = null;
+    vi.mocked(sendFeedback).mockResolvedValue();
+    const user = userEvent.setup();
+    render(<SendFeedback />);
+    expect(
+        screen.queryByRole('button', { name: 'Add photos' }),
+    ).not.toBeInTheDocument();
+    await user.type(
+        screen.getByRole('textbox', { name: 'Your feedback' }),
+        'Love it',
+    );
+    await user.type(
+        screen.getByRole('textbox', { name: 'Your email (optional)' }),
+        ' guest@example.test ',
+    );
+    await user.click(screen.getByRole('button', { name: 'Send Feedback' }));
+    expect(sendFeedback).toHaveBeenCalledWith(
+        'Love it',
+        'guest@example.test',
+        [],
+    );
+    auth.user = { id: 'me', email: 'me@example.test' };
 });

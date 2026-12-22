@@ -9,8 +9,11 @@ import { SCOPES, type Scope } from './keyNutrientScopes';
 import MicronutrientContributors from './MicronutrientContributors';
 import './MealFats.css';
 
-/** The Dietary Guidelines' limit: under 10% of calories from saturated fat. */
-const SATURATED_LIMIT = 10;
+/**
+ * Saturated fat's daily limit in grams: the FDA's Daily Value, the
+ * Dietary Guidelines' "under 10% of calories" on a 2,000 kcal day.
+ */
+export const SATURATED_FAT_LIMIT_GRAMS = 20;
 
 const grams = (amount: number) => `${Number(amount.toFixed(1))} g`;
 
@@ -19,8 +22,8 @@ const grams = (amount: number) => `${Number(amount.toFixed(1))} g`;
  * Lipids and MyFitnessPal's Nutrients list them: the total (a bar split
  * by kind once there are several, `FAT_KINDS`), then each kind's grams and
  * share of the fat, its bar opening the foods behind it (as Key
- * nutrients'); saturated fat also as a share of the calories against the
- * Dietary Guidelines' 10%.
+ * nutrients'). Saturated fat, something to stay under, is measured instead
+ * against its daily limit in grams, named under its bar.
  */
 export default function MealFats({
     ingredients,
@@ -51,10 +54,6 @@ export default function MealFats({
 
     const names = SCOPES[scope];
     const fat = nutrientTotal(ingredients, ({ fatPer100g }) => fatPer100g);
-    const calories = nutrientTotal(
-        ingredients,
-        ({ caloriesPer100g }) => caloriesPer100g,
-    ).total;
     const rows = kinds.map((kind) => ({
         ...kind,
         ...nutrientTotal(
@@ -78,7 +77,7 @@ export default function MealFats({
             <div className="ingredient-details-heading">
                 <h3>Fats</h3>
                 <span className="meal-micronutrients-heading-status">
-                    {perServing ? 'Per serving' : names.heading} · % of fat
+                    {perServing ? 'Per serving' : names.heading}
                 </span>
             </div>
             <p className="meal-fats-total">
@@ -105,14 +104,17 @@ export default function MealFats({
             )}
             <ul className="ingredient-micronutrients meal-fats-kinds">
                 {rows.map(({ key, label, total, contribution }) => {
-                    const share = shareOfFat(total);
-                    const shareText = dailyValueText(share);
-                    const saturatedShare =
-                        key === 'saturatedFatPer100g' &&
-                        total !== undefined &&
-                        calories
-                            ? ((total * 9) / calories) * 100
+                    // Saturated fat against its daily limit; other kinds
+                    // as a share of the fat.
+                    const limit =
+                        key === 'saturatedFatPer100g'
+                            ? SATURATED_FAT_LIMIT_GRAMS
                             : undefined;
+                    const share = limit
+                        ? ((total ?? 0) / limit) * 100
+                        : shareOfFat(total);
+                    const shareText = dailyValueText(share);
+                    const shareOf = limit ? 'the daily limit' : 'the fat';
                     const missing = contribution.missing.length > 0;
                     return (
                         <li key={key} data-nutrient={key}>
@@ -137,7 +139,9 @@ export default function MealFats({
                                 <MicronutrientContributors
                                     label={label}
                                     unit="g"
-                                    shareOf="the fat"
+                                    shareOf={shareOf}
+                                    dailyValue={limit}
+                                    dailyValueName="Daily limit"
                                     contribution={contribution}
                                     scopeLabel={names.contributors}
                                     percentageText={
@@ -153,8 +157,8 @@ export default function MealFats({
                                                 <progress
                                                     max={100}
                                                     value={Math.min(100, share)}
-                                                    aria-label={`${label} share of the fat ${names.basis}`}
-                                                    aria-valuetext={`${shareText} of the fat`}
+                                                    aria-label={`${label} share of ${shareOf} ${names.basis}`}
+                                                    aria-valuetext={`${shareText} of ${shareOf}`}
                                                 />
                                                 <span aria-hidden="true">
                                                     {shareText}
@@ -164,16 +168,15 @@ export default function MealFats({
                                     }
                                 />
                             )}
-                            {saturatedShare !== undefined && (
+                            {limit !== undefined && total !== undefined && (
+                                // Just the limit, by request: the bar and its
+                                // % say how much of it is used (the line
+                                // turns accent once over it).
                                 <p
                                     className="meal-fats-note"
-                                    data-over={
-                                        saturatedShare >= SATURATED_LIMIT ||
-                                        undefined
-                                    }
+                                    data-over={total > limit || undefined}
                                 >
-                                    {Math.round(saturatedShare)}% of calories ·
-                                    under {SATURATED_LIMIT}% is advised
+                                    Daily limit {limit} g
                                 </p>
                             )}
                         </li>

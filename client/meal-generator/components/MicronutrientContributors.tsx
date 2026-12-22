@@ -34,6 +34,7 @@ export default function MicronutrientContributors({
     percentageText,
     scopeLabel = 'this meal',
     shareOf = 'your daily target',
+    dailyValueName = 'Daily target',
 }: {
     scopeLabel?: string;
     label: string;
@@ -42,6 +43,8 @@ export default function MicronutrientContributors({
     dailyValue?: number;
     /** What the percentage is of: "the fat" for a kind of fat. */
     shareOf?: string;
+    /** "Daily limit" for what to stay under (saturated fat). */
+    dailyValueName?: string;
     contribution: NutrientContribution;
     trigger: ReactNode;
     percentageText: string;
@@ -65,7 +68,7 @@ export default function MicronutrientContributors({
                     <h4>{label}</h4>
                     {dailyValue !== undefined && (
                         <p className="micronutrient-daily-target">
-                            Daily target{' '}
+                            {dailyValueName}{' '}
                             <strong>
                                 {dailyValue.toLocaleString()} {unit}
                             </strong>

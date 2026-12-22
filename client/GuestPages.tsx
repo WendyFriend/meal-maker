@@ -1,4 +1,5 @@
 import type { Recipe } from '../shared/types/recipe';
+import GuestNotice from './components/GuestNotice';
 import RecipeCardPicture from './components/RecipeCardPicture';
 import SavedCollectionRow from './components/SavedCollectionRow';
 import { useMediaQuery } from './hooks/useMediaQuery';
@@ -105,16 +106,11 @@ export function GuestRecipes({
                     ))}
                 </div>
             </section>
-            <p className="device-diary-notice guest-recipes-notice">
-                <button type="button" onClick={onSignIn}>
-                    Log in
-                </button>{' '}
-                or{' '}
-                <button type="button" onClick={onSignUp}>
-                    sign up
-                </button>{' '}
-                to save your own recipes.
-            </p>
+            <GuestNotice
+                account={{ signIn: onSignIn, signUp: onSignUp }}
+                what="recipes"
+                className="guest-recipes-notice"
+            />
         </section>
     );
 }
@@ -127,9 +123,14 @@ export function GuestRecipes({
 export function GuestProfile({
     onSignIn,
     onSignUp,
+    onOpenFeedback,
+    onOpenSupport,
 }: {
     onSignIn: () => void;
     onSignUp: () => void;
+    onOpenFeedback: () => void;
+    /** Support Meal Maker, the tip jar (while on donations). */
+    onOpenSupport?: () => void;
 }) {
     return (
         <section
@@ -162,8 +163,24 @@ export function GuestProfile({
                 <h2 id="guest-profile-help-title">Meal Maker</h2>
                 <div className="profile-link-group">
                     <ProfileLink
-                        label="Help & Support"
+                        label="Send Feedback"
                         tone="green"
+                        icon={
+                            <path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8.5a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 5 5.5Z" />
+                        }
+                        onClick={onOpenFeedback}
+                    />
+                    {onOpenSupport && (
+                        <ProfileLink
+                            label="Support Meal Maker"
+                            icon={
+                                <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z" />
+                            }
+                            onClick={onOpenSupport}
+                        />
+                    )}
+                    <ProfileLink
+                        label="Help & Support"
                         href={LEGAL_PATHS.support}
                         icon={
                             <>

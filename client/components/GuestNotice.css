@@ -1,0 +1,48 @@
+/* A guest's quiet line (GuestNotice, and the diary's "Saved on this
+   device"): small, muted and centred, its links underlined ink. */
+.device-diary-notice {
+    margin: 20px 16px 0;
+    color: var(--text-muted);
+    font-size: 13px;
+    line-height: 1.45;
+    text-align: center;
+    text-wrap: balance;
+}
+
+.device-diary-notice button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text-h);
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+}
+
+.device-diary-notice button:focus-visible {
+    outline: 2px solid var(--coral);
+    outline-offset: 2px;
+}
+
+/* Under Create's My Foods shelf, in line with its foods. */
+.popular-ingredients-guest {
+    margin: 16px 0 0;
+    text-align: left;
+}
+
+/* At the end of the guest Foods page, after the foods. */
+.food-database-guest {
+    margin-top: 40px;
+}
+
+.popular-ingredients-empty + .popular-ingredients-guest {
+    margin-top: -16px;
+}
+
+/* In the phone's Favourites sheet, in line with its own text. */
+.favourite-ingredients-guest {
+    margin: 12px 0 0;
+    text-align: left;
+}

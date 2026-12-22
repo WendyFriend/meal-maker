@@ -23,7 +23,7 @@ const food = (
     saturatedFatPer100g,
 });
 
-it('shows a meal’s fat and saturated fat against 10% of calories, with no lookups', () => {
+it('shows a meal’s fat and saturated fat against its daily limit, with no lookups', () => {
     const fetch = vi.fn();
     vi.stubGlobal('fetch', fetch);
     render(
@@ -41,8 +41,9 @@ it('shows a meal’s fat and saturated fat against 10% of calories, with no look
         .getByText('Saturated fat', { selector: '.meal-fats-name' })
         .closest('li')!;
     expect(row).toHaveTextContent('3.1 g');
-    // 3.1 g × 9 kcal of 240 kcal.
-    expect(row).toHaveTextContent('12% of calories · under 10% is advised');
+    // 3.1 g of the 20 g daily limit.
+    expect(row).toHaveTextContent('16%');
+    expect(row).toHaveTextContent('Daily limit 20 g');
     expect(within(card).queryByText(/unsaturated/)).not.toBeInTheDocument();
     expect(fetch).not.toHaveBeenCalled();
 });
@@ -77,4 +78,15 @@ it('looks up a food’s missing saturated fat, counted only when its fat agrees'
         .getByText('Saturated fat', { selector: '.meal-fats-name' })
         .closest('li')!;
     await waitFor(() => expect(row).toHaveTextContent('1.1 g'));
+});
+
+it('names the daily limit under saturated fat, in the accent once over', () => {
+    vi.stubGlobal('fetch', vi.fn());
+    render(
+        <MealFats scope="day" ingredients={[food('Cheese', 150, 33, 19)]} />,
+    );
+    expect(screen.getByText('Daily limit 20 g')).toHaveAttribute(
+        'data-over',
+        'true',
+    );
 });

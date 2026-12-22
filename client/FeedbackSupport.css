@@ -58,6 +58,30 @@
     outline: none;
 }
 
+/* A guest's email to reply to: a field in the card's style. */
+.feedback-email {
+    width: 100%;
+    margin: 0;
+    padding: 13px 16px;
+    border: 1px solid var(--border-hairline);
+    border-radius: 12px;
+    background: rgb(255 255 255 / 55%);
+    color: var(--text-h);
+    caret-color: var(--coral);
+    font: inherit;
+    font-size: 17px;
+}
+
+.feedback-email::placeholder {
+    color: var(--text-muted);
+    opacity: 0.8;
+}
+
+.feedback-email:focus {
+    outline: none;
+    border-color: var(--border);
+}
+
 /* Attached photos: small tiles under the text, each with a ✕ inside its
    corner, and a spinner over one still uploading. */
 .feedback-photos {

@@ -3,6 +3,8 @@ import type {
     IngredientInfo,
     UserIngredient,
 } from '../../../shared/types/types';
+import { useGuestAccount } from '../../auth/guestAccount';
+import GuestNotice from '../../components/GuestNotice';
 import useSavedIngredientFoodIds from '../../hooks/useSavedIngredientFoodIds';
 import { normalizeIngredientName } from '../../utils/Ingredient';
 import { commonQuickAddIngredients } from './commonQuickAddIngredients';
@@ -43,6 +45,7 @@ export default function PopularIngredients({
     onRemove: (ingredient: string) => void;
 }) {
     const [shelf, setShelf] = useState<IngredientShelf>('popular');
+    const guest = useGuestAccount();
     const groups = useMemo(
         () => groupQuickAddIngredients(savedIngredients),
         [savedIngredients],
@@ -140,6 +143,13 @@ export default function PopularIngredients({
                 <p key={shelf} className="popular-ingredients-empty">
                     Foods you save to My Foods appear here.
                 </p>
+            )}
+            {shelf === 'saved' && guest && (
+                <GuestNotice
+                    account={guest}
+                    what="foods"
+                    className="popular-ingredients-guest"
+                />
             )}
         </section>
     );

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { IngredientInfo, UserIngredient } from '../shared/types/types';
 import SavedCollectionRow from './components/SavedCollectionRow';
 import FoodCardPicture from './components/FoodCardPicture';
@@ -39,7 +39,10 @@ import './FoodDatabase.css';
 export default function FoodDatabase({
     savedFoods = [],
     onStarAuthRequired,
+    notice,
 }: {
+    /** A quiet line at the end of the page (a guest's Log in). */
+    notice?: ReactNode;
     /** Foods starred on this device. */
     savedFoods?: UserIngredient[];
     /** Asks for an account instead of starring (when none is kept here). */
@@ -226,6 +229,7 @@ export default function FoodDatabase({
                     onStarAuthRequired={onStarAuthRequired}
                 />
             )}
+            {notice}
         </section>
     );
 }

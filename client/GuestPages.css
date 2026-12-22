@@ -47,18 +47,6 @@
 }
 
 .guest-account-sign-up button,
-.device-diary-notice button {
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--text-h);
-    font: inherit;
-    font-weight: 600;
-    text-decoration: underline;
-    text-underline-offset: 2px;
-    cursor: pointer;
-}
-
 /* My Recipes: the way to keep their own, quietly after the recipes. */
 .guest-recipes .guest-recipes-notice {
     margin-top: 32px;
@@ -100,15 +88,6 @@
 
 /* A guest's diary: where it is kept, quietly centred under the day's
    action (the desktop day card) or its meals (phones). */
-.device-diary-notice {
-    margin: 20px 16px 0;
-    color: var(--text-muted);
-    font-size: 13px;
-    line-height: 1.45;
-    text-align: center;
-    text-wrap: balance;
-}
-
 .journal-day-card .device-diary-notice {
     margin: 12px 0 0;
     padding-top: 12px;
@@ -116,8 +95,7 @@
 }
 
 .guest-account-log-in:focus-visible,
-.guest-account-sign-up button:focus-visible,
-.device-diary-notice button:focus-visible {
+.guest-account-sign-up button:focus-visible {
     outline: 2px solid var(--coral);
     outline-offset: 2px;
 }

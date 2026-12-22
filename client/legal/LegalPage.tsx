@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import Brand from '../components/Brand';
-import { FEEDBACK_PATH } from '../navigation/pages';
+import { FEEDBACK_PATH, SUPPORT_MEAL_MAKER_PATH } from '../navigation/pages';
 import {
     loadPaymentModel,
     PLUS_TRIAL_DAYS,
@@ -118,7 +118,7 @@ const content = (plusOn: boolean): Record<LegalPageKind, ReactNode> => ({
                     Send Feedback
                 </a>
                 <p>
-                    In the app, or sign in first. You can also email us at{' '}
+                    In the app, no account needed. You can also email us at{' '}
                     <Email />.
                 </p>
             </div>
@@ -408,8 +408,8 @@ function DonationTerms() {
             <h2>Free, with optional tips</h2>
             <p>
                 Meal Maker is free to use. You can chip in with a one-off tip on
-                our <a href={LEGAL_PATHS.pricing}>Pricing</a> page or in Profile
-                › Support Meal Maker. Tips are voluntary, don’t buy anything
+                our <a href={SUPPORT_MEAL_MAKER_PATH}>Support Meal Maker</a>{' '}
+                page, also in Profile. Tips are voluntary, don’t buy anything
                 extra and don’t renew. Payments are taken by Stripe.
             </p>
             <p>

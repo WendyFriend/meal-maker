@@ -1,5 +1,7 @@
 import { useId, useMemo, useState } from 'react';
 import type { UserIngredient } from '../../../shared/types/types';
+import { useGuestAccount } from '../../auth/guestAccount';
+import GuestNotice from '../../components/GuestNotice';
 import SlidingSheet from '../../components/SlidingSheet';
 import CheckIcon from '../../components/CheckIcon';
 import { normalizeIngredientName } from '../../utils/Ingredient';
@@ -48,6 +50,7 @@ export default function FavouriteIngredientsSheet({
     onChange: (ingredients: string[]) => void;
     onClose: () => void;
 }) {
+    const guest = useGuestAccount();
     const [category, setCategory] = useState<IngredientShelf>(
         // The Favourites button opens on My Foods, once there are some.
         savedIngredients.length ? 'saved' : 'popular',
@@ -209,6 +212,13 @@ export default function FavouriteIngredientsSheet({
                             ? 'No ingredients match your search.'
                             : 'Foods you save to My Foods appear here.'}
                     </p>
+                )}
+                {category === 'saved' && !query && guest && (
+                    <GuestNotice
+                        account={guest}
+                        what="foods"
+                        className="favourite-ingredients-guest"
+                    />
                 )}
             </div>
         </SlidingSheet>
