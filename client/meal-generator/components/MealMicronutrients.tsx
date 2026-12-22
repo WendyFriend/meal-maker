@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
+import { IngredientCollectionContext } from '../../ingredients/IngredientCollectionContext';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import type { MealIngredient } from '../../../shared/types/types';
 import {
@@ -112,9 +113,11 @@ export default function MealMicronutrients({
         lastReported.current = fingerprint;
         onNutritionFound(enrichments);
     }, [ingredients, data, onNutritionFound]);
+    const saved = useContext(IngredientCollectionContext)?.ingredients;
     const { totals: knownTotals, contributions } = micronutrientTotals(
         ingredients,
         data,
+        saved,
     );
     // An empty day has nothing in it: zero, not unknown.
     const totals: MicronutrientValues =

@@ -8,6 +8,7 @@ import {
 } from 'react';
 import { IngredientCollectionContext } from '../../ingredients/IngredientCollectionContext';
 import IngredientThumbnail from './IngredientThumbnail';
+import { withSavedMicronutrients } from '../../utils/micronutrientTotals';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import IngredientNutritionDetails from './IngredientNutritionDetails';
 import NutritionOverview from './NutritionOverview';
@@ -157,14 +158,16 @@ export default function IngredientNutritionContent({
             ingredient.thumbnailSource === undefined && !servingWeight,
     });
     const lookup = lookupState.data[micronutrientLookupKey(ingredient.name)];
-    const resolvedIngredient = lookup
-        ? mergeIngredientNutrition(ingredient, lookup)
-        : ingredient;
+    const savedFoods = useContext(IngredientCollectionContext)?.ingredients;
+    // Values added to the food in My Foods fill what this one lacks.
+    const resolvedIngredient = withSavedMicronutrients(
+        lookup ? mergeIngredientNutrition(ingredient, lookup) : ingredient,
+        savedFoods,
+    );
     // A food the person made in My Foods is its own food: its name stays
     // the title, never the database food its name happens to match
     // ("Black rice" is not "Rice, brown, long-grain"). Foods picked from the
     // database carry a nutrition source and keep its name.
-    const savedFoods = useContext(IngredientCollectionContext)?.ingredients;
     const key = ingredient.name.trim().toLowerCase();
     const ownFood =
         !ingredient.resolvedName &&

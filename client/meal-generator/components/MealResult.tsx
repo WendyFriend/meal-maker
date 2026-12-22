@@ -431,6 +431,7 @@ export default function MealResult({
                   micronutrients: micronutrientTotals(
                       servingIngredients,
                       micronutrientLookups,
+                      ingredientCollection?.ingredients,
                   ).totals,
                   targets: dailyTargets,
                   shows,
